@@ -2,6 +2,11 @@
 
 O que mudou em cada envio, do mais novo pro mais antigo.
 
+## 14/12/2026, 18h25: vibração no toque do logo
+
+- Tocar no logo agora também vibra o celular, junto com o respingo e o som. No Android, vibração normal. No iPhone (iOS 18 ou mais novo), um toque leve.
+- Arquivos: index.html, HISTORICO.md.
+
 ## 14/12/2026, 18h20: movimento do logo mais intenso
 
 - O logo inclina mais (até 20 graus, antes 13), responde a movimentos menores do celular e do mouse e acompanha mais rápido.

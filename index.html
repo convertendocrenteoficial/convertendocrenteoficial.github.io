@@ -310,6 +310,26 @@
     if (gotas.length) requestAnimationFrame(soTinta); else rodando = false;
   };
 
+  // Vibração no toque. Android: vibração normal do aparelho.
+  // iPhone (iOS 18 ou mais novo): o Safari não deixa vibrar, mas dá um toque leve
+  // quando um interruptor escondido muda de posição.
+  let interruptor = null;
+  const vibrar = () => {
+    if (navigator.vibrate) { navigator.vibrate([22, 40, 14]); return; }
+    if (!interruptor) {
+      interruptor = document.createElement("label");
+      interruptor.setAttribute("aria-hidden", "true");
+      interruptor.style.cssText = "position:fixed;left:-9999px;top:0;opacity:0;pointer-events:none";
+      const caixa = document.createElement("input");
+      caixa.type = "checkbox";
+      caixa.setAttribute("switch", "");
+      caixa.tabIndex = -1;
+      interruptor.appendChild(caixa);
+      document.body.appendChild(interruptor);
+    }
+    interruptor.click();
+  };
+
   // Clique ou toque no logo: respinga, balança e toca o som.
   medalha.addEventListener("click", (e) => {
     if (!abertura.classList.contains("viva")) return; // durante a abertura, o toque não corta o vídeo
@@ -318,6 +338,7 @@
     if (dist > r.width * 0.36) return; // só o círculo e a cruz respondem, não o espaço em volta
     respingo.currentTime = 0;
     respingo.play().catch(() => {});
+    vibrar();
     if (calmo) return;
     ajustarTela();
     respingar(e.clientX, e.clientY);
