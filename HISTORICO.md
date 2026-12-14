@@ -2,6 +2,11 @@
 
 O que mudou em cada envio, do mais novo pro mais antigo.
 
+## 14/12/2026, 18h20: movimento do logo mais intenso
+
+- O logo inclina mais (até 20 graus, antes 13), responde a movimentos menores do celular e do mouse e acompanha mais rápido.
+- Arquivos: index.html, HISTORICO.md.
+
 ## 14/12/2026, 18h10: logo inteiro inclina no iPhone
 
 - No iPhone, só o brilho se mexia e o logo ficava parado. A inclinação agora é aplicada direto no logo, do jeito que o Safari entende.

@@ -202,10 +202,10 @@
       alvoX = Math.sin(t / 2600) * 0.22;
       alvoY = Math.cos(t / 3400) * 0.16;
     }
-    x += (alvoX - x) * 0.08;
-    y += (alvoY - y) * 0.08;
+    x += (alvoX - x) * 0.12;
+    y += (alvoY - y) * 0.12;
     // A inclinação vai direto no transform (o Safari do iPhone não redesenhava pela variável).
-    medalha.style.transform = "perspective(1100px) rotateX(" + (-y * 13).toFixed(2) + "deg) rotateY(" + (x * 13).toFixed(2) + "deg)";
+    medalha.style.transform = "perspective(1100px) rotateX(" + (-y * 20).toFixed(2) + "deg) rotateY(" + (x * 20).toFixed(2) + "deg)";
     medalha.style.setProperty("--lx", (50 - x * 40).toFixed(1) + "%");
     medalha.style.setProperty("--ly", (42 - y * 40).toFixed(1) + "%");
     pintar();
@@ -214,8 +214,8 @@
 
   const mirar = (cx, cy) => {
     const r = palco.getBoundingClientRect();
-    const dx = (cx - (r.left + r.width / 2)) / (r.width * 0.9);
-    const dy = (cy - (r.top + r.height / 2)) / (r.height * 0.9);
+    const dx = (cx - (r.left + r.width / 2)) / (r.width * 0.7);
+    const dy = (cy - (r.top + r.height / 2)) / (r.height * 0.7);
     alvoX = Math.max(-1, Math.min(1, dx));
     alvoY = Math.max(-1, Math.min(1, dy));
     ultimoToque = performance.now();
@@ -235,8 +235,8 @@
       if (baseB === null) { baseB = e.beta; baseG = e.gamma; }
       baseB += (e.beta - baseB) * 0.01;   // o centro acompanha devagar se a pessoa mudar o jeito de segurar
       baseG += (e.gamma - baseG) * 0.01;
-      alvoX = Math.max(-1, Math.min(1, (e.gamma - baseG) / 18));
-      alvoY = Math.max(-1, Math.min(1, (e.beta - baseB) / 18));
+      alvoX = Math.max(-1, Math.min(1, (e.gamma - baseG) / 12));
+      alvoY = Math.max(-1, Math.min(1, (e.beta - baseB) / 12));
       ultimoToque = performance.now();
     };
     const D = window.DeviceOrientationEvent;
