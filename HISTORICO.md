@@ -2,6 +2,15 @@
 
 O que mudou em cada envio, do mais novo pro mais antigo.
 
+## 14/12/2026, 17h30: logo em alta qualidade, sem sombra em volta
+
+- Saiu a sombra escura em volta do círculo e o brilho que deixava a cruz acinzentada.
+- No fim da abertura, o vídeo dá lugar a uma imagem do logo em alta resolução, recortada do vídeo original, com fundo transparente: só o círculo, a cruz e as gotas, sem borda.
+- A cruz aparece inteira, com as pontas do pincel em cima e embaixo.
+- O vídeo da abertura foi refeito com mais qualidade.
+- A luz da página só acende depois que a abertura termina.
+- Arquivos: index.html, style.css, logo-abertura.mp4, logo-abertura-inicio.webp, logo-final.webp, logo-respingo.mp3, HISTORICO.md. O logo-abertura-fim.webp não é mais usado e pode ser apagado.
+
 ## 14/12/2026, 17h: logo realista e interativo
 
 - A abertura do logo foi trocada pelo vídeo novo, mais realista: fumaça, o círculo, o X de tinta e o respingo que forma a cruz invertida.

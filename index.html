@@ -61,7 +61,8 @@
       <div class="palco">
         <div class="medalha">
           <div class="miolo">
-            <video class="logo-video" src="logo-abertura.mp4" poster="logo-abertura-inicio.webp" muted playsinline preload="auto" width="320" height="320" aria-label="Logo do Convertendo Crente: um círculo vermelho com uma cruz invertida pincelada em tinta preta"></video>
+            <video class="logo-video" src="logo-abertura.mp4" poster="logo-abertura-inicio.webp" muted playsinline preload="auto" width="560" height="560" aria-hidden="true"></video>
+            <img class="logo-final" src="logo-final.webp" width="560" height="560" alt="Logo do Convertendo Crente: um círculo vermelho com uma cruz invertida pincelada em tinta preta">
             <span class="brilho" aria-hidden="true"></span>
           </div>
           <canvas class="tinta" aria-hidden="true"></canvas>
@@ -198,13 +199,10 @@
     }
     x += (alvoX - x) * 0.08;
     y += (alvoY - y) * 0.08;
-    medalha.style.setProperty("--ry", (x * 16).toFixed(2) + "deg");
-    medalha.style.setProperty("--rx", (-y * 16).toFixed(2) + "deg");
-    medalha.style.setProperty("--es", (1 + Math.sin(t / 1800) * 0.012).toFixed(4));
+    medalha.style.setProperty("--ry", (x * 13).toFixed(2) + "deg");
+    medalha.style.setProperty("--rx", (-y * 13).toFixed(2) + "deg");
     medalha.style.setProperty("--lx", (50 - x * 40).toFixed(1) + "%");
     medalha.style.setProperty("--ly", (42 - y * 40).toFixed(1) + "%");
-    medalha.style.setProperty("--sx", (-x * 26).toFixed(1) + "px");
-    medalha.style.setProperty("--sy", (-y * 18).toFixed(1) + "px");
     pintar();
     requestAnimationFrame(quadro);
   };
@@ -319,7 +317,6 @@
   botao.addEventListener("click", () => tocarAbertura(true));
 
   if (calmo) {
-    v.poster = "logo-abertura-fim.webp";
     acordar();
   } else {
     ajustarTela();
