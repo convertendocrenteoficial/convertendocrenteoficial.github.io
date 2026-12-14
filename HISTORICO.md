@@ -2,13 +2,13 @@
 
 O que mudou em cada envio, do mais novo pro mais antigo.
 
-## 14/12/2026, 18h: vídeo da análise do Debate 03
+## 14/12/2026, 18h: logo 3D no celular
 
-- A análise "Crer e pensar criticamente: a mesma régua para todos?" ganhou a versão em vídeo (4 min 30, narrada e legendada).
-- O vídeo fica antes da Seção 1, com atalhos para as três partes. No topo da página, um botão leva direto até ele.
-- O vídeo só baixa quando a pessoa aperta o play, pra página continuar leve no celular.
-- O cartão da análise em Conteúdos passou a mostrar "vídeo de 4 min 30".
-- Arquivos: analise-debate-03-a-mesma-regua.html, video-debate-03-a-mesma-regua.mp4, video-debate-03-capa.webp, conteudos.html, conteudos.json, README.md, HISTORICO.md.
+- No celular, o logo passou a inclinar quando a pessoa mexe o aparelho, como no computador com o mouse.
+- O jeito que a pessoa está segurando o celular vira o centro, e o logo responde a partir dali.
+- No iPhone, o Safari pergunta uma vez se o site pode usar o movimento, no primeiro toque na tela.
+- O botão da abertura ficou menor e mais discreto: só o ícone de som e "Ver com som", sem borda.
+- Arquivos: index.html, style.css, HISTORICO.md.
 
 ## 14/12/2026, 17h45: troca suave no fim da abertura
 

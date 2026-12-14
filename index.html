@@ -68,7 +68,7 @@
           <canvas class="tinta" aria-hidden="true"></canvas>
         </div>
       </div>
-      <button class="som" type="button"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" focusable="false"><path d="M4 9h4l5-4v14l-5-4H4z" fill="currentColor"/><path d="M16 8.5a5 5 0 0 1 0 7M18.5 6a8.5 8.5 0 0 1 0 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>Ver a abertura com som</button>
+      <button class="som" type="button"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" focusable="false"><path d="M4 9h4l5-4v14l-5-4H4z" fill="currentColor"/><path d="M16 8.5a5 5 0 0 1 0 7M18.5 6a8.5 8.5 0 0 1 0 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>Ver com som</button>
     </div>
     <p class="rotulo">@convertendocrente</p>
     <h1 class="frase"><span>Fé sem questionamento</span> <span>não é fé,</span> <span>é condicionamento.</span></h1>
@@ -228,25 +228,29 @@
     }, {passive: true});
 
     // Celular: inclina conforme a pessoa mexe o aparelho.
+    // A posição em que a pessoa segura o celular vira o "centro"; o logo responde ao quanto ela mexe a partir dali.
+    let baseB = null, baseG = null;
     const girar = (e) => {
-      if (e.gamma == null) return;
-      alvoX = Math.max(-1, Math.min(1, e.gamma / 30));
-      alvoY = Math.max(-1, Math.min(1, (e.beta - 45) / 30));
+      if (e.beta == null || e.gamma == null) return;
+      if (baseB === null) { baseB = e.beta; baseG = e.gamma; }
+      baseB += (e.beta - baseB) * 0.01;   // o centro acompanha devagar se a pessoa mudar o jeito de segurar
+      baseG += (e.gamma - baseG) * 0.01;
+      alvoX = Math.max(-1, Math.min(1, (e.gamma - baseG) / 18));
+      alvoY = Math.max(-1, Math.min(1, (e.beta - baseB) / 18));
       ultimoToque = performance.now();
     };
-    let pediu = false;
-    const pedirGiro = () => {
-      if (pediu) return;
-      pediu = true;
-      const D = window.DeviceOrientationEvent;
-      if (D && typeof D.requestPermission === "function") {
+    const D = window.DeviceOrientationEvent;
+    if (D) addEventListener("deviceorientation", girar); // Android e navegadores que já liberam
+    if (D && typeof D.requestPermission === "function") {
+      // iPhone: o Safari só libera o movimento depois de um toque na tela, e pergunta uma vez.
+      const pedir = () => {
         D.requestPermission().then((r) => { if (r === "granted") addEventListener("deviceorientation", girar); }).catch(() => {});
-      } else if (D) {
-        addEventListener("deviceorientation", girar);
-      }
-    };
-    if (window.DeviceOrientationEvent && typeof DeviceOrientationEvent.requestPermission !== "function") pedirGiro();
-    palco.addEventListener("pointerdown", pedirGiro);
+        removeEventListener("touchend", pedir);
+        removeEventListener("click", pedir);
+      };
+      addEventListener("touchend", pedir, {once: true});
+      addEventListener("click", pedir, {once: true});
+    }
 
     // Só anima enquanto o logo está na tela.
     new IntersectionObserver(([e]) => {

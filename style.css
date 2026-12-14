@@ -116,10 +116,11 @@ h3{font-size:21px;line-height:1.25;margin-bottom:8px}
 .tinta{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;transform:translateZ(40px)}
 .capa:has(.abertura)::before{animation:none;transition:opacity 2s ease}
 .capa:has(.abertura:not(.viva):not(.fechando))::before{opacity:0}
-.som{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 18px;border:1px solid var(--linha-2);border-radius:var(--pilula);background:rgba(11,11,11,.6);color:var(--texto);font:500 14px/1 var(--f-texto);cursor:pointer}
+.som{display:inline-flex;align-items:center;gap:6px;min-height:40px;padding:0 10px;border:0;border-radius:var(--pilula);background:transparent;color:var(--texto-2);font:500 13px/1 var(--f-texto);letter-spacing:.01em;opacity:.8;cursor:pointer;transition:color .2s,opacity .2s}
 .som{position:relative;z-index:3;-webkit-tap-highlight-color:transparent}
 .som:active{transform:scale(.97)}
-@media (hover:hover){.som:hover{border-color:var(--vermelho-claro);color:var(--vermelho-claro)}}
+@media (hover:hover){.som:hover{color:var(--vermelho-claro);opacity:1}}
+.som svg{width:14px;height:14px}
 .logo-pequeno{width:clamp(120px,16vw,160px)}
 .acoes{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:8px 28px;margin-top:28px}
 @media (prefers-reduced-motion:no-preference){
