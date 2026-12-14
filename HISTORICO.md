@@ -2,6 +2,14 @@
 
 O que mudou em cada envio, do mais novo pro mais antigo.
 
+## 14/12/2026, 17h45: troca suave no fim da abertura
+
+- No fim da abertura, a imagem final entra por baixo do vídeo antes dele sumir: a troca não escurece nem dá salto, e a luz da página acende devagar.
+- O botão "Ver a abertura com som" ficou por cima do logo: antes, no celular, o toque nele às vezes caía no logo.
+- Tocar no logo só faz o respingo, e só no círculo e na cruz. Durante a abertura, o toque não corta o vídeo.
+- No celular, o botão não fica mais vermelho depois de tocado.
+- Arquivos: index.html, style.css, HISTORICO.md.
+
 ## 14/12/2026, 17h30: logo em alta qualidade, sem sombra em volta
 
 - Saiu a sombra escura em volta do círculo e o brilho que deixava a cruz acinzentada.

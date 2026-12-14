@@ -176,7 +176,7 @@
 
   // Tenta tocar com som; se o navegador não deixar, toca mudo.
   const tocarAbertura = (doComeco) => {
-    abertura.classList.remove("viva");
+    abertura.classList.remove("viva", "fechando");
     if (doComeco) v.currentTime = 0;
     v.muted = false;
     v.play().catch(() => { v.muted = true; v.play().catch(acordar); });
@@ -188,6 +188,11 @@
     abertura.classList.add("viva");
     if (!calmo && !rodando) { rodando = true; requestAnimationFrame(quadro); }
   };
+  // Perto do fim, a imagem final entra por baixo do vídeo e o vídeo some por cima dela:
+  // a troca fica sem piscar e sem escurecer.
+  v.addEventListener("timeupdate", () => {
+    if (v.duration && v.currentTime > v.duration - 0.7) abertura.classList.add("fechando");
+  });
   v.addEventListener("ended", acordar);
 
   const quadro = (t) => {
@@ -303,6 +308,10 @@
 
   // Clique ou toque no logo: respinga, balança e toca o som.
   medalha.addEventListener("click", (e) => {
+    if (!abertura.classList.contains("viva")) return; // durante a abertura, o toque não corta o vídeo
+    const r = medalha.getBoundingClientRect();
+    const dist = Math.hypot(e.clientX - (r.left + r.width / 2), e.clientY - (r.top + r.height / 2));
+    if (dist > r.width * 0.36) return; // só o círculo e a cruz respondem, não o espaço em volta
     respingo.currentTime = 0;
     respingo.play().catch(() => {});
     if (calmo) return;
@@ -311,7 +320,6 @@
     miolo.classList.remove("balanca");
     void miolo.offsetWidth;
     miolo.classList.add("balanca");
-    if (!abertura.classList.contains("viva")) acordar();
   });
 
   botao.addEventListener("click", () => tocarAbertura(true));
