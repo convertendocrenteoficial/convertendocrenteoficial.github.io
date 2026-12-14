@@ -2,6 +2,11 @@
 
 O que mudou em cada envio, do mais novo pro mais antigo.
 
+## 14/12/2026, 18h10: logo inteiro inclina no iPhone
+
+- No iPhone, só o brilho se mexia e o logo ficava parado. A inclinação agora é aplicada direto no logo, do jeito que o Safari entende.
+- Arquivos: index.html, style.css, HISTORICO.md.
+
 ## 14/12/2026, 18h: logo 3D no celular
 
 - No celular, o logo passou a inclinar quando a pessoa mexe o aparelho, como no computador com o mouse.

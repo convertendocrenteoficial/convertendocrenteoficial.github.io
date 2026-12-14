@@ -101,8 +101,8 @@ h3{font-size:21px;line-height:1.25;margin-bottom:8px}
 .logo-capa{display:block;width:clamp(180px,26vw,280px);height:auto;margin:0 auto 26px;filter:drop-shadow(0 18px 44px rgba(148,0,8,.5))}
 .abertura{display:grid;justify-items:center;gap:0;margin:clamp(-64px,-6vw,-24px) auto 18px}
 .palco{position:relative;z-index:1;-webkit-tap-highlight-color:transparent;width:clamp(330px,50vw,560px);aspect-ratio:1;perspective:1100px;touch-action:pan-y;margin-bottom:clamp(-64px,-6vw,-28px)}
-.medalha{position:relative;width:100%;height:100%;transform-style:preserve-3d;transform:rotateX(var(--rx,0deg)) rotateY(var(--ry,0deg));cursor:pointer}
-.miolo{position:absolute;inset:0;transform-style:preserve-3d}
+.medalha{position:relative;width:100%;height:100%;cursor:pointer;will-change:transform;-webkit-backface-visibility:hidden;backface-visibility:hidden}
+.miolo{position:absolute;inset:0}
 .miolo.balanca{animation:balanca .7s cubic-bezier(.3,1.6,.5,1)}
 @keyframes balanca{0%{transform:scale(1)}25%{transform:scale(.95) rotate(-3deg)}55%{transform:scale(1.03) rotate(2deg)}100%{transform:scale(1) rotate(0)}}
 .logo-video,.logo-final{position:absolute;inset:0;display:block;width:100%;height:100%;object-fit:contain}
@@ -113,7 +113,7 @@ h3{font-size:21px;line-height:1.25;margin-bottom:8px}
 .fechando .logo-video,.viva .logo-video{opacity:0}
 .brilho{position:absolute;inset:19.8%;border-radius:50%;pointer-events:none;opacity:0;transition:opacity .8s;mix-blend-mode:soft-light;background:radial-gradient(circle at var(--lx,35%) var(--ly,30%),rgba(255,255,255,.55),rgba(255,255,255,.12) 30%,transparent 60%)}
 .viva .brilho{opacity:1}
-.tinta{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;transform:translateZ(40px)}
+.tinta{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
 .capa:has(.abertura)::before{animation:none;transition:opacity 2s ease}
 .capa:has(.abertura:not(.viva):not(.fechando))::before{opacity:0}
 .som{display:inline-flex;align-items:center;gap:6px;min-height:40px;padding:0 10px;border:0;border-radius:var(--pilula);background:transparent;color:var(--texto-2);font:500 13px/1 var(--f-texto);letter-spacing:.01em;opacity:.8;cursor:pointer;transition:color .2s,opacity .2s}

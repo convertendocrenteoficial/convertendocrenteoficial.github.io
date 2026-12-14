@@ -204,8 +204,8 @@
     }
     x += (alvoX - x) * 0.08;
     y += (alvoY - y) * 0.08;
-    medalha.style.setProperty("--ry", (x * 13).toFixed(2) + "deg");
-    medalha.style.setProperty("--rx", (-y * 13).toFixed(2) + "deg");
+    // A inclinação vai direto no transform (o Safari do iPhone não redesenhava pela variável).
+    medalha.style.transform = "perspective(1100px) rotateX(" + (-y * 13).toFixed(2) + "deg) rotateY(" + (x * 13).toFixed(2) + "deg)";
     medalha.style.setProperty("--lx", (50 - x * 40).toFixed(1) + "%");
     medalha.style.setProperty("--ly", (42 - y * 40).toFixed(1) + "%");
     pintar();
