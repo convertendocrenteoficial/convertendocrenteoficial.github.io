@@ -42,6 +42,7 @@ Antes de cada atualização, confira se nada disso entrou.
 | *.woff2 | Fontes Bodoni Moda (títulos), Inter (texto) e Grenze Gotisch (nome da marca), servidas daqui mesmo |
 | fontes-licenca.txt | Licença das fontes (SIL Open Font License) |
 | conteudos.json | Ficha de cada análise que aparece em Conteúdos |
+| video-*.mp4, video-*-capa.webp | Vídeo de cada análise e a imagem que aparece antes do play |
 | _src/ | Moldes que geram as páginas e os HTMLs originais das análises. O site não mostra essa pasta, mas ela aparece no repositório, que é público |
 
 Os arquivos lora-400.woff2, lora-400-italic.woff2 e lora-600.woff2 eram da versão anterior e não são mais usados. Dá pra apagar.

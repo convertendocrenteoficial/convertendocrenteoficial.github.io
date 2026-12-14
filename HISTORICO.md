@@ -2,6 +2,14 @@
 
 O que mudou em cada envio, do mais novo pro mais antigo.
 
+## 14/12/2026, 18h: vídeo da análise do Debate 03
+
+- A análise "Crer e pensar criticamente: a mesma régua para todos?" ganhou a versão em vídeo (4 min 30, narrada e legendada).
+- O vídeo fica antes da Seção 1, com atalhos para as três partes. No topo da página, um botão leva direto até ele.
+- O vídeo só baixa quando a pessoa aperta o play, pra página continuar leve no celular.
+- O cartão da análise em Conteúdos passou a mostrar "vídeo de 4 min 30".
+- Arquivos: analise-debate-03-a-mesma-regua.html, video-debate-03-a-mesma-regua.mp4, video-debate-03-capa.webp, conteudos.html, conteudos.json, README.md, HISTORICO.md.
+
 ## 14/12/2026, 17h45: troca suave no fim da abertura
 
 - No fim da abertura, a imagem final entra por baixo do vídeo antes dele sumir: a troca não escurece nem dá salto, e a luz da página acende devagar.

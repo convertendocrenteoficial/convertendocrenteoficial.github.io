@@ -27,6 +27,23 @@ button{cursor:pointer;-webkit-tap-highlight-color:transparent}
 :focus-visible{outline:3px solid var(--amber);outline-offset:3px;border-radius:8px}
 strong{font-weight:650}
 
+/* vídeo da análise */
+.vd-cta{display:inline-flex;align-items:center;gap:10px;margin-top:24px;min-height:44px;padding:10px 18px;border-radius:999px;border:1px solid var(--line);background:var(--paper);color:var(--ink);text-decoration:none;font:600 15px/1.2 var(--sans);box-shadow:0 6px 18px var(--sh)}
+.vd-cta span{color:var(--amber)}
+.vd-cta:hover{border-color:var(--amber)}
+.vd{max-width:920px;margin:36px auto 8px}
+.vd-k{font:700 13px/1.2 var(--sans);letter-spacing:.08em;text-transform:uppercase;color:var(--amber);margin:0 0 8px}
+.vd h2{font:500 clamp(26px,3.4vw,34px)/1.15 var(--serif);margin:0 0 8px;color:var(--ink)}
+.vd-s{color:var(--mute);margin:0 0 18px;max-width:62ch}
+.vd-box{border-radius:16px;overflow:hidden;border:1px solid var(--line);background:#111113;box-shadow:0 18px 40px var(--sh2)}
+.vd video{display:block;width:100%;height:auto;aspect-ratio:16/9;background:#111113}
+.vd-caps{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.vd-caps button{flex:1 1 230px;text-align:left;min-height:44px;padding:10px 14px;border-radius:12px;border:1px solid var(--line);background:var(--paper);color:var(--ink);font:500 15px/1.35 var(--sans)}
+.vd-caps button b{color:var(--amber);margin-right:8px;font-variant-numeric:tabular-nums}
+.vd-caps button:hover{border-color:var(--amber)}
+.vd-caps button[aria-current=true]{border-color:var(--amber);background:var(--amber-s)}
+:root:has(#m-study:checked) main:has(section.mod:target) .vd{display:none}
+
 /* progress */
 #bar{position:fixed;inset:0 0 auto 0;height:4px;z-index:60}
 #bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--slate),var(--amber));border-radius:0 3px 3px 0;transition:width .12s linear}
@@ -312,6 +329,7 @@ label:has(.vh:focus-visible){outline:3px solid var(--amber);outline-offset:2px}
     <p class="date">RELATÓRIO DE DEBATE 03 • 8–9 DE DEZEMBRO DE 2026</p>
     <h1>Crer e pensar criticamente: a mesma régua para todos?</h1>
     <p class="sub">Uma leitura crítica sobre convicções, evidências e as armadilhas do próprio raciocínio.</p>
+    <a class="vd-cta" href="#video"><span>▶</span>Prefere assistir? Versão em vídeo, 4&nbsp;min&nbsp;30</a>
    </div>
    <div class="stage" id="stage" aria-hidden="true">
     <div class="obj" id="obj">
@@ -349,6 +367,40 @@ label:has(.vh:focus-visible){outline:3px solid var(--amber);outline-offset:2px}
 <main>
 <div class="wrap">
 <p class="left read" id="left" aria-live="polite"></p>
+
+<!-- vídeo -->
+<section class="vd" id="video" aria-labelledby="vd-t">
+ <p class="vd-k">Versão em vídeo · 4&nbsp;min&nbsp;30</p>
+ <h2 id="vd-t">Assista antes de ler</h2>
+ <p class="vd-s">O relatório resumido e narrado, em três partes. A leitura completa vem logo abaixo, com a régua interativa e o exercício.</p>
+ <div class="vd-box">
+  <video id="vd-v" controls playsinline preload="none" poster="video-debate-03-capa.webp" width="1920" height="1080">
+   <source src="video-debate-03-a-mesma-regua.mp4" type="video/mp4">
+   Seu navegador não conseguiu carregar o vídeo.
+  </video>
+ </div>
+ <div class="vd-caps" role="group" aria-label="Partes do vídeo">
+  <button type="button" data-t="0"><b>0:00</b>Parte 1 · Contexto, Caminhos e Raio X</button>
+  <button type="button" data-t="90"><b>1:30</b>Parte 2 · Checagens e Produtos</button>
+  <button type="button" data-t="180"><b>3:00</b>Parte 3 · Espelho, Exercício e Síntese</button>
+ </div>
+</section>
+<script>
+{
+  const v = document.getElementById("vd-v");
+  const bts = [...document.querySelectorAll(".vd-caps button")];
+  const ir = (t) => { v.currentTime = t; v.play().catch(() => {}); };
+  bts.forEach((b) => b.addEventListener("click", () => {
+    const t = Number(b.dataset.t);
+    if (v.readyState < 1) { v.addEventListener("loadedmetadata", () => ir(t), {once: true}); v.load(); } else ir(t);
+  }));
+  v.addEventListener("timeupdate", () => {
+    const i = v.currentTime >= 180 ? 2 : v.currentTime >= 90 ? 1 : 0;
+    bts.forEach((b, k) => b.setAttribute("aria-current", String(k === i && !v.paused)));
+  });
+  v.addEventListener("pause", () => bts.forEach((b) => b.setAttribute("aria-current", "false")));
+}
+</script>
 
 <!-- 1 -->
 <section class="mod" id="contexto" data-t="Contexto">

@@ -79,7 +79,7 @@
       <h3>Crer e pensar criticamente: a mesma régua para todos?</h3>
       <p>Uma leitura crítica sobre convicções, evidências e as armadilhas do próprio raciocínio.</p>
       <p class="como">Dá pra ler direto ou por módulos, testar os cinco critérios da régua, anotar reflexões e fazer um exercício com devolutiva.</p>
-      <p class="meta">8 e 9 de dezembro de 2026 · cerca de 15 min</p>
+      <p class="meta">8 e 9 de dezembro de 2026 · cerca de 15 min · vídeo de 4 min 30</p>
       <a class="link-seta" href="analise-debate-03-a-mesma-regua.html">Abrir a análise</a>
     </article>
   </div>
@@ -141,7 +141,7 @@
       <h3>${esc(i.titulo)}</h3>
       <p>${esc(i.resumo)}</p>${i.como_funciona ? `
       <p class="como">${esc(i.como_funciona)}</p>` : ""}
-      <p class="meta">${[i.data_texto, i.leitura].filter(Boolean).map(esc).join(" · ")}</p>
+      <p class="meta">${[i.data_texto, i.leitura, i.video].filter(Boolean).map(esc).join(" · ")}</p>
       <a class="link-seta" href="${esc(i.arquivo)}">Abrir a análise</a>
     </article>`;
   fetch("conteudos.json", {cache: "no-cache"})
