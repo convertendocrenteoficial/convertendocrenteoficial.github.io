@@ -60,23 +60,41 @@
     <p class="rotulo">Convertendo Crente</p>
     <h1>Conteúdos</h1>
     <p class="sub">Análises e materiais de estudo abertos a qualquer pessoa.</p>
+    <nav class="atalhos" aria-label="Seções">
+      <a href="#debates">Análise espelho do debate temático</a>
+      <a href="#leitura">Guia de leitura e fricção</a>
+    </nav>
   </div>
 </section>
 
-<section class="secao sem-borda wrap" aria-labelledby="t-analises">
+<section class="secao sem-borda wrap" id="debates" aria-labelledby="t-debates">
   <div class="cabeca">
-    <h2 id="t-analises">Análises de debate</h2>
-    <p>Os debates acontecem na Semente&nbsp;🌱. Aqui entram as análises liberadas pra leitura aberta, sem o nome de quem participou.</p>
+    <p class="num">01</p>
+    <h2 id="t-debates">Análise espelho do debate temático</h2>
+    <p>O tema sai da enquete de segunda, a turma da Semente&nbsp;🌱 debate na terça e a análise vem depois, sem o nome de quem participou.</p>
   </div>
-  <div class="itens-conteudo">
+  <div class="itens-conteudo" data-serie="debate">
     <article class="item-conteudo">
-      <p class="tipo">Análise de debate · Debate 03 da Semente&nbsp;🌱</p>
+      <p class="tipo">Debate 03 da Semente&nbsp;🌱</p>
       <h3>Crer e pensar criticamente: a mesma régua para todos?</h3>
       <p>Uma leitura crítica sobre convicções, evidências e as armadilhas do próprio raciocínio.</p>
       <p class="como">Dá pra ler direto ou por módulos, testar os cinco critérios da régua, anotar reflexões e fazer um exercício com devolutiva.</p>
       <p class="meta">8 e 9 de dezembro de 2026 · cerca de 15 min</p>
-      <a class="link-seta" href="analises/debate-03-a-mesma-regua.html">Abrir a análise</a>
+      <a class="link-seta" href="analise-debate-03-a-mesma-regua.html">Abrir a análise</a>
     </article>
+  </div>
+</section>
+
+<section class="secao grafite" id="leitura" aria-labelledby="t-leitura">
+  <div class="wrap">
+    <div class="cabeca">
+      <p class="num">02</p>
+      <h2 id="t-leitura">Guia de leitura e fricção</h2>
+      <p>Cada livro escolhido no Clube de Fontes e Leitura ganha um guia, que termina em debate. Aqui ficam as análises desses debates.</p>
+    </div>
+    <div class="itens-conteudo" data-serie="leitura">
+    <p class="vazio">Nenhuma análise liberada aqui ainda.</p>
+    </div>
   </div>
 </section>
 
@@ -112,6 +130,30 @@
   const menu = document.querySelector(".menu-movel");
   document.addEventListener("click", (e) => { if (menu.open && !menu.contains(e.target)) menu.open = false; });
   document.addEventListener("keydown", (e) => { if (e.key === "Escape" && menu.open) { menu.open = false; menu.querySelector("summary").focus(); } });
+}
+</script>
+<script>
+{
+  const esc = (t) => String(t ?? "").replace(/[&<>"']/g, (c) => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"}[c]));
+  const cartao = (i) => `
+    <article class="item-conteudo">
+      <p class="tipo">${esc(i.origem)}</p>
+      <h3>${esc(i.titulo)}</h3>
+      <p>${esc(i.resumo)}</p>${i.como_funciona ? `
+      <p class="como">${esc(i.como_funciona)}</p>` : ""}
+      <p class="meta">${[i.data_texto, i.leitura].filter(Boolean).map(esc).join(" · ")}</p>
+      <a class="link-seta" href="${esc(i.arquivo)}">Abrir a análise</a>
+    </article>`;
+  fetch("conteudos.json", {cache: "no-cache"})
+    .then((r) => r.json())
+    .then((itens) => {
+      itens.sort((a, b) => String(b.data || "").localeCompare(String(a.data || "")));
+      for (const caixa of document.querySelectorAll("[data-serie]")) {
+        const lista = itens.filter((i) => i.serie === caixa.dataset.serie);
+        caixa.innerHTML = lista.length ? lista.map(cartao).join("") : '<p class="vazio">Nenhuma análise liberada aqui ainda.</p>';
+      }
+    })
+    .catch(() => {});
 }
 </script>
 </body>

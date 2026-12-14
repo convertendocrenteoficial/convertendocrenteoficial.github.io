@@ -1,0 +1,762 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Crer e pensar criticamente: a mesma régua para todos?</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,400;1,6..72,500&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#FAF9F6,#111113);--paper:light-dark(#FFFFFF,#1B1B1F);--soft:light-dark(#F1EDE4,#222227);
+--ink:light-dark(#141416,#F5F3EF);--mute:light-dark(#3D3833,#CFCAC2);--line:light-dark(#D6CFC1,#3A3A41);
+--amber:light-dark(#B45309,#FBA94C);--amber-d:light-dark(#8A3D05,#F59E0B);--amber-s:light-dark(#FCEFDF,#2B2013);
+--slate:light-dark(#1E3A8A,#A9C1FF);--slate-d:light-dark(#142A66,#7E9FF0);--slate-s:light-dark(#E8EEFB,#172038);
+--ok:light-dark(#15603A,#7EE2A8);--ok-s:light-dark(#E6F4EB,#12241A);
+--sh:light-dark(rgba(40,30,15,.10),rgba(0,0,0,.45));--sh2:light-dark(rgba(40,30,15,.18),rgba(0,0,0,.6));
+--fs:17px;--serif:"Newsreader",Georgia,"Times New Roman",serif;--sans:"Inter",system-ui,-apple-system,"Segoe UI",sans-serif}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:96px}@media(prefers-reduced-motion:no-preference){html{scroll-behavior:smooth}}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--sans);font-size:var(--fs);line-height:1.78;overflow-x:clip;-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility}
+p{margin:0 0 1.15em}
+a{color:var(--slate);text-underline-offset:3px}
+button,textarea,input{font:inherit;color:inherit}
+button{cursor:pointer;-webkit-tap-highlight-color:transparent}
+:focus-visible{outline:3px solid var(--amber);outline-offset:3px;border-radius:8px}
+strong{font-weight:650}
+
+/* progress */
+#bar{position:fixed;inset:0 0 auto 0;height:4px;z-index:60}
+#bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--slate),var(--amber));border-radius:0 3px 3px 0;transition:width .12s linear}
+
+/* header + hero */
+header.top{background:radial-gradient(1200px 500px at 85% 10%,var(--amber-s),transparent 60%),radial-gradient(900px 500px at 0% 100%,var(--slate-s),transparent 60%),var(--bg);border-bottom:1px solid var(--line)}
+.wrap{max-width:1160px;margin:0 auto;padding:0 20px}
+.read{max-width:68ch;margin:0 auto}
+.hero{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,.9fr);gap:24px;align-items:center;padding:56px 0 24px;min-height:min(560px,70vh)}
+@media(max-width:900px){.hero{grid-template-columns:1fr;padding-top:40px;min-height:0}}
+.seal{display:inline-flex;flex-wrap:wrap;gap:4px 10px;align-items:center;font-size:13px;font-weight:500;color:var(--mute);border:1px solid var(--line);border-radius:999px;padding:7px 15px;background:var(--paper);box-shadow:0 1px 0 var(--line),0 6px 16px -10px var(--sh2)}
+.seal b{color:var(--amber);font-weight:700}
+.date{margin:26px 0 12px;font-size:13.5px;color:var(--slate);font-weight:700;letter-spacing:.02em}
+h1{font:500 clamp(36px,5.6vw,60px)/1.04 var(--serif);margin:0 0 18px;letter-spacing:-.015em;max-width:17ch;color:var(--ink)}
+.sub{font:italic 400 clamp(19px,2.3vw,24px)/1.42 var(--serif);color:var(--mute);max-width:38ch;margin:0}
+
+/* 3D object: a mesma régua sobre crença e descrença */
+.stage{height:380px;perspective:1200px;display:grid;place-items:center;touch-action:pan-y}
+@media(max-width:900px){.stage{height:260px;margin-top:-10px}}
+.obj{position:relative;width:0;height:0;transform-style:preserve-3d;transform:rotateX(var(--rx,58deg)) rotateZ(var(--rz,-34deg)) scale(var(--sc,1));transition:transform .5s cubic-bezier(.2,.8,.2,1);will-change:transform}
+@media(max-width:900px){.obj{--sc:.68}}
+.floor{position:absolute;width:520px;height:340px;left:-260px;top:-170px;border-radius:50%;background:radial-gradient(closest-side,var(--sh2),transparent);transform:translateZ(-1px)}
+.box{position:absolute;transform-style:preserve-3d;width:var(--w);height:var(--d);left:var(--x);top:var(--y);transform:translateZ(var(--h));background:var(--top);display:grid;place-items:center}
+.box::before{content:'';position:absolute;left:0;top:100%;width:100%;height:var(--h);background:var(--front);transform-origin:top;transform:rotateX(-90deg)}
+.box::after{content:'';position:absolute;top:0;left:100%;width:var(--h);height:100%;background:var(--side);transform-origin:left;transform:rotateY(90deg)}
+.box b{font:italic 600 21px var(--serif);color:#fff;align-self:end;padding-bottom:8px;text-shadow:0 1px 2px rgba(0,0,0,.3)}
+.s1{--w:120px;--d:190px;--h:90px;--x:-190px;--y:-60px;--top:light-dark(#2B4AA0,#3557B8);--front:light-dark(#1E3A8A,#28448F);--side:light-dark(#152B68,#1D326B)}
+.s2{--w:120px;--d:190px;--h:90px;--x:70px;--y:-60px;--top:light-dark(#C2620F,#D27420);--front:light-dark(#B45309,#B65E12);--side:light-dark(#8A3D05,#8E4808)}
+.lift{position:absolute;will-change:transform;transform-style:preserve-3d;transform:translateZ(90px);animation:hover 5s ease-in-out infinite}
+@keyframes hover{50%{transform:translateZ(112px)}}
+.rl{--w:440px;--d:64px;--h:16px;--x:-220px;--y:-50px;--top:light-dark(#FFFDF8,#EDE9E1);--front:light-dark(#D9D1C2,#B9B2A6);--side:light-dark(#C8BFAE,#9E978B);display:flex;place-items:initial;align-items:stretch;box-shadow:0 0 0 1px light-dark(#CFC6B5,#8E887E) inset;background-image:repeating-linear-gradient(90deg,#141416 0 1.5px,transparent 1.5px 11px);background-size:100% 10px;background-repeat:no-repeat;background-color:var(--top)}
+.rl i{flex:1;display:grid;place-items:end center;padding:0 2px 8px;font:600 10.5px/1.1 var(--sans);font-style:normal;color:#141416;text-align:center;border-left:2px solid #141416}
+.rl i:first-child{border-left:0}
+
+/* controls */
+.ctl{display:flex;flex-wrap:wrap;gap:10px 14px;align-items:center;padding:10px 0 24px;font-size:14px;color:var(--mute)}
+.grp{display:inline-flex;gap:4px;padding:4px;border:1px solid var(--line);border-radius:14px;background:var(--paper);box-shadow:0 1px 0 var(--line),0 8px 20px -14px var(--sh2)}
+.grp label{display:inline-flex;align-items:center;justify-content:center;cursor:pointer;border:0;background:none;padding:0 14px;min-height:40px;min-width:44px;font-size:14px;font-weight:500;color:var(--mute);border-radius:10px;transition:background .2s,color .2s,transform .15s,box-shadow .2s}
+.grp label:hover{color:var(--ink);background:var(--soft)}
+.grp label:has(:checked){background:var(--ink);color:var(--bg);box-shadow:0 2px 0 var(--amber),0 6px 14px -6px var(--sh2)}
+.grp label:active{transform:translateY(1px)}
+.ctl .t{margin-left:auto;font-weight:600;color:var(--ink);font-variant-numeric:tabular-nums}
+@media(max-width:600px){.ctl .t{margin-left:0;width:100%}}
+
+/* nav */
+nav.idx{position:sticky;top:0;z-index:50;background:color-mix(in srgb,var(--bg) 90%,transparent);backdrop-filter:blur(10px) saturate(1.2);-webkit-backdrop-filter:blur(10px);border-bottom:1px solid var(--line);box-shadow:0 10px 24px -22px var(--sh2)}
+nav.idx .wrap{display:flex;gap:6px;overflow-x:auto;padding-top:10px;padding-bottom:10px;scrollbar-width:none}
+nav.idx .wrap::-webkit-scrollbar{display:none}
+nav.idx a{flex:none;display:inline-flex;align-items:center;gap:8px;text-decoration:none;color:var(--mute);font-size:14px;font-weight:500;padding:6px 14px 6px 7px;border-radius:999px;border:1px solid transparent;min-height:42px;white-space:nowrap;transition:background .2s,border-color .2s,color .2s}
+nav.idx a:hover{color:var(--ink);background:var(--soft)}
+nav.idx a .n{display:inline-grid;place-items:center;width:26px;height:26px;border-radius:50%;border:1.5px solid var(--line);font-size:12px;font-weight:700;background:var(--paper)}
+nav.idx a.done .n{background:var(--ok);border-color:var(--ok);color:var(--bg)}
+nav.idx a.cur{color:var(--ink);border-color:var(--line);background:var(--paper);box-shadow:0 4px 12px -8px var(--sh2)}
+nav.idx a.cur .n{border-color:var(--amber);color:var(--amber);border-width:2px}
+nav.idx a.done.cur .n{color:var(--bg)}
+.left{font-size:13px;font-weight:500;color:var(--mute);padding:4px 0 0;text-align:right}
+
+/* sections */
+main{padding:16px 0 40px;overflow-x:clip}
+.stage{overflow:visible}header.top{overflow-x:clip}
+section.mod{padding:64px 0 28px;border-bottom:1px solid var(--line)}
+:root:has(#m-study:checked) section.mod{display:none;border:0;padding-top:40px}
+:root:has(#m-study:checked) section.mod:target,:root:has(#m-study:checked):not(:has(#sintese:target)) main:not(:has(section.mod:target)) section.mod:first-of-type{display:block}
+.kick{display:flex;gap:12px;align-items:center;font-size:13.5px;font-weight:500;color:var(--mute);margin-bottom:12px}
+.kick .no{display:inline-grid;place-items:center;width:40px;height:40px;border-radius:12px;font:600 19px var(--serif);color:var(--bg);background:var(--ink);box-shadow:0 3px 0 var(--amber),0 10px 20px -10px var(--sh2);transform:perspective(300px) rotateX(10deg)}
+h2{font:500 clamp(30px,4.2vw,42px)/1.1 var(--serif);margin:0 0 30px;letter-spacing:-.01em}
+h3{font:600 clamp(22px,2.6vw,26px)/1.25 var(--serif);margin:44px 0 14px}
+.lede::first-letter{font:500 3.5em/0.82 var(--serif);float:left;margin:.08em .12em 0 0;color:var(--amber)}
+
+/* 3D reveal on scroll */
+.js .rv{opacity:0;transform:perspective(900px) translateY(28px) rotateX(9deg);transform-origin:50% 0;transition:opacity .7s ease,transform .8s cubic-bezier(.2,.8,.2,1)}
+.js .rv.in{opacity:1;transform:none}
+
+/* tilt cards */
+.tilt{transform-style:preserve-3d;transition:transform .35s cubic-bezier(.2,.8,.2,1),box-shadow .35s;position:relative;will-change:transform}
+.tilt::after{content:'';position:absolute;inset:0;border-radius:inherit;pointer-events:none;background:radial-gradient(420px circle at var(--gx,50%) var(--gy,0%),rgba(255,255,255,.22),transparent 45%);opacity:0;transition:opacity .3s}
+.tilt.hov::after{opacity:1}
+.tilt.hov{box-shadow:0 2px 0 var(--line),0 26px 50px -24px var(--sh2)!important}
+
+/* components */
+.card{background:var(--paper);border:1px solid var(--line);border-radius:18px;padding:24px 26px;margin:26px 0;box-shadow:0 1px 0 var(--line),0 14px 34px -24px var(--sh2)}
+.lbl{font-size:13px;font-weight:700;color:var(--mute);margin:0 0 8px;display:flex;gap:8px;align-items:center;letter-spacing:.01em}
+.lbl svg{flex:none}
+.vs{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);margin:30px 0;border-radius:18px;background:var(--paper);border:1px solid var(--line);box-shadow:0 1px 0 var(--line),0 18px 40px -26px var(--sh2)}
+.vs>div{padding:22px 24px}
+.vs .a{background:var(--slate-s);border-radius:17px 0 0 17px}.vs .b{background:var(--amber-s);border-radius:0 17px 17px 0}
+.vs .mid{display:grid;place-items:center;padding:0 8px}
+.vs .mid span{display:grid;place-items:center;width:44px;height:44px;border-radius:50%;background:var(--ink);color:var(--bg);font:600 22px var(--serif);box-shadow:0 4px 0 var(--amber),0 10px 18px -8px var(--sh2);transform:translateZ(30px)}
+.vs h4{font:500 22px/1.25 var(--serif);margin:4px 0 0}
+.vs .a h4{color:var(--slate)}.vs .b h4{color:var(--amber-d)}
+.vs small{font-size:12.5px;color:var(--mute);font-weight:700}
+@media(max-width:600px){.vs{grid-template-columns:1fr}.vs .a{border-radius:17px 17px 0 0}.vs .b{border-radius:0 0 17px 17px}.vs .mid{padding:0;height:0;position:relative;z-index:2}.vs .mid span{width:38px;height:38px;font-size:19px}}
+.scope{border:1px solid color-mix(in srgb,var(--slate) 30%,var(--line));border-left:5px solid var(--slate);background:var(--slate-s);border-radius:6px 18px 18px 6px;padding:22px 24px;margin:34px 0;box-shadow:0 14px 30px -26px var(--sh2)}
+.scope .lbl{color:var(--slate)}
+.scope p{margin:0}
+.thought{border:1.5px dashed var(--amber);border-radius:18px;padding:22px 24px;margin:26px 0;background:var(--amber-s)}
+.thought .lbl{color:var(--amber-d)}
+.pull{font:italic 500 1.13em/1.5 var(--serif);color:var(--ink)}
+mark{background:linear-gradient(transparent 55%,color-mix(in srgb,var(--amber) 30%,transparent) 0);color:inherit;padding:0 1px;font-weight:500}
+.chip{display:inline-block;font-size:.86em;font-weight:650;color:var(--slate);background:var(--slate-s);border:1px solid color-mix(in srgb,var(--slate) 25%,transparent);border-radius:7px;padding:0 7px;white-space:nowrap}
+
+/* tabs */
+.tabs{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0 0;padding:5px;border-radius:16px;background:var(--soft);border:1px solid var(--line)}
+.tabs label{cursor:pointer;flex:1 1 220px;border:0;background:none;border-radius:12px;padding:10px 16px;min-height:46px;font-size:14px;font-weight:600;color:var(--mute);text-align:left;transition:all .25s}
+.tabs label:has(:checked){background:var(--paper);color:var(--ink);box-shadow:0 2px 0 var(--amber),0 10px 22px -12px var(--sh2)}
+#raio-x:has(#r-ax1:checked) #ax2,#raio-x:has(#r-ax2:checked) #ax1{display:none}
+#raio-x:has(#r-ax2:checked) #ax2,#raio-x:has(#r-ax1:checked) #ax1{animation:flipin .55s cubic-bezier(.2,.8,.2,1)}
+:root:has(#m-fluid:checked) #raio-x .axis{display:block!important;animation:none}
+:root:has(#m-fluid:checked) .tabs{display:none}
+@keyframes flipin{from{opacity:0;transform:perspective(900px) rotateY(-8deg) translateX(14px)}to{opacity:1;transform:none}}
+
+/* ruler */
+.ruler{margin:44px 0;border-radius:22px;background:linear-gradient(160deg,#1d1d22,#0f0f12);color:#F5F3EF;padding:28px 26px;box-shadow:0 30px 60px -30px rgba(0,0,0,.55),inset 0 1px 0 rgba(255,255,255,.08)}
+.ruler .lbl{color:#D8D3CB}
+.ruler .ticks{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;margin:16px 0 6px;perspective:700px}
+.ruler .ticks label{cursor:pointer;background:linear-gradient(#2a2a31,#222228);border:1px solid #3a3a42;border-radius:12px;color:#F5F3EF;padding:12px 10px;font-size:14px;font-weight:600;text-align:left;min-height:58px;line-height:1.25;box-shadow:0 4px 0 #050506;transition:transform .2s,box-shadow .2s,background .2s,color .2s}
+.ruler .ticks label:hover{transform:translateY(-2px)}
+.ruler .ticks label:has(:checked){background:linear-gradient(#FBA94C,#E8892A);color:#1a1208;border-color:#FBA94C;box-shadow:0 2px 0 #7a3e06;transform:translateY(2px) rotateX(8deg)}
+@media(max-width:600px){.ruler .ticks{grid-template-columns:repeat(2,minmax(0,1fr))}.ruler .ticks label:last-child{grid-column:span 2}}
+.ruler .def{display:none;min-height:110px;margin-top:16px;padding:18px 20px;border-radius:14px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.08);font-size:.96em;color:#EDEAE4}
+#ruler:has(#cr0:checked) .d0{display:block;animation:flipin .45s cubic-bezier(.2,.8,.2,1)}#ruler:has(#cr0:checked) .indep span:nth-child(1){background:#FBA94C}#ruler:has(#cr1:checked) .d1{display:block;animation:flipin .45s cubic-bezier(.2,.8,.2,1)}#ruler:has(#cr1:checked) .indep span:nth-child(2){background:#FBA94C}#ruler:has(#cr2:checked) .d2{display:block;animation:flipin .45s cubic-bezier(.2,.8,.2,1)}#ruler:has(#cr2:checked) .indep span:nth-child(3){background:#FBA94C}#ruler:has(#cr3:checked) .d3{display:block;animation:flipin .45s cubic-bezier(.2,.8,.2,1)}#ruler:has(#cr3:checked) .indep span:nth-child(4){background:#FBA94C}#ruler:has(#cr4:checked) .d4{display:block;animation:flipin .45s cubic-bezier(.2,.8,.2,1)}#ruler:has(#cr4:checked) .indep span:nth-child(5){background:#FBA94C}
+.ruler .def q{font:italic 400 1.1em/1.5 var(--serif);color:#fff}
+.ruler .def small{display:block;margin-top:10px;font-size:12.5px;color:#BDB7AE}
+.ruler .note{margin:20px 0 0;font:italic 400 1.06em/1.5 var(--serif);color:#F5F3EF}
+.ruler .note b{font-style:normal;font-family:var(--sans);font-weight:700;color:#FBA94C}
+.ruler .indep{display:flex;gap:8px;margin-top:12px}
+.ruler .indep span{flex:1;height:8px;border-radius:4px;background:rgba(255,255,255,.14);transition:background .3s}
+.ruler .indep span.on{background:#FBA94C}
+
+/* evidence */
+.ev{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr));gap:14px;margin:24px 0 10px}
+.ev article{background:var(--paper);border:1px solid var(--line);border-top:4px solid var(--slate);border-radius:14px;padding:16px 18px;font-size:.89em;line-height:1.55;box-shadow:0 12px 28px -22px var(--sh2)}
+.ev h5{font:600 1.05em/1.3 var(--serif);margin:0 0 8px;color:var(--slate)}
+.ev dl{margin:0}.ev dt{font-size:12px;font-weight:700;color:var(--mute);margin-top:8px}
+.ev dd{margin:2px 0 0}
+.ev dd.lim{color:var(--amber-d);font-weight:500}
+
+/* distinctions */
+.dist{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin:28px 0}
+.dist div{background:var(--paper);border:1px solid var(--line);border-radius:16px;padding:20px;display:grid;gap:6px;box-shadow:0 14px 30px -24px var(--sh2)}
+.dist span{font:500 1.18em/1.2 var(--serif)}
+.dist span:first-child{color:var(--slate)}.dist span:last-child{color:var(--amber-d)}
+.dist em{font-style:normal;font-size:12.5px;font-weight:600;color:var(--mute)}
+.ba{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;margin:24px 0}
+.ba>div{border-radius:18px;padding:24px;border:1px solid var(--line);box-shadow:0 14px 30px -24px var(--sh2)}
+.ba .bef{background:var(--soft)}.ba .aft{background:var(--ok-s);border-color:color-mix(in srgb,var(--ok) 40%,transparent)}
+.ba .aft .lbl{color:var(--ok)}
+.ba p{margin:0;font-size:.96em}
+@media(max-width:700px){.ba{grid-template-columns:1fr}}@media(max-width:480px){.dist{grid-template-columns:1fr}}
+.open{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:14px;margin:24px 0}
+.open div{border:1px solid var(--line);border-top:4px solid var(--slate);border-radius:14px;padding:18px;background:var(--paper);font:500 1.07em/1.4 var(--serif);box-shadow:0 14px 30px -24px var(--sh2)}
+.open small{display:block;font:700 12px var(--sans);color:var(--mute);margin-bottom:6px}
+
+/* lenses */
+.lens{background:var(--paper);border:1px solid var(--line);border-radius:20px;padding:8px 26px 24px;margin:24px 0;box-shadow:0 1px 0 var(--line),0 18px 40px -28px var(--sh2)}
+.lens h3{margin-top:22px}
+.oq{border-left:4px solid var(--amber);padding:14px 18px;margin:18px 0 0;background:var(--amber-s);border-radius:4px 14px 14px 4px}
+.oq .lbl{color:var(--amber-d);margin-bottom:4px}
+.oq p{margin:0;font:italic 500 1.07em/1.5 var(--serif)}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:46px;padding:0 20px;border-radius:12px;border:1px solid var(--line);background:var(--paper);font-size:14.5px;font-weight:600;box-shadow:0 3px 0 var(--line);transition:transform .12s,box-shadow .12s,background .2s}
+.btn:hover{transform:translateY(-1px);box-shadow:0 4px 0 var(--line),0 10px 20px -12px var(--sh2)}
+.btn:active{transform:translateY(2px);box-shadow:0 1px 0 var(--line)}
+.btn.pri{background:var(--ink);color:var(--bg);border-color:var(--ink);box-shadow:0 3px 0 var(--amber)}
+.btn.pri:hover{box-shadow:0 4px 0 var(--amber),0 12px 22px -10px var(--sh2)}
+.btn.pri:active{box-shadow:0 1px 0 var(--amber)}
+.btn:disabled{opacity:.45;cursor:not-allowed;transform:none;box-shadow:none}
+.btn.sm{min-height:42px;padding:0 16px;font-size:14px;margin-top:14px}
+textarea{width:100%;min-height:100px;border:1.5px solid var(--line);border-radius:12px;padding:12px 14px;background:var(--bg);font-size:16px;line-height:1.55;resize:vertical;transition:border-color .2s,box-shadow .2s}
+textarea:focus{outline:none;border-color:var(--slate);box-shadow:0 0 0 4px color-mix(in srgb,var(--slate) 18%,transparent)}
+textarea::placeholder{color:color-mix(in srgb,var(--mute) 75%,transparent)}
+.note-area{margin-top:12px}details.note[open] .note-area{animation:flipin .4s ease}summary{list-style:none}summary::-webkit-details-marker{display:none}details.note[open] summary{background:var(--soft)}
+.saved{font-size:12.5px;color:var(--ok);font-weight:600;margin-top:4px;min-height:1.2em}
+.proto{counter-reset:p;list-style:none;padding:0;margin:20px 0 0;display:grid;gap:10px}
+.proto li{counter-increment:p}
+.proto label{display:flex;gap:14px;align-items:center;padding:12px 16px;border:1px solid var(--line);border-radius:14px;background:var(--paper);cursor:pointer;min-height:52px;line-height:1.4;font-weight:500;box-shadow:0 3px 0 var(--line);transition:transform .15s,box-shadow .15s,background .2s}
+.proto label:active{transform:translateY(2px);box-shadow:0 1px 0 var(--line)}
+.proto label::before{content:counter(p);flex:none;display:grid;place-items:center;width:30px;height:30px;border-radius:50%;background:var(--ink);color:var(--bg);font:600 15px var(--serif)}
+.proto input{width:22px;height:22px;accent-color:var(--ok);margin-left:auto;flex:none;order:2}
+.proto label:has(input:checked){border-color:color-mix(in srgb,var(--ok) 55%,transparent);background:var(--ok-s);box-shadow:0 3px 0 color-mix(in srgb,var(--ok) 55%,transparent)}
+.proto label:has(input:checked)::before{background:var(--ok)}
+.proto .last{font-size:.94em;color:var(--mute);padding:8px 2px 0;font-weight:500}
+.meter{height:8px;border-radius:4px;background:var(--soft);margin-top:14px;overflow:hidden}
+.meter i{display:block;height:100%;width:0;background:var(--ok);transition:width .4s cubic-bezier(.2,.8,.2,1)}
+
+/* exercise */
+.ex{background:var(--paper);border:1px solid var(--line);border-radius:22px;padding:28px 26px;margin:26px 0;box-shadow:0 1px 0 var(--line),0 24px 50px -32px var(--sh2)}
+.opts{display:grid;gap:12px;margin:16px 0;perspective:800px}
+.opts label{cursor:pointer;display:flex;gap:14px;align-items:center;text-align:left;border:1.5px solid var(--line);background:var(--bg);border-radius:14px;padding:14px 16px;min-height:60px;line-height:1.4;font-weight:500;box-shadow:0 3px 0 var(--line);transition:transform .2s,box-shadow .2s,border-color .2s,background .2s}
+.opts label:hover{transform:translateY(-2px) rotateX(4deg);box-shadow:0 6px 0 var(--line),0 14px 24px -14px var(--sh2)}
+#exercicio:has(#fbd[open]) .opts label{pointer-events:none;cursor:default}
+.opts label b{flex:none;display:grid;place-items:center;width:34px;height:34px;border-radius:50%;background:var(--soft);font:600 17px var(--serif);transition:background .2s,color .2s}
+.opts label:has(:checked){border-color:var(--slate);background:var(--slate-s);box-shadow:0 3px 0 var(--slate)}
+.opts label:has(:checked) b{background:var(--slate);color:#fff}
+#exercicio:has(#fbd[open]) .opts .oB{border-color:var(--ok);background:var(--ok-s);box-shadow:0 3px 0 var(--ok)}
+#exercicio:has(#fbd[open]) .opts .oB b{background:var(--ok);color:#fff}
+#exercicio:has(#fbd[open]) .opts label:not(.oB):not(:has(:checked)){opacity:.6}
+.lock{display:flex;flex-wrap:wrap;gap:12px;align-items:center;margin-top:16px}
+.lock small{color:var(--mute);font-size:13.5px;font-weight:500}
+.lockico{display:inline-block;transition:transform .4s}
+#fb{margin-top:24px;border-radius:18px;padding:24px;background:var(--ok-s);border:1px solid color-mix(in srgb,var(--ok) 45%,transparent);transform-origin:50% 0}
+#fbd[open] #fb{animation:unfold .7s cubic-bezier(.2,.8,.2,1)}
+@keyframes unfold{from{opacity:0;transform:perspective(900px) rotateX(-70deg)}to{opacity:1;transform:none}}
+.verdict{display:none;font-weight:700;font-size:14.5px;margin-bottom:10px}
+.cls{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0 14px}
+.cls label{display:inline-flex;align-items:center;cursor:pointer;border:1.5px solid var(--line);background:var(--paper);border-radius:999px;padding:0 18px;min-height:44px;font-size:14px;font-weight:600;box-shadow:0 3px 0 var(--line);transition:transform .12s,box-shadow .12s,background .2s}
+.cls label:active{transform:translateY(2px);box-shadow:0 1px 0 var(--line)}
+.cls label:has(:checked){background:var(--amber);border-color:var(--amber);color:#fff;box-shadow:0 3px 0 var(--amber-d)}
+#task{margin-top:24px}#fbd[open] #task{animation:unfold .6s .15s both cubic-bezier(.2,.8,.2,1)}
+.copybox{margin-top:30px;padding:22px 24px;border-radius:18px;background:var(--soft);border:1px solid var(--line);display:flex;flex-wrap:wrap;gap:14px;align-items:center;justify-content:space-between}
+.copybox p{margin:0;font-size:14.5px;color:var(--mute);max-width:46ch}
+#manual{display:none;margin-top:12px}#manual.on{display:block}
+
+/* pause */
+.pause{margin:38px 0 8px;padding:20px 22px;border-radius:18px;border:1px solid var(--line);background:var(--soft)}
+.pause .lbl{margin-bottom:4px;color:var(--slate)}
+.pause p{margin:0 0 10px;font:italic 500 1.05em/1.45 var(--serif)}
+.pause .cls{margin:0}
+.pause .cls label:has(:checked){background:var(--slate);border-color:var(--slate);box-shadow:0 3px 0 var(--slate-d)}
+
+/* refs */
+.refs{display:grid;gap:12px;margin:26px 0}
+.refs a{position:relative;display:block;text-decoration:none;color:var(--ink);background:var(--paper);border:1px solid var(--line);border-radius:14px;padding:16px 46px 16px 18px;font-size:.92em;line-height:1.55;box-shadow:0 10px 24px -22px var(--sh2)}
+.refs a::before{content:'↗';position:absolute;right:16px;top:14px;font-size:18px;color:var(--slate)}
+.refs .u{display:block;margin-top:6px;font-size:13px;font-weight:600;color:var(--slate);overflow-wrap:anywhere}
+.method{font-size:.97em}
+
+/* module nav */
+.mnav{display:none;justify-content:space-between;gap:12px;margin:44px 0 0;flex-wrap:wrap}
+:root:has(#m-study:checked) .mnav{display:flex}
+
+/* final */
+.final{background:radial-gradient(800px 400px at 90% 0%,rgba(251,169,76,.16),transparent 60%),#0f0f12;color:#F5F3EF;padding:96px 0 104px;perspective:1000px}
+.final .lbl{color:#FBA94C}
+.final p{font:400 clamp(25px,3.4vw,38px)/1.36 var(--serif);margin:0;max-width:30ch}
+.final p b{font-weight:500;color:#FBA94C}
+footer{padding:28px 0 40px;font-size:13px;color:var(--mute);text-align:center}
+
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{transition:none!important;animation:none!important}.js .rv{opacity:1;transform:none}}
+
+.vh{position:absolute;opacity:0;width:1px;height:1px;margin:0;pointer-events:none}
+label:has(.vh:focus-visible){outline:3px solid var(--amber);outline-offset:2px}
+:root:has(#fs15:checked){--fs:15px}:root:has(#fs19:checked){--fs:19px}:root:has(#fs21:checked){--fs:21px}
+:root:has(#th-l:checked){color-scheme:light}:root:has(#th-d:checked){color-scheme:dark}
+.mnav a{text-decoration:none;color:inherit}.mnav a.pri{color:var(--bg)}
+#exercicio:has(input[value=A]:checked) .vA,#exercicio:has(input[value=B]:checked) .vB,#exercicio:has(input[value=C]:checked) .vC{display:block}
+.vB{color:var(--ok)}.vA,.vC{color:var(--amber-d)}
+#fbd>summary{display:flex;flex-wrap:wrap;gap:12px;align-items:center;margin-top:16px;cursor:pointer}
+.hint{display:none}
+#exercicio:not(:has(input[name=opt]:checked)) #fbd:not([open])>summary,#exercicio:not(:has(#just:valid)) #fbd:not([open])>summary{pointer-events:none}
+#exercicio:not(:has(input[name=opt]:checked)) #fbd:not([open]) #reveal,#exercicio:not(:has(#just:valid)) #fbd:not([open]) #reveal{opacity:.45;box-shadow:none}
+#exercicio:not(:has(input[name=opt]:checked)) #fbd:not([open]) .h1,#exercicio:not(:has(#just:valid)) #fbd:not([open]) .h1{display:inline}
+#exercicio:has(input[name=opt]:checked):has(#just:valid) #fbd:not([open]) .h2{display:inline}
+#fbd[open] .h3{display:inline}
+#fbd[open]>summary{pointer-events:none}#fbd[open] #reveal{opacity:.5;box-shadow:none}
+.copybox,.meter{display:none}.js .copybox{display:flex}.js .meter{display:block}.js .nojs{display:none}
+.nojs{font-size:14px;color:var(--mute);background:var(--soft);border:1px solid var(--line);border-radius:14px;padding:14px 16px}
+</style>
+<link rel="icon" href="favicon-64.png" type="image/png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="description" content="Uma leitura crítica sobre convicções, evidências e as armadilhas do próprio raciocínio.">
+<link rel="canonical" href="https://convertendocrenteoficial.github.io/analise-debate-03-a-mesma-regua.html">
+<meta property="og:title" content="Crer e pensar criticamente: a mesma régua para todos?">
+<meta property="og:description" content="Uma leitura crítica sobre convicções, evidências e as armadilhas do próprio raciocínio.">
+<meta property="og:type" content="article">
+<meta property="og:url" content="https://convertendocrenteoficial.github.io/analise-debate-03-a-mesma-regua.html">
+<meta property="og:image" content="https://convertendocrenteoficial.github.io/og.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:site_name" content="Convertendo Crente">
+<meta property="og:locale" content="pt_BR">
+<meta name="twitter:card" content="summary_large_image">
+<style>.cc-volta{display:flex;align-items:center;justify-content:space-between;gap:4px 16px;flex-wrap:wrap;padding:4px max(5vw,16px);background:#0B0B0B;border-bottom:1px solid #2B2B2B;font:600 15px/1.2 system-ui,-apple-system,'Segoe UI',Roboto,sans-serif}.cc-volta a{display:inline-flex;align-items:center;gap:8px;min-height:44px;color:#F3F1EF;text-decoration:none}.cc-volta a:hover{color:#F4515C}.cc-volta a:focus-visible{outline:3px solid #F4515C;outline-offset:2px;border-radius:6px}.cc-volta img{width:24px;height:24px;flex:none}</style>
+</head>
+<body class="fluid">
+<div class="cc-volta" role="navigation" aria-label="Convertendo Crente"><a href="index.html"><img src="marca-128.webp" alt="" width="24" height="24">Convertendo Crente</a><a href="conteudos.html">← Conteúdos</a></div>
+<div id="bar" aria-hidden="true"><i></i></div>
+
+<header class="top">
+ <div class="wrap">
+  <div class="hero">
+   <div class="htxt">
+    <div class="seal"><b>CC-MET 1.2-RC2.1</b><span>|</span><span>Devolutiva pedagógica</span><span>|</span><span>Versão editorial E01</span></div>
+    <p class="date">RELATÓRIO DE DEBATE 03 • 8–9 DE DEZEMBRO DE 2026</p>
+    <h1>Crer e pensar criticamente: a mesma régua para todos?</h1>
+    <p class="sub">Uma leitura crítica sobre convicções, evidências e as armadilhas do próprio raciocínio.</p>
+   </div>
+   <div class="stage" id="stage" aria-hidden="true">
+    <div class="obj" id="obj">
+     <div class="floor"></div>
+     <div class="box s1"><b>crença</b></div>
+     <div class="box s2"><b>descrença</b></div>
+     <div class="lift"><div class="box rl"><i>clareza</i><i>relevância</i><i>suficiência</i><i>força inferencial</i><i>exatidão</i></div></div>
+    </div>
+   </div>
+  </div>
+  <div class="ctl" role="toolbar" aria-label="Preferências de leitura">
+   <div class="grp" role="radiogroup" aria-label="Modo de exibição">
+    <label><input type="radio" class="vh" name="mode" id="m-fluid" value="fluid" checked>Leitura fluida</label>
+    <label><input type="radio" class="vh" name="mode" id="m-study" value="study">Estudo por módulos</label>
+   </div>
+   <div class="grp" role="radiogroup" aria-label="Tamanho da fonte">
+    <label title="Diminuir fonte"><input type="radio" class="vh" name="fs" id="fs15" value="15">A−</label>
+    <label title="Fonte padrão"><input type="radio" class="vh" name="fs" id="fs17" value="17" checked>A</label>
+    <label title="Aumentar fonte"><input type="radio" class="vh" name="fs" id="fs19" value="19">A+</label>
+    <label title="Fonte grande"><input type="radio" class="vh" name="fs" id="fs21" value="21">A++</label>
+   </div>
+   <div class="grp" role="radiogroup" aria-label="Tema">
+    <label><input type="radio" class="vh" name="th" id="th-l" value="light">Papel</label>
+    <label><input type="radio" class="vh" name="th" id="th-d" value="dark">Noturno</label>
+   </div>
+   <span class="t" id="total">Leitura estimada: ≈ 15 min</span>
+  </div>
+ </div>
+</header>
+
+<nav class="idx" aria-label="Índice do relatório">
+ <div class="wrap" id="navlinks"><a href="#contexto" data-i="0"><span class="n">1</span>Contexto</a><a href="#caminhos" data-i="1"><span class="n">2</span>Caminhos</a><a href="#raio-x" data-i="2"><span class="n">3</span>Raio X</a><a href="#checagens" data-i="3"><span class="n">4</span>Checagens</a><a href="#produtos" data-i="4"><span class="n">5</span>Produtos</a><a href="#espelho" data-i="5"><span class="n">6</span>Espelho</a><a href="#exercicio" data-i="6"><span class="n">7</span>Exercício</a><a href="#fontes" data-i="7"><span class="n">8</span>Fontes</a></div>
+</nav>
+
+<main>
+<div class="wrap">
+<p class="left read" id="left" aria-live="polite"></p>
+
+<!-- 1 -->
+<section class="mod" id="contexto" data-t="Contexto">
+ <div class="read">
+  <div class="kick"><span class="no">1</span><span class="tm">≈ 1 min de leitura</span></div>
+  <h2>1. Contexto: o que estava em discussão</h2>
+  <p class="lede">O terceiro debate da A Semente partiu de uma questão que atravessa tanto a experiência religiosa quanto a descrença: é possível sustentar convicções e, ao mesmo tempo, examiná-las criticamente? A conversa mobilizou questões sobre a formação das crenças, a busca de segurança e significado, a relação entre convicção e evidência e a disposição para reconsiderar conclusões. O problema não se resume a decidir quem está certo; envolve compreender o que torna uma conclusão intelectualmente defensável.</p>
+  <div class="vs" aria-label="Distinção central">
+   <div class="a"><small>Uma coisa é</small><h4>ter uma convicção</h4></div>
+   <div class="mid"><span>≠</span></div>
+   <div class="b"><small>outra é</small><h4>protegê-la de qualquer questionamento</h4></div>
+  </div>
+  <p>Uma contribuição especialmente importante foi a distinção entre <mark>ter uma convicção e protegê-la de qualquer questionamento</mark>. O fato de uma pessoa acreditar ou deixar de acreditar não estabelece, por si, a qualidade do seu raciocínio. Essa distinção permite submeter diferentes visões de mundo à mesma exigência de justificação, sem presumir que todas tenham o mesmo grau de sustentação.</p>
+  <div class="pause" data-pause="p1">
+   <div class="lbl">Pausa antes de avançar</div>
+   <p>Na sua própria experiência, você já viu alguém (ou você mesmo) confundir ter uma convicção com protegê-la de questionamento?</p>
+   <div class="cls" role="radiogroup"><label><input type="radio" class="vh" name="p1" value="Sim, com frequência">Sim, com frequência</label><label><input type="radio" class="vh" name="p1" value="Às vezes">Às vezes</label><label><input type="radio" class="vh" name="p1" value="Não reconheço isso">Não reconheço isso</label></div>
+  </div>
+  <div class="mnav"><span></span><a class="btn pri" href="#caminhos">Próximo: Caminhos →</a></div>
+ </div>
+</section>
+
+<!-- 2 -->
+<section class="mod" id="caminhos" data-t="Caminhos">
+ <div class="read">
+  <div class="kick"><span class="no">2</span><span class="tm">≈ 1 min de leitura</span></div>
+  <h2>2. Caminhos: de onde vêm as nossas certezas?</h2>
+  <p>A transmissão cultural apareceu como explicação para a continuidade das crenças. Família, ambiente e aprendizagem precoce são elementos pertinentes para entender por que certas ideias se tornam familiares. O ponto que merece aprofundamento é que <mark>a história de uma convicção e sua validade constituem problemas diferentes</mark>. Uma ideia aprendida durante a infância pode ser examinada posteriormente; outra, escolhida na idade adulta, pode permanecer imune à crítica. Conhecer a origem ajuda a formular perguntas, mas não resolve o mérito da ideia.</p>
+  <div class="vs" aria-label="História versus validade">
+   <div class="a"><small>Problema 1</small><h4>a história de uma convicção</h4></div>
+   <div class="mid"><span>≠</span></div>
+   <div class="b"><small>Problema 2</small><h4>sua validade</h4></div>
+  </div>
+  <p>Quando se usa a origem de uma crença para decidir se ela é verdadeira ou falsa, incorre-se no risco de uma <mark>falácia genética</mark>. O mesmo erro pode ocorrer em sentido inverso: uma tradição antiga não merece aceitação apenas porque persistiu, nem uma posição recente merece preferência apenas por romper com o passado.</p>
+  <aside class="scope" aria-label="Escopo e limites desta leitura">
+   <div class="lbl"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M15.5 8.5l-2 5-5 2 2-5z"/></svg>Escopo e limites desta leitura</div>
+   <p><strong>Recorte:</strong> 20 registros textuais da fonte editorial disponibilizada, em uma janela de 12 horas. O material não equivale à exportação integral da conversa. <mark>Esta leitura examina argumentos, não pessoas</mark>; não mede competências, adesão religiosa, aprendizagem ou consenso. Versão preparada para revisão específica de circulação.</p>
+  </aside>
+  <div class="pause" data-pause="p2">
+   <div class="lbl">Pausa antes de avançar</div>
+   <p>Pense numa convicção sua. Saber de onde ela veio já diz se ela é válida?</p>
+   <div class="cls" role="radiogroup"><label><input type="radio" class="vh" name="p2" value="Sim">Sim</label><label><input type="radio" class="vh" name="p2" value="Não">Não</label><label><input type="radio" class="vh" name="p2" value="Ainda não sei">Ainda não sei</label></div>
+  </div>
+  <div class="mnav"><a class="btn" href="#contexto">← Contexto</a><a class="btn pri" href="#raio-x">Próximo: Raio X →</a></div>
+ </div>
+</section>
+
+<!-- 3 -->
+<section class="mod" id="raio-x" data-t="Raio X">
+ <div class="read">
+  <div class="kick"><span class="no">3</span><span class="tm">≈ 3 min de leitura</span></div>
+  <h2>3. Raio X: o que as razões realmente sustentam?</h2>
+  <div class="tabs" role="radiogroup" aria-label="Eixos da análise">
+   <label><input type="radio" class="vh" name="ax" id="r-ax1" checked>Eixo 1 · Compatibilidade não significa garantia</label>
+   <label><input type="radio" class="vh" name="ax" id="r-ax2">Eixo 2 · Conforto emocional e verdade</label>
+  </div>
+  <div class="axis" id="ax1">
+   <h3>Compatibilidade não significa garantia</h3>
+   <p>Uma das formulações presentes no debate admite que uma crença possa coexistir com pensamento crítico quando se distingue aquilo que é sustentado por evidência daquilo que permanece no domínio da convicção. A razão é pertinente: crenças e evidências não desempenham a mesma função na justificação de uma afirmação. O pressuposto dessa linha de raciocínio é que seja possível reconhecer essas diferenças e evitar que uma convicção substitua a investigação de questões examináveis.</p>
+   <p>Há uma tensão relevante no próprio material: uma resposta de orientação inicialmente negativa também admite coexistência quando a crença não interfere em questões que exigem evidências. Isso sugere duas teses de alcances diferentes. A análise não deve converter a ressalva em mudança de posição ou contradição automática: é preciso <mark>distinguir a mistura entre crença e evidência da coexistência entre ambas</mark>.</p>
+   <p>A análise identifica, porém, uma lacuna: delimitar domínios não demonstra que alguém os respeite na prática, tampouco garante raciocínio adequado em todos os assuntos. A conclusão defensável é condicional, e não uma certificação de competência. A clareza da distinção e a relevância das razões são qualidades do argumento; a suficiência de apoio é limitada porque faltam critérios observáveis para testar a condição. <mark>A passagem inferencial sustenta uma possibilidade conceitual, não uma garantia empírica.</mark> Não se trata, nesse ponto, de uma premissa factual já confirmada por pesquisa.</p>
+   <div class="thought">
+    <div class="lbl"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2.1h5c0-.9.4-1.6 1-2.1A6 6 0 0 0 12 3z"/></svg>Experimento mental</div>
+    <p style="margin:0">Para compreender o problema, imagine uma tese hipotética: <span class="pull">nenhuma pessoa que adote determinada visão de mundo pode raciocinar criticamente.</span> A palavra “nenhuma” torna a exigência de evidência especialmente forte. Um caso que satisfaça definições previamente estabelecidas de adesão e pensamento crítico seria suficiente para contrariar essa impossibilidade. Uma autodeclaração de capacidade, por sua vez, não seria suficiente para comprovar o contraexemplo. O mesmo rigor deve valer para a tese oposta, de que abandonar essa visão garante pensamento crítico.</p>
+   </div>
+  </div>
+  <div class="axis" id="ax2">
+   <h3>Conforto emocional e verdade são questões distintas</h3>
+   <p>Outra linha importante separa a função de uma crença da verdade daquilo que ela afirma. A conclusão é que <mark>encontrar sentido, segurança ou conforto numa explicação não prova que ela corresponda à realidade</mark>. A razão é conceitualmente pertinente: a utilidade psicológica e a justificação de uma proposição não são critérios equivalentes. O pressuposto é que a verdade de uma afirmação não dependa apenas dos desejos de quem a sustenta.</p>
+   <p>A objeção que a análise acrescenta é igualmente importante: <mark>uma crença confortável não se torna falsa por ser confortável</mark>. A força dessa inferência é adequada no que diz respeito à distinção entre utilidade e verdade; não autoriza, contudo, conclusões sobre a frequência, a origem ou a validade de crenças específicas. Se a explicação inclui premissas gerais sobre necessidades humanas, sua exatidão exige evidência própria. Assim, um argumento pode ser claro, relevante e logicamente coerente sem possuir apoio empírico suficiente para todas as suas implicações.</p>
+  </div>
+
+  <div class="ruler" id="ruler">
+   <div class="lbl">A régua do CC-MET · toque em cada critério</div>
+   <div class="ticks" role="radiogroup" aria-label="Critérios"><label><input type="radio" class="vh" name="cr" id="cr0" checked>Clareza</label><label><input type="radio" class="vh" name="cr" id="cr1">Relevância</label><label><input type="radio" class="vh" name="cr" id="cr2">Suficiência</label><label><input type="radio" class="vh" name="cr" id="cr3">Força inferencial</label><label><input type="radio" class="vh" name="cr" id="cr4">Exatidão</label></div>
+   <div class="indep" aria-hidden="true"><span></span><span></span><span></span><span></span><span></span></div>
+   <div class="def d0"><strong>Clareza</strong> · como o critério aparece na análise:<br><q>A clareza da distinção e a relevância das razões são qualidades do argumento</q><small>Trecho do Eixo 1 · cada critério é examinado separadamente, sem soma.</small></div><div class="def d1"><strong>Relevância</strong> · como o critério aparece na análise:<br><q>A razão é conceitualmente pertinente: a utilidade psicológica e a justificação de uma proposição não são critérios equivalentes.</q><small>Trecho do Eixo 2 · cada critério é examinado separadamente, sem soma.</small></div><div class="def d2"><strong>Suficiência</strong> · como o critério aparece na análise:<br><q>a suficiência de apoio é limitada porque faltam critérios observáveis para testar a condição.</q><small>Trecho do Eixo 1 · cada critério é examinado separadamente, sem soma.</small></div><div class="def d3"><strong>Força inferencial</strong> · como o critério aparece na análise:<br><q>A passagem inferencial sustenta uma possibilidade conceitual, não uma garantia empírica.</q><small>Trecho do Eixo 1 · cada critério é examinado separadamente, sem soma.</small></div><div class="def d4"><strong>Exatidão</strong> · como o critério aparece na análise:<br><q>Se a explicação inclui premissas gerais sobre necessidades humanas, sua exatidão exige evidência própria.</q><small>Trecho do Eixo 2 · cada critério é examinado separadamente, sem soma.</small></div>
+   <p class="note"><b>A régua do CC-MET:</b> clareza, relevância, suficiência, força inferencial e exatidão são critérios independentes. Não são convertidos em nota, ranking ou julgamento da inteligência de quem argumenta.</p>
+  </div>
+  <div class="pause" data-pause="p3">
+   <div class="lbl">Pausa antes de avançar</div>
+   <p>Um argumento pode ser claro e relevante e, ainda assim, insuficiente?</p>
+   <div class="cls" role="radiogroup"><label><input type="radio" class="vh" name="p3" value="Sim">Sim</label><label><input type="radio" class="vh" name="p3" value="Não">Não</label><label><input type="radio" class="vh" name="p3" value="Depende">Depende</label></div>
+  </div>
+  <div class="mnav"><a class="btn" href="#caminhos">← Caminhos</a><a class="btn pri" href="#checagens">Próximo: Checagens →</a></div>
+ </div>
+</section>
+
+<!-- 4 -->
+<section class="mod" id="checagens" data-t="Checagens">
+ <div class="read">
+  <div class="kick"><span class="no">4</span><span class="tm">≈ 3 min de leitura</span></div>
+  <h2>4. Checagens: o que a pesquisa acrescenta</h2>
+
+  <div class="ev" aria-label="Mapa das evidências">
+   <article><h5>Pew Research Center (2025)</h5><dl><dt>Registra</dt><dd>a permanência quanto a mudança da identificação religiosa em relação à infância</dd><dt>Limite</dt><dd class="lim">mede identidade declarada, não autonomia intelectual, intensidade de crença ou o processo pelo qual cada pessoa tomou uma decisão</dd></dl></article>
+   <article><h5>Harris (2022)</h5><dl><dt>Registra</dt><dd>Crianças podem selecionar em quem confiam.</dd><dt>Limite</dt><dd class="lim">Isso não nega a influência do ambiente</dd></dl></article>
+   <article><h5>Saúde mental (2014)</h5><dl><dt>Registra</dt><dd>formas de enfrentamento religioso ligadas a resultados favoráveis ou desfavoráveis</dd><dt>Limite</dt><dd class="lim">Nenhuma dessas fontes demonstra uma causa única</dd></dl></article>
+   <article><h5>Pew (2014)</h5><dl><dt>Registra</dt><dd>motivos variados</dd><dt>Limite</dt><dd class="lim">nem verifica experiências particulares da comunidade</dd></dl></article>
+   <article><h5>Gervais et al. (2018)</h5><dl><dt>Registra</dt><dd>limites à generalização intercultural da associação entre reflexão analítica e descrença</dd><dt>Limite</dt><dd class="lim">instrumentos de reflexão cognitiva não abrangem todas as competências envolvidas no pensamento crítico</dd></dl></article>
+  </div>
+
+  <h3>Socialização não equivale a determinação</h3>
+  <p>O argumento de transmissão cultural é plausível e merece investigação. Uma pesquisa comparativa do <span class="chip">Pew Research Center (2025)</span>, realizada em diferentes países, registra tanto a permanência quanto a mudança da identificação religiosa em relação à infância. Seu alcance é específico: <mark>mede identidade declarada, não autonomia intelectual, intensidade de crença ou o processo pelo qual cada pessoa tomou uma decisão</mark>. Portanto, oferece contexto para a discussão sobre transmissão, mas não demonstra que as convicções sejam inevitavelmente herdadas ou que nunca sejam reavaliadas.</p>
+  <p>A investigação sobre confiança infantil sintetizada por <span class="chip">Harris (2022)</span> também torna insuficiente um modelo de aprendizagem completamente passiva. Crianças podem selecionar em quem confiam. Isso não nega a influência do ambiente; mostra que uma metáfora de receptividade irrestrita, tomada literalmente, empobrece o mecanismo que pretende explicar. A diferença é relevante: <mark>analogias ajudam a compreender fenômenos, mas suas semelhanças não substituem evidências</mark>.</p>
+
+  <h3>Explicações psicológicas precisam de teste causal</h3>
+  <p>O debate discutiu funções de significado e segurança associadas à crença. A literatura sobre <span class="chip">religião, espiritualidade e saúde mental</span> distingue formas de enfrentamento religioso ligadas a resultados favoráveis ou desfavoráveis. A pesquisa sobre mudanças religiosas entre latinos nos Estados Unidos (<span class="chip">Pew, 2014</span>) registra motivos variados. Nenhuma dessas fontes demonstra uma causa única para aderir, permanecer ou abandonar uma religião, nem verifica experiências particulares da comunidade. <mark>Uma explicação que faça sentido não é necessariamente a explicação que ocorreu.</mark></p>
+  <p>O risco de generalização aparece quando passamos de casos conhecidos para afirmações sobre grupos inteiros. Para testar uma hipótese causal, seria necessário delimitar a população, comparar situações, considerar explicações concorrentes e estabelecer o que antecede o quê. Em uma situação hipotética, um comportamento social poderia estar associado a normas de um grupo, à educação familiar ou a outros fatores. A mera associação não permite escolher entre essas hipóteses.</p>
+
+  <h3>Reflexão cognitiva não é sinônimo de pensamento crítico</h3>
+  <p><span class="chip">Gervais e colaboradores (2018)</span> identificam limites à generalização intercultural da associação entre reflexão analítica e descrença. O estudo é contextual: instrumentos de reflexão cognitiva não abrangem todas as competências envolvidas no pensamento crítico. Seria inadequado usar esse resultado para classificar pessoas religiosas ou não religiosas como intelectualmente superiores. Também seria inadequado convertê-lo em prova de equivalência entre todas as crenças. <mark>A resposta depende do que foi efetivamente medido.</mark></p>
+
+  <aside class="scope" aria-label="Escopo das consultas">
+   <div class="lbl"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg>Escopo das consultas</div>
+   <p>As consultas são temáticas e proporcionais às questões do debate. Não constituem revisão sistemática, nem confirmam afirmações cuja população, causalidade ou definição permanece indeterminada.</p>
+  </aside>
+  <div class="pause" data-pause="p4">
+   <div class="lbl">Pausa antes de avançar</div>
+   <p>Quando uma explicação “faz sentido” para você, com que frequência você procura a evidência causal?</p>
+   <div class="cls" role="radiogroup"><label><input type="radio" class="vh" name="p4" value="Quase sempre">Quase sempre</label><label><input type="radio" class="vh" name="p4" value="Às vezes">Às vezes</label><label><input type="radio" class="vh" name="p4" value="Raramente">Raramente</label></div>
+  </div>
+  <div class="mnav"><a class="btn" href="#raio-x">← Raio X</a><a class="btn pri" href="#produtos">Próximo: Produtos →</a></div>
+ </div>
+</section>
+
+<!-- 5 -->
+<section class="mod" id="produtos" data-t="Produtos">
+ <div class="read">
+  <div class="kick"><span class="no">5</span><span class="tm">≈ 2 min de leitura</span></div>
+  <h2>5. Produtos da discussão: avanços e questões abertas</h2>
+  <div class="dist" aria-label="Síntese das quatro distinções pedagógicas">
+   <div><span>origem</span><em>e</em><span>justificação de uma convicção</span></div>
+   <div><span>crença</span><em>e</em><span>evidência</span></div>
+   <div><span>conforto</span><em>e</em><span>verdade</span></div>
+   <div><span>abertura ao exame</span><em>e</em><span>defesa incondicional de uma conclusão</span></div>
+  </div>
+  <p>O debate reuniu distinções com valor pedagógico: origem e justificação de uma convicção; crença e evidência; conforto e verdade; abertura ao exame e defesa incondicional de uma conclusão. Algumas dessas distinções foram explicitadas nas manifestações; a organização delas como uma sequência de investigação é uma contribuição desta análise. Elas não representam um acordo de todos os participantes.</p>
+  <p>A troca coletiva apresentou complementações e contraposições temáticas, mas <mark>acrescentar uma ideia não é o mesmo que desenvolver o argumento anterior</mark>. Para que exista investigação recíproca em sentido estrito, é necessário que uma contribuição altere substantivamente o problema ou a razão apresentada e que outra retorne a esse acréscimo, examinando suas consequências. Nas cadeias candidatas avaliadas, esse retorno não pôde ser confirmado. Não se conclui daí que a comunidade não dialogou: o limite é da evidência disponível e do critério usado.</p>
+  <p>Uma oportunidade para os próximos encontros é transformar concordâncias em investigação. Se alguém apresenta uma hipótese, a resposta mais informativa não é necessariamente oferecer outro exemplo compatível. Pode ser perguntar que evidência a distinguiria de uma hipótese rival, explicitar uma condição esquecida ou mostrar o que se segue se a hipótese for aceita. Depois, retornar à resposta recebida, em vez de apenas introduzir outro assunto.</p>
+
+  <h3>A pergunta de abertura também precisa ser examinada</h3>
+  <div class="ba">
+   <div class="bef"><div class="lbl">Antes · o enquadramento inicial</div><p>A facilitação do debate já convidava a aplicar critérios a crenças e descrenças. Entretanto, seu enquadramento inicial também apresentou generalizações sobre a origem das convicções e sobre o exame que as pessoas fariam delas. Essas premissas podem estreitar o espaço de investigação se forem aceitas sem teste. Não há evidência para atribuir intenção ao enquadramento nem para afirmar que ele causou as respostas posteriores. O que se pode avaliar é a formulação da pergunta, submetendo-a ao mesmo rigor empregado nas demais manifestações.</p></div>
+   <div class="aft"><div class="lbl">Depois · uma reformulação possível</div><p>Uma alternativa de abertura seria perguntar <mark>em quais condições convicções religiosas ou não religiosas podem coexistir com investigação crítica e que evidências permitiriam distinguir essas possibilidades</mark>. Essa reformulação preserva o problema central e torna mais explícito o que poderia confirmar ou contrariar cada posição.</p></div>
+  </div>
+
+  <h3>O que permanece em aberto</h3>
+  <div class="open">
+   <div><small>Investigação futura 1</small>distinguir crença, espiritualidade, religião institucional e dogmatismo</div>
+   <div><small>Investigação futura 2</small>especificar como se reconhece o pensamento crítico na prática</div>
+   <div><small>Investigação futura 3</small>identificar quando a disposição declarada de revisar uma ideia se traduz em revisão efetiva</div>
+  </div>
+  <p>Ainda precisamos distinguir crença, espiritualidade, religião institucional e dogmatismo; especificar como se reconhece o pensamento crítico na prática; e identificar quando a disposição declarada de revisar uma ideia se traduz em revisão efetiva. Essas são questões para investigação posterior, não lacunas que devam ser preenchidas com certezas presumidas.</p>
+  <div class="mnav"><a class="btn" href="#checagens">← Checagens</a><a class="btn pri" href="#espelho">Próximo: Espelho →</a></div>
+ </div>
+</section>
+
+<!-- 6 -->
+<section class="mod" id="espelho" data-t="Espelho">
+ <div class="read">
+  <div class="kick"><span class="no">6</span><span class="tm">≈ 3 min de leitura</span></div>
+  <h2>6. Espelho: reconhecer riscos de viés no próprio raciocínio</h2>
+  <p>O objetivo de uma comunidade dedicada ao pensamento crítico não é apenas identificar fragilidades nas convicções de outras pessoas. É <mark>tornar os próprios critérios examináveis</mark>. Os mecanismos abaixo são lentes pedagógicas para analisar formas de raciocínio, não diagnósticos psicológicos dos membros. A ocorrência de uma generalização ou a ausência de uma objeção no texto não permite inferir o motivo mental de quem escreveu.</p>
+
+  <div class="lens" data-k="l1">
+   <h3>Lente 1 · Confirmação e assimetria de critérios</h3>
+   <p>O risco de viés de confirmação surge quando consideramos com mais facilidade exemplos compatíveis com uma hipótese do que evidências que poderiam contrariá-la. A assimetria aparece quando exigimos demonstrações robustas da posição oposta, mas aceitamos indícios fracos para a nossa. No debate, a necessidade de aplicar critérios a diferentes visões de mundo é um ponto de partida para enfrentar esse problema. A pergunta operacional é: qual evidência me faria revisar minha posição, e eu aceitaria o mesmo padrão se ela favorecesse a posição contrária? Não houve teste de busca seletiva de evidência pelos participantes.</p>
+   <div class="oq"><div class="lbl">Pergunta operacional</div><p>qual evidência me faria revisar minha posição, e eu aceitaria o mesmo padrão se ela favorecesse a posição contrária?</p></div>
+   <details class="note"><summary class="btn sm">Registrar minha reflexão</summary><div class="note-area"><textarea data-save="l1" aria-label="Minha reflexão sobre a Lente 1" placeholder="Minha reflexão…"></textarea><div class="saved"></div></div></details>
+  </div>
+
+  <div class="lens" data-k="l2">
+   <h3>Lente 2 · Disponibilidade, generalização e atribuição de causas</h3>
+   <p>Casos memoráveis e experiências próximas podem sugerir hipóteses relevantes, mas sua facilidade de recordação não indica frequência na população. O risco de disponibilidade é tomar o que vem à mente como retrato representativo. No material, observações do próprio convívio foram usadas para discutir a transmissão das crenças; também apareceu uma afirmação sobre a predominância de posições extremas. Nenhuma dessas formulações traz uma amostra que permita estimar a frequência populacional. Já a generalização apressada é a passagem indevida de uma amostra limitada para uma afirmação abrangente. Um erro diferente, ainda que relacionado, é confundir uma explicação plausível de um comportamento com sua causa demonstrada. Uma pergunta útil é quais casos ficaram fora da nossa observação e quais explicações concorrentes ainda não foram testadas.</p>
+   <div class="oq"><div class="lbl">Pergunta operacional</div><p>quais casos ficaram fora da nossa observação e quais explicações concorrentes ainda não foram testadas.</p></div>
+   <details class="note"><summary class="btn sm">Registrar minha reflexão</summary><div class="note-area"><textarea data-save="l2" aria-label="Minha reflexão sobre a Lente 2" placeholder="Minha reflexão…"></textarea><div class="saved"></div></div></details>
+  </div>
+
+  <div class="lens" data-k="l3">
+   <h3>Lente 3 · Raciocínio motivado e proteção da identidade</h3>
+   <p>A conversa problematizou o apego às convicções. Uma possível lente para compreender o problema é o raciocínio motivado: a tendência de direcionar a avaliação de informações para conclusões desejadas. Isso não é demonstrado pela simples existência de uma crença, de uma emoção ou de uma discordância. O antídoto prático é separar a pergunta sobre o que gostaríamos que fosse verdade da pergunta sobre o que as razões disponíveis permitem sustentar.</p>
+   <div class="oq"><div class="lbl">Pergunta operacional · antídoto prático</div><p>separar a pergunta sobre o que gostaríamos que fosse verdade da pergunta sobre o que as razões disponíveis permitem sustentar.</p></div>
+   <details class="note"><summary class="btn sm">Registrar minha reflexão</summary><div class="note-area"><textarea data-save="l3" aria-label="Minha reflexão sobre a Lente 3" placeholder="Minha reflexão…"></textarea><div class="saved"></div></div></details>
+  </div>
+
+  <p>Esses riscos podem atingir qualquer posição. <mark>A simetria exigida não significa que todas as conclusões sejam igualmente boas: significa que as diferenças de sustentação devem ser demonstradas com critérios comparáveis.</mark> Mudar uma conclusão diante de uma objeção relevante, restringir seu alcance ou reconhecer que uma hipótese ainda não foi verificada são respostas intelectualmente legítimas.</p>
+
+  <div class="card">
+   <div class="lbl">Protocolo de 5 passos · antes do exercício</div>
+   <p class="pull" style="margin:0">Antes de defender uma ideia, formule-a com precisão, identifique suas razões, delimite o alcance, procure uma objeção relevante e diga o que a faria mudar. Faça o mesmo com a hipótese concorrente.</p>
+   <ol class="proto">
+    <li><label><input type="checkbox" data-step="1">formule-a com precisão</label></li>
+    <li><label><input type="checkbox" data-step="2">identifique suas razões</label></li>
+    <li><label><input type="checkbox" data-step="3">delimite o alcance</label></li>
+    <li><label><input type="checkbox" data-step="4">procure uma objeção relevante</label></li>
+    <li><label><input type="checkbox" data-step="5">diga o que a faria mudar</label></li>
+   </ol>
+   <p class="proto last">+ Faça o mesmo com a hipótese concorrente.</p>
+   <div class="meter" aria-hidden="true"><i id="meter"></i></div>
+  </div>
+  <div class="mnav"><a class="btn" href="#produtos">← Produtos</a><a class="btn pri" href="#exercicio">Próximo: Exercício →</a></div>
+ </div>
+</section>
+
+<!-- 7 -->
+<section class="mod" id="exercicio" data-t="Exercício">
+ <div class="read">
+  <div class="kick"><span class="no">7</span><span class="tm">≈ 1 min de leitura</span></div>
+  <h2>7. Exercício: da possibilidade à garantia</h2>
+  <div class="ex">
+   <div class="lbl">Cenário fictício</div>
+   <p>Considere um cenário fictício. Uma pessoa afirma que sempre que alguém compara duas fontes independentes chega à conclusão correta. Em uma ocasião, duas fontes independentes apresentam, por coincidência, o mesmo dado incorreto. Alguém consulta ambas, aceita esse dado e chega a uma conclusão errada.</p>
+   <p class="pull" style="margin-bottom:4px">Qual conclusão o caso permite sustentar?</p>
+   <div class="opts" role="radiogroup" aria-label="Alternativas">
+    <label class="oA"><input type="radio" class="vh" name="opt" value="A"><b>A</b><span>A) Comparar duas fontes nunca ajuda.</span></label>
+    <label class="oB"><input type="radio" class="vh" name="opt" value="B"><b>B</b><span>B) Comparar duas fontes independentes não garante uma conclusão correta.</span></label>
+    <label class="oC"><input type="radio" class="vh" name="opt" value="C"><b>C</b><span>C) As fontes necessariamente não eram independentes.</span></label>
+   </div>
+   <p style="font-size:.95em;color:var(--mute);margin-bottom:8px">Escolha uma alternativa e escreva sua justificativa antes de continuar.</p>
+   <textarea id="just" data-save="just" required minlength="10" placeholder="Escreva sua justificativa antes de revelar o feedback" aria-label="Sua justificativa"></textarea>
+   <details id="fbd">
+   <summary class="lock"><span class="btn pri" id="reveal">Conferir Devolutiva</span><small class="hint h1">Selecione uma alternativa e escreva ao menos 10 caracteres.</small><small class="hint h2">Pronto: toque para revelar.</small><small class="hint h3">Devolutiva revelada.</small></summary>
+   <div id="fb" aria-live="polite">
+    <div class="verdict vA">Você escolheu A. A alternativa adequada é B: compare com a sua justificativa.</div>
+    <div class="verdict vB">✓ Sua escolha (B) coincide com a alternativa adequada.</div>
+    <div class="verdict vC">Você escolheu C. A alternativa adequada é B: compare com a sua justificativa.</div>
+    <p style="margin:0"><strong>Feedback:</strong> B é a resposta adequada. A condição estabelecida ocorreu, mas o resultado prometido não ocorreu. A elimina indevidamente a possibilidade de benefício em outros casos. C modifica uma condição do cenário em vez de enfrentar o contraexemplo. <mark>Uma formulação mais precisa seria que comparar fontes independentes pode ajudar, sem garantir acerto.</mark> Em seguida, experimente formular uma afirmação própria sobre pensamento crítico e indicar se ela descreve possibilidade, frequência ou garantia. Que evidência seria necessária para cada versão?</p>
+   </div>
+   <div id="task">
+    <div class="lbl" style="margin-top:8px">Sua vez · formule, classifique, indique a evidência</div>
+    <textarea data-save="claim" id="claim" placeholder="Minha afirmação sobre pensamento crítico…" aria-label="Sua afirmação sobre pensamento crítico"></textarea>
+    <div class="cls" role="radiogroup" aria-label="Classificação da afirmação" id="cls">
+     <label><input type="radio" class="vh" name="cls" value="Possibilidade">Possibilidade</label>
+     <label><input type="radio" class="vh" name="cls" value="Frequência">Frequência</label>
+     <label><input type="radio" class="vh" name="cls" value="Garantia">Garantia</label>
+    </div>
+    <textarea data-save="evid" id="evid" placeholder="Que evidência seria necessária?" aria-label="Evidência necessária"></textarea>
+   </div>
+   </details>
+  </div>
+  <p class="nojs">Para guardar suas respostas, selecione o texto de cada campo e copie. Abrindo esta página no Chrome ou no Safari, aparece um botão que copia tudo de uma vez.</p>
+  <div class="copybox">
+   <p>Copie tudo o que você escreveu nas seções 6 e 7 para colar no grupo da comunidade ou nas suas notas. Suas respostas ficam apenas neste navegador.</p>
+   <button class="btn pri" id="copy">Copiar minhas respostas e reflexões</button>
+  </div>
+  <div id="manual"><p style="font-size:13px;color:var(--mute);margin:0 0 6px">A cópia automática foi bloqueada. Selecione o texto abaixo e copie manualmente:</p><textarea id="manualtxt" readonly style="min-height:180px"></textarea></div>
+  <div class="mnav"><a class="btn" href="#espelho">← Espelho</a><a class="btn pri" href="#fontes">Próximo: Fontes →</a></div>
+ </div>
+</section>
+
+<!-- 8 -->
+<section class="mod" id="fontes" data-t="Fontes">
+ <div class="read">
+  <div class="kick"><span class="no">8</span><span class="tm">≈ 1 min de leitura</span></div>
+  <h2>8. Fontes e nota metodológica</h2>
+  <p class="method">Leitura qualitativa do Debate 03 conforme CC-MET 1.2-RC2.1, método C: reconstrução de proposições e linhas de razões, exame independente dos cinco critérios, checagem factual e investigação coletiva. Os conceitos de viés são empregados como lentes explicativas do analista, sem inferir estados mentais. As referências abaixo provêm do registro de consultas da aplicação técnica, não de uma nova revisão bibliográfica.</p>
+  <div class="refs">
+   <a href="https://www.pewresearch.org/religion/2025/03/26/around-the-world-many-people-are-leaving-their-childhood-religions/" target="_blank" rel="noopener">Pew Research Center (2025). Around the World, Many People Are Leaving Their Childhood Religions. Pesquisa comparativa; página consultada. <span class="u">pewresearch.org/religion/2025/03/26/around-the-world-many-people-are-leaving-their-childhood-religions/</span></a>
+   <a href="https://doi.org/10.1093/oso/9780192866509.001.0001" target="_blank" rel="noopener">Harris, P. L. (2022). Do children trust what they are told? The role of trust in cognitive development. Oxford Academic; resumo consultado. <span class="u">doi.org/10.1093/oso/9780192866509.001.0001 (registro do volume).</span></a>
+   <a href="https://pubmed.ncbi.nlm.nih.gov/25046080/" target="_blank" rel="noopener">The role of religion and spirituality in mental health (2014). Resumo bibliográfico consultado. <span class="u">pubmed.ncbi.nlm.nih.gov/25046080/</span></a>
+   <a href="https://www.pewresearch.org/religion/2014/05/07/chapter-2-religious-switching/" target="_blank" rel="noopener">Pew Research Center (2014). Chapter 2: Religious Switching. Página consultada. <span class="u">pewresearch.org/religion/2014/05/07/chapter-2-religious-switching/</span></a>
+   <a href="https://www.cambridge.org/core/search?q=Analytic%20atheism%3A%20A%20cross-culturally%20weak%20and%20fickle%20phenomenon" target="_blank" rel="noopener">Gervais et al. (2018). Analytic atheism: A cross-culturally weak and fickle phenomenon? Judgment and Decision Making. Artigo, introdução e discussão consultadas. <span class="u">Cambridge Core.</span></a>
+  </div>
+  <div class="mnav"><a class="btn" href="#exercicio">← Exercício</a><a class="btn pri" href="#sintese">Ir para a síntese final →</a></div>
+ </div>
+</section>
+</div>
+</main>
+
+<section class="final" id="sintese" aria-label="Síntese final">
+ <div class="wrap"><div class="read" style="max-width:none">
+  <div class="lbl">Síntese final</div>
+  <p><b>Síntese final:</b> o compromisso com o pensamento crítico se expressa na qualidade das razões, na precisão das conclusões e na possibilidade de submetê-las a exame. Essa exigência deve alcançar as convicções que defendemos, aquelas que rejeitamos e as perguntas com que iniciamos a investigação.</p>
+ </div></div>
+</section>
+<footer>CC-MET 1.2-RC2.1 | Devolutiva pedagógica | Versão editorial E01</footer>
+
+<script>
+{
+/* Tudo funciona sem JavaScript (rádios, details, âncoras e CSS :has). Este script só acrescenta:
+   memória das respostas, rolagem suave, progresso, cópia e efeitos 3D. */
+const $=(s,r=document)=>r.querySelector(s),$$=(s,r=document)=>[...r.querySelectorAll(s)];
+const store={get(k){try{return localStorage.getItem('ccmet03:'+k)}catch(e){return null}},set(k,v){try{localStorage.setItem('ccmet03:'+k,v)}catch(e){}}};
+const mq=q=>{try{return matchMedia(q).matches}catch(e){return false}};
+const RM=mq('(prefers-reduced-motion: reduce)'),FINE=mq('(hover: hover) and (pointer: fine)'),beh=RM?'auto':'smooth';
+const root=document.documentElement,secs=$$('section.mod'),navW=$('#navlinks'),links=$$('a',navW);
+root.classList.add('js');
+const isStudy=()=>$('#m-study').checked;
+const safe=f=>{try{f()}catch(e){}};
+
+/* memória: rádios, textos e devolutiva */
+const radios=['mode','fs','th','ax','cr','p1','p2','p3','p4','opt','cls'];
+radios.forEach(n=>{const v=store.get('r:'+n);if(v!==null){const i=$$(`input[name="${n}"]`).find(x=>(x.id||x.value)===v);if(i)i.checked=true}
+ $$(`input[name="${n}"]`).forEach(i=>i.addEventListener('change',()=>{store.set("r:"+n,i.id||i.value)}))});
+$$('textarea[data-save]').forEach(t=>{const v=store.get(t.dataset.save);if(v)t.value=v;
+ t.addEventListener('input',()=>{store.set(t.dataset.save,t.value);const s=t.nextElementSibling;if(s&&s.classList.contains('saved'))s.textContent='Salvo neste navegador'})});
+$$('details.note').forEach(d=>{const t=$('textarea',d);if(t&&t.value)d.open=true});
+const fbd=$('#fbd');
+if(store.get('revealed')==='1'&&$('input[name=opt]:checked'))fbd.open=true;
+fbd.addEventListener('toggle',()=>{if(fbd.open){store.set('revealed','1');safe(()=>setTimeout(()=>$('#fb').scrollIntoView({behavior:beh,block:'nearest'}),60))}});
+/* trava: impede abrir antes de escolher e justificar, também pelo teclado */
+$('#fbd>summary').addEventListener('click',e=>{if(!fbd.open&&!($('input[name=opt]:checked')&&$('#just').value.trim().length>=10))e.preventDefault();if(fbd.open)e.preventDefault()});
+
+/* tema: sem escolha salva, marca a opção que corresponde ao sistema */
+if(!$('input[name=th]:checked'))$(mq('(prefers-color-scheme: dark)')?'#th-d':'#th-l').checked=true;
+
+/* protocolo */
+const steps=$$('.proto input');
+const meter=()=>{$('#meter').style.width=(steps.filter(c=>c.checked).length/steps.length*100)+'%'};
+steps.forEach(c=>{c.checked=store.get('step'+c.dataset.step)==='1';c.addEventListener('change',()=>{store.set('step'+c.dataset.step,c.checked?'1':'0');meter()})});
+meter();
+
+/* percurso */
+let seen;try{seen=new Set(JSON.parse(store.get('seen')||'[]'))}catch(e){seen=new Set}
+let cur=-1,lock=0;
+function markNav(){
+ links.forEach((a,i)=>{a.classList.toggle('cur',i===cur);a.classList.toggle('done',seen.has(i));if(i===cur)a.setAttribute('aria-current','true');else a.removeAttribute('aria-current')});
+ const left=secs.length-seen.size;
+ $('#left').textContent=left?`${seen.size} de ${secs.length} seções percorridas · faltam ${left}`:`Percurso completo: ${secs.length} de ${secs.length} seções`;
+}
+function setCur(i){if(i===cur)return;cur=i;markNav();const a=links[i];if(a)safe(()=>navW.scrollTo({left:Math.max(0,a.offsetLeft-navW.clientWidth/2+a.offsetWidth/2),behavior:beh}))}
+function see(i){if(i>=0&&!seen.has(i)){seen.add(i);store.set('seen',JSON.stringify([...seen]));markNav()}}
+const navH=()=>($('nav.idx').offsetHeight||0)+12;
+function go(el){lock=Date.now()+900;scrollTo({top:Math.max(0,el.getBoundingClientRect().top+scrollY-navH()),behavior:beh})}
+const targetIdx=()=>{const i=secs.findIndex(s=>'#'+s.id===location.hash);return i};
+function setHash(id){try{history.replaceState(null,'','#'+id)}catch(e){}}
+
+document.addEventListener('click',e=>{
+ const a=e.target.closest('a[href^="#"]');if(!a)return;
+ const id=a.getAttribute('href').slice(1),el=document.getElementById(id);if(!el)return;
+ /* a âncora segue o comportamento nativo (atualiza :target, usado pelo modo módulos); só marcamos o percurso */
+ lock=Date.now()+900;const i=secs.indexOf(el);if(i>=0)setCur(i);if(isStudy()&&i>=0)see(i);
+});
+$$('input[name=mode]').forEach(r=>r.addEventListener('change',()=>{
+ const i=Math.max(0,cur),id=secs[i].id;
+ if(isStudy()&&location.hash!=='#'+id){try{location.hash=id}catch(e){}}
+ setTimeout(()=>{go(secs[i]);if(isStudy())see(i)},0);
+}));
+addEventListener('hashchange',()=>{const i=targetIdx();if(i>=0)setCur(i)});
+
+let ticking=false;
+function prog(){
+ ticking=false;
+ const max=root.scrollHeight-root.clientHeight,f=max>0?Math.min(1,root.scrollTop/max):1;
+ if(isStudy()){const i=Math.max(0,targetIdx());setCur(i);$('#bar i').style.width=((i+f)/secs.length*100).toFixed(2)+'%';if(f>.8)see(i);return}
+ $('#bar i').style.width=(f*100).toFixed(2)+'%';
+ let k=0;secs.forEach((s,i)=>{if(s.getBoundingClientRect().top<innerHeight*.35)k=i});
+ if(Date.now()>lock){setCur(k);if(secs[k].getBoundingClientRect().bottom<innerHeight*.95)see(k)}
+}
+addEventListener('scroll',()=>{if(!ticking){ticking=true;requestAnimationFrame(prog)}},{passive:true});
+addEventListener('resize',prog);
+
+/* efeito 3D: entrada das seções */
+const done=el=>{el.classList.add('in');setTimeout(()=>el.classList.remove('rv','in'),950)};
+if('IntersectionObserver' in window&&!RM){
+ const rvEls=$$('.read>*:not(.kick):not(h2):not(.mnav), .ev>article, .dist>div, .open>div');
+ rvEls.forEach(el=>{if(el.getBoundingClientRect().top>innerHeight)el.classList.add('rv')});
+ const io=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){done(e.target);io.unobserve(e.target)}}),{rootMargin:'0px 0px -6% 0px'});
+ $$('.rv').forEach(el=>io.observe(el));
+}
+
+/* efeito 3D: cartões inclinam com o mouse */
+const tilts=$$('.lens,.ev>article,.dist>div,.open>div,.refs a,.vs,.ba>div,.card,.scope');
+tilts.forEach(el=>el.classList.add('tilt'));
+if(FINE&&!RM)tilts.forEach(el=>{
+ el.addEventListener('pointermove',e=>{const r=el.getBoundingClientRect(),x=(e.clientX-r.left)/r.width,y=(e.clientY-r.top)/r.height,m=r.width>500?3:7;
+  el.style.transform=`perspective(900px) rotateX(${((.5-y)*m).toFixed(2)}deg) rotateY(${((x-.5)*m).toFixed(2)}deg) translateZ(4px)`;
+  el.style.setProperty('--gx',(x*100)+'%');el.style.setProperty('--gy',(y*100)+'%');el.classList.add('hov')});
+ el.addEventListener('pointerleave',()=>{el.style.transform='';el.classList.remove('hov')});
+});
+
+/* efeito 3D: régua do topo acompanha o ponteiro */
+const obj=$('#obj'),stage=$('#stage'),hd=$('header.top');
+if(obj&&!RM){
+ const mv=(x,y)=>{obj.style.setProperty('--rx',(58-y*14)+'deg');obj.style.setProperty('--rz',(-34+x*22)+'deg')};
+ let raf=0;hd.addEventListener('pointermove',e=>{if(e.pointerType!=='mouse'||raf)return;raf=requestAnimationFrame(()=>{raf=0;const r=stage.getBoundingClientRect();if(!r.width)return;mv(Math.max(-1,Math.min(1,(e.clientX-(r.left+r.width/2))/r.width)),Math.max(-1,Math.min(1,(e.clientY-(r.top+r.height/2))/r.height)))})});
+ hd.addEventListener('pointerleave',e=>{if(e.pointerType==='mouse')mv(0,0)});
+}
+
+/* copiar respostas */
+$('#copy').addEventListener('click',async()=>{
+ const v=k=>(($(`[data-save="${k}"]`)||{}).value||'').trim()||'(sem resposta)';
+ const r=n=>{const i=$(`input[name="${n}"]:checked`);return i?i.value:''};
+ const txt=['Debate 03 · Crer e pensar criticamente: a mesma régua para todos?','',
+ '— Seção 6 · Espelho —',
+ 'Lente 1 · Confirmação e assimetria de critérios:\n'+v('l1'),
+ 'Lente 2 · Disponibilidade, generalização e atribuição de causas:\n'+v('l2'),
+ 'Lente 3 · Raciocínio motivado e proteção da identidade:\n'+v('l3'),
+ 'Protocolo de 5 passos: '+steps.filter(c=>c.checked).length+' de 5 marcados','',
+ '— Seção 7 · Exercício —',
+ 'Alternativa escolhida: '+(r('opt')||'(nenhuma)'),
+ 'Justificativa:\n'+v('just'),
+ 'Minha afirmação sobre pensamento crítico:\n'+v('claim'),
+ 'Classificação: '+(r('cls')||'(não classificada)'),
+ 'Evidência necessária:\n'+v('evid')].join('\n');
+ const b=$('#copy'),o='Copiar minhas respostas e reflexões';
+ let ok=false;
+ try{await navigator.clipboard.writeText(txt);ok=true}catch(e){}
+ if(!ok){const m=$('#manualtxt');m.value=txt;$('#manual').classList.add('on');m.focus();m.select();try{ok=document.execCommand('copy')}catch(e){}}
+ if(ok){b.textContent='Copiado ✓';setTimeout(()=>b.textContent=o,2200)}
+});
+
+/* início */
+const ti=targetIdx();cur=-1;setCur(ti>=0?ti:0);markNav();
+if(ti>=0&&!isStudy())requestAnimationFrame(()=>go(secs[ti]));
+prog();
+}
+</script>
+</body>
+</html>

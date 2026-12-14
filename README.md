@@ -22,7 +22,7 @@ Antes de cada atualização, confira se nada disso entrou.
 | index.html | Início: a proposta da página, a cruz invertida e os caminhos (comunidade, marca, posts) |
 | o-fruto.html | A comunidade Fruto: as quatro entradas, por que levar a sério e como é a semana |
 | conteudos.html | Lista das análises e materiais abertos a qualquer pessoa |
-| analises/ | As análises interativas publicadas, uma página por análise |
+| analise-*.html | As análises interativas publicadas, uma página por análise |
 | proposta.html | Manifesto, o que a comunidade faz, o que não faz e as três regras de honestidade |
 | entrar.html | Como entrar, com o botão do formulário |
 | perguntas.html | Perguntas frequentes (o endereço perguntas.html#debate já abre a pergunta certa) |
@@ -41,7 +41,8 @@ Antes de cada atualização, confira se nada disso entrou.
 | fruto.svg | Miolo de maçã, símbolo da comunidade |
 | *.woff2 | Fontes Bodoni Moda (títulos), Inter (texto) e Grenze Gotisch (nome da marca), servidas daqui mesmo |
 | fontes-licenca.txt | Licença das fontes (SIL Open Font License) |
-| _src/ | Moldes que geram as páginas, a ficha de cada conteúdo (conteudos.json) e os HTMLs originais das análises. O site não mostra essa pasta, mas ela aparece no repositório, que é público |
+| conteudos.json | Ficha de cada análise que aparece em Conteúdos |
+| _src/ | Moldes que geram as páginas e os HTMLs originais das análises. O site não mostra essa pasta, mas ela aparece no repositório, que é público |
 
 Os arquivos lora-400.woff2, lora-400-italic.woff2 e lora-600.woff2 eram da versão anterior e não são mais usados. Dá pra apagar.
 
@@ -57,11 +58,14 @@ Correção pequena de texto também pode ser feita direto no .html da raiz, pelo
 
 ## Como colocar uma análise nova em Conteúdos
 
-1. Confira se o material não tem nome, telefone, @, print, horário de fala ou relato pessoal de membro.
-2. Salve o HTML da análise em `_src/analises/`, com um nome curto (ex.: `debate-04-tema.html`). Só coloque ali o que já pode ser público: o repositório inteiro, inclusive `_src`, é aberto.
-3. Em `_src/conteudos.json`, copie a ficha que já existe e troque título, resumo, datas, tempo de leitura e o arquivo (`analises/debate-04-tema.html`). Deixe `"status": "publicado"`.
-4. Rode `python3 _src/build.py`. Ele copia a análise pra pasta `analises/` sem mexer no texto dela, acrescenta só a barra de volta ao site, o ícone e as informações de compartilhamento, e atualiza conteudos.html e o sitemap.
-5. Suba o que mudou: conteudos.html, sitemap.xml e as pastas `analises` e `_src`.
+A página Conteúdos tem duas seções: Análise espelho do debate temático (tema escolhido na enquete) e Guia de leitura e fricção (debate do guia do livro). A lista sai do arquivo conteudos.json, então dá pra fazer tudo pelo GitHub:
+
+1. Confira se a análise não tem nome, telefone, @, print, horário de fala ou relato pessoal de membro.
+2. Suba o HTML da análise junto com os outros arquivos, com nome começando por `analise-`, curto e sem espaço (ex.: `analise-debate-04.html`). Não precisa de pasta.
+3. Abra conteudos.json, toque no lápis e cole uma ficha nova logo depois do `[` da primeira linha, com vírgula no fim. Em "serie", use "debate" pra Análise espelho do debate temático ou "leitura" pro Guia de leitura e fricção. "data" fica no formato ano-mês-dia e serve pra ordenar.
+4. Salve. A análise aparece sozinha na seção certa.
+
+Se mandar o HTML pro Claude, ele faz isso e ainda acrescenta a barra de volta ao site no topo da análise (o original fica em `_src/analises/`).
 
 ## Como atualizar pelo GitHub
 
