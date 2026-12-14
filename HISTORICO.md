@@ -1,0 +1,38 @@
+# Histórico do site
+
+O que mudou em cada envio, do mais novo pro mais antigo.
+
+## 14/12/2026, 17h: logo realista e interativo
+
+- A abertura do logo foi trocada pelo vídeo novo, mais realista: fumaça, o círculo, o X de tinta e o respingo que forma a cruz invertida.
+- Depois da abertura, o logo vira um objeto 3D: inclina seguindo o mouse (no celular, seguindo o movimento do aparelho), tem um brilho de luz que se move e "respira" quando ninguém mexe.
+- Clique ou toque no logo: respinga tinta, o logo balança e toca o som do respingo.
+- O botão "Ver a abertura com som" repete a abertura inteira com áudio.
+- Quem desativa animações no aparelho vê o logo parado.
+- Arquivos: index.html, style.css, logo-abertura.mp4, logo-abertura-inicio.webp, logo-abertura-fim.webp, logo-respingo.mp3, HISTORICO.md.
+
+## 14/12/2026, 16h: abertura do logo
+
+- O símbolo da página inicial virou uma animação: o círculo se forma e a cruz é pincelada.
+- A animação toca ao abrir o site e repete quando a pessoa passa o mouse ou toca no logo.
+- O botão "Ver com som" repete com áudio. O som só sai quando o navegador permite.
+- Arquivos: index.html, style.css, logo-abertura.mp4, logo-abertura-inicio.webp, logo-abertura-fim.webp.
+
+## 14/12/2026, 15h04: Conteúdos em duas seções
+
+- A página Conteúdos ganhou duas seções: Análise espelho do debate temático e Guia de leitura e fricção.
+- A lista de análises passou a sair do arquivo conteudos.json.
+- Entrou a primeira análise aberta: "Crer e pensar criticamente: a mesma régua para todos?" (analise-debate-03-a-mesma-regua.html).
+- Os arquivos do site ficam todos soltos, sem pasta.
+
+## 14/12/2026, 14h00: visual novo
+
+- Fundo preto e grafite, títulos em Bodoni Moda e o nome da marca em letra gótica.
+- O nome da comunidade passou de "O Fruto" pra "Fruto".
+- O botão do formulário de entrada passou a funcionar.
+- Saiu a seção do Éden. No lugar entrou "Como é a semana".
+- Entraram o menu do celular, a página de erro (404), a imagem de compartilhamento e a página Conteúdos.
+
+## 10/12/2026: primeira versão no ar
+
+- Site do Convertendo Crente com as páginas Início, Fruto, A proposta, Como entrar, Perguntas e Privacidade.
