@@ -2,6 +2,12 @@
 
 O que mudou em cada envio, do mais novo pro mais antigo.
 
+## 14/12/2026, 18h45: nova imagem de compartilhamento
+
+- A imagem que aparece quando alguém manda o link (WhatsApp, Instagram) agora é o logo novo no centro, com "Convertendo Crente" embaixo. O WhatsApp corta a imagem num quadrado pelo meio, e agora o recorte mostra o logo inteiro.
+- O arquivo novo se chama og-2.jpg (nome novo pra o WhatsApp não usar a imagem antiga guardada). O og.jpg antigo não é mais usado.
+- Arquivos: todas as páginas .html, og-2.jpg, HISTORICO.md.
+
 ## 14/12/2026, 18h25: vibração no toque do logo
 
 - Tocar no logo agora também vibra o celular, junto com o respingo e o som. No Android, vibração normal. No iPhone (iOS 18 ou mais novo), um toque leve.
