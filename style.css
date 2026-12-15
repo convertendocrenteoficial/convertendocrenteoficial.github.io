@@ -212,7 +212,7 @@ h3{font-size:21px;line-height:1.25;margin-bottom:8px}
 .placa{position:absolute;inset:0;width:100%;height:100%;opacity:0;pointer-events:none}
 .mostra-apagado .placa-apagado,.mostra-burro .placa-burro{opacity:1}
 .porta-quadro:not(.mostra-apagado):not(.mostra-burro) .placa{transition:opacity .6s ease}
-.porta-quadro.treme .porta-video{animation:treme .32s cubic-bezier(.3,1.8,.5,1)}
+.porta-quadro.treme .porta-video,.porta-quadro.treme .placa{animation:treme .32s cubic-bezier(.3,1.8,.5,1)}
 @keyframes treme{0%{transform:translate(0,0)}30%{transform:translate(-4px,1px) scale(1.012)}60%{transform:translate(3px,-1px)}100%{transform:translate(0,0)}}
 .sr-aviso{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
 

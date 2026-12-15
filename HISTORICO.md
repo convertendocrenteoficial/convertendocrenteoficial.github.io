@@ -2,6 +2,11 @@
 
 O que mudou em cada envio, do mais novo pro mais antigo.
 
+## 15/12/2026, 2h40: "EMBAIXO, BURRO" treme junto com a cena
+
+- Ao clicar para bater, a cena treme a cada batida. O letreiro "EMBAIXO, BURRO" ficava parado enquanto o resto tremia. Agora ele treme junto, colado na placa.
+- Arquivos: style.css, HISTORICO.md.
+
 ## 15/12/2026, 2h30: letreiro do Sócrates acende na hora do clique
 
 - Agora, ao clicar na cena, a batida na porta e o letreiro acontecem juntos: toca o som da batida e o letreiro já pisca e para em "EMBAIXO, BURRO", sem esperar as batidas terminarem.
