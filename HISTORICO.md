@@ -2,13 +2,53 @@
 
 O que mudou em cada envio, do mais novo pro mais antigo.
 
-## 14/12/2026, 18h: vídeo da análise do Debate 03
+## 14/12/2026, 23h45: gotas de tinta em 3D flutuando
 
-- A análise "Crer e pensar criticamente: a mesma régua para todos?" ganhou a versão em vídeo (4 min 30, narrada e legendada).
-- O vídeo fica antes da Seção 1, com atalhos para as três partes. No topo da página, um botão leva direto até ele.
-- O vídeo só baixa quando a pessoa aperta o play, pra página continuar leve no celular.
-- O cartão da análise em Conteúdos passou a mostrar "vídeo de 4 min 30".
-- Arquivos: analise-debate-03-a-mesma-regua.html, video-debate-03-a-mesma-regua.mp4, video-debate-03-capa.webp, conteudos.html, conteudos.json, README.md, HISTORICO.md.
+- As gotas de tinta agora têm volume: reflexo de luz em cima, borda clara e um reflexo vermelho embaixo, no mesmo estilo das gotas do logo.
+- No fim da abertura, aparecem gotas flutuando em volta do logo.
+- No toque, a tinta voa pela tela toda, e parte das gotas desacelera e fica flutuando em volta do logo, junto com as outras.
+- As gotas flutuantes balançam devagar e acompanham a inclinação do logo, as mais perto mexem mais.
+- Elas ficam só na área do logo, não descem sobre o texto e somem quando a pessoa rola a página.
+- Arquivos: index.html, HISTORICO.md.
+
+## 14/12/2026, 23h30: respingo de tinta até as bordas da tela
+
+- Ao tocar no logo, as gotas de tinta agora voam pela tela inteira, até as laterais do celular, em vez de pararem perto do logo. Saem mais gotas e mais longe.
+- Arquivos: index.html, style.css, HISTORICO.md.
+
+## 14/12/2026, 21h: vídeo da análise do Debate 03 de volta
+
+- O envio das 18h45 substituiu a página da análise do Debate 03 por uma versão sem o vídeo, que tinha sido colocado às 18h03. O vídeo voltou, com as três partes e o botão "Prefere assistir?".
+- Arquivos: analise-debate-03-a-mesma-regua.html, HISTORICO.md.
+
+## 14/12/2026, 18h45: nova imagem de compartilhamento
+
+- A imagem que aparece quando alguém manda o link (WhatsApp, Instagram) agora é o logo novo no centro, com "Convertendo Crente" embaixo. O WhatsApp corta a imagem num quadrado pelo meio, e agora o recorte mostra o logo inteiro.
+- O arquivo novo se chama og-2.jpg (nome novo pra o WhatsApp não usar a imagem antiga guardada). O og.jpg antigo não é mais usado.
+- Arquivos: todas as páginas .html, og-2.jpg, HISTORICO.md.
+
+## 14/12/2026, 18h25: vibração no toque do logo
+
+- Tocar no logo agora também vibra o celular, junto com o respingo e o som. No Android, vibração normal. No iPhone (iOS 18 ou mais novo), um toque leve.
+- Arquivos: index.html, HISTORICO.md.
+
+## 14/12/2026, 18h20: movimento do logo mais intenso
+
+- O logo inclina mais (até 20 graus, antes 13), responde a movimentos menores do celular e do mouse e acompanha mais rápido.
+- Arquivos: index.html, HISTORICO.md.
+
+## 14/12/2026, 18h10: logo inteiro inclina no iPhone
+
+- No iPhone, só o brilho se mexia e o logo ficava parado. A inclinação agora é aplicada direto no logo, do jeito que o Safari entende.
+- Arquivos: index.html, style.css, HISTORICO.md.
+
+## 14/12/2026, 18h: logo 3D no celular
+
+- No celular, o logo passou a inclinar quando a pessoa mexe o aparelho, como no computador com o mouse.
+- O jeito que a pessoa está segurando o celular vira o centro, e o logo responde a partir dali.
+- No iPhone, o Safari pergunta uma vez se o site pode usar o movimento, no primeiro toque na tela.
+- O botão da abertura ficou menor e mais discreto: só o ícone de som e "Ver com som", sem borda.
+- Arquivos: index.html, style.css, HISTORICO.md.
 
 ## 14/12/2026, 17h45: troca suave no fim da abertura
 

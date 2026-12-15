@@ -113,7 +113,7 @@ h3{font-size:21px;line-height:1.25;margin-bottom:8px}
 .fechando .logo-video,.viva .logo-video{opacity:0}
 .brilho{position:absolute;inset:19.8%;border-radius:50%;pointer-events:none;opacity:0;transition:opacity .8s;mix-blend-mode:soft-light;background:radial-gradient(circle at var(--lx,35%) var(--ly,30%),rgba(255,255,255,.55),rgba(255,255,255,.12) 30%,transparent 60%)}
 .viva .brilho{opacity:1}
-.tinta{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.tinta{position:fixed;inset:0;width:100vw;height:100vh;pointer-events:none;z-index:40}
 .capa:has(.abertura)::before{animation:none;transition:opacity 2s ease}
 .capa:has(.abertura:not(.viva):not(.fechando))::before{opacity:0}
 .som{display:inline-flex;align-items:center;gap:6px;min-height:40px;padding:0 10px;border:0;border-radius:var(--pilula);background:transparent;color:var(--texto-2);font:500 13px/1 var(--f-texto);letter-spacing:.01em;opacity:.8;cursor:pointer;transition:color .2s,opacity .2s}
