@@ -2,12 +2,12 @@
 
 O que mudou em cada envio, do mais novo pro mais antigo.
 
-## 15/12/2026, 20h40: cabeças com corda na página Perguntas
+## 15/12/2026, 20h50: cabeças com corda na página Perguntas
 
-- A página Perguntas ganhou abertura: duas cabeças de perfil ligadas por uma corda. A abertura para com a corda da cabeça da esquerda toda embolada, e a da direita em espiral. A cena inclina em 3D com o mouse e o celular.
-- Cada toque na cena faz o som de corda girando, o celular vibra e a corda da cabeça da esquerda se organiza um pouco mais. Com 8 toques ela fica 100% em espiral, igual à da direita. A organização é o próprio vídeo andando para a frente aos poucos.
-- Se o celular não deixar o vídeo tocar sozinho, a cena aparece parada com a corda embolada, e os toques funcionam do mesmo jeito. "Ver com som" recomeça do zero.
-- Arquivos: as 8 páginas .html, style.css, perguntas-abertura.mp4, perguntas-inicio.webp, perguntas-parada.webp, perguntas-corda.mp3, HISTORICO.md.
+- A página Perguntas ganhou abertura: duas cabeças de perfil ligadas por uma corda. O vídeo toca inteiro: a corda embolada da cabeça da esquerda vai se organizando em espiral, igual à da direita. A cena inclina em 3D com o mouse e o celular.
+- Depois do vídeo, tocar na cabeça da esquerda embola mais a corda (o vídeo volta para trás um pedaço, com som de corda se embolando). Tocar na cabeça da direita desembola (o vídeo anda para a frente, com som de corda girando). O celular vibra a cada toque. Em uns 10 toques vai de toda organizada a toda embolada, e volta. No limite, a cena só dá uma tremida.
+- Se o celular não deixar o vídeo tocar sozinho, a cena aparece no fim, já organizada, e os toques funcionam do mesmo jeito. "Ver com som" recomeça o vídeo.
+- Arquivos: as 8 páginas .html, style.css, perguntas-abertura.mp4, perguntas-inicio.webp, perguntas-quadros-1.jpg, perguntas-quadros-2.jpg, perguntas-quadros-3.jpg, perguntas-corda.mp3, perguntas-embola.mp3, HISTORICO.md.
 
 ## 15/12/2026, 17h35: mancha vermelha no lugar do toque, no olho
 
