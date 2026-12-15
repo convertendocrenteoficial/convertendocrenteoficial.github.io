@@ -130,6 +130,7 @@ html.chega-esquerda main{animation:chega-esquerda .34s ease-out}
 .com-3d.viva .logo-3d{opacity:1}
 .com-3d .logo-final{transition:opacity .3s ease .45s}
 .com-3d.viva .logo-final{opacity:0}
+.com-3d.fechando:not(.viva) .logo-final{transition:none;opacity:1}
 .com-3d .brilho{display:none}
 .abertura[data-modo=vidro] .brilho{inset:17%}
 .abertura[data-modo=olho] .brilho{inset:7.5%}

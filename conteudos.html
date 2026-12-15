@@ -195,9 +195,6 @@
     figuras = JSON.parse(abertura.querySelector('script[type="application/json"]').textContent);
   }
   respingo.preload = "auto";
-  // Olho: sons de gosma quando ele se mexe com o mouse, o dedo ou o celular.
-  const mexidas = modo === "olho" ? [1, 2, 3].map((k) => { const a = new Audio("olho-mexe-" + k + ".mp3"); a.preload = "auto"; return a; }) : [];
-  let somMexida = 0, ultX = 0, ultY = 0;
 
   // Tenta tocar com som; se o navegador não deixar, toca mudo.
   const tocarAbertura = (doComeco) => {
@@ -317,17 +314,6 @@
     }
     x += (alvoX - x) * 0.12;
     y += (alvoY - y) * 0.12;
-    if (mexidas.length) {
-      // só quando é a pessoa mexendo (não na respiração parada), e sem amontoar som
-      const vel = Math.hypot(x - ultX, y - ultY);
-      if (vel > 0.012 && t - ultimoToque < 300 && t - somMexida > 420) {
-        somMexida = t;
-        const a = mexidas[Math.floor(Math.random() * mexidas.length)];
-        a.volume = Math.min(1, 0.3 + vel * 12);
-        a.currentTime = 0; a.play().catch(() => {});
-      }
-      ultX = x; ultY = y;
-    }
     // A inclinação vai direto no transform (o Safari do iPhone não redesenhava pela variável).
     // Com profundidade de verdade, o giro do objeto é menor: o volume vem de dentro da foto.
     const giro = fundo3d ? 9 : 20;

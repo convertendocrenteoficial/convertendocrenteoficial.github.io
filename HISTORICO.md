@@ -2,6 +2,15 @@
 
 O que mudou em cada envio, do mais novo pro mais antigo.
 
+## 15/12/2026, 17h30: olho olha reto para a pessoa e som só no vídeo
+
+- No fim da abertura, o olho agora vira e olha reto para quem está na tela, em vez de ficar olhando para o lado. A imagem final, as três etapas de vermelho e o mapa de profundidade 3D foram ajustados para o olho de frente.
+- O som de gosma agora acompanha os movimentos do olho no vídeo: mais forte quando ele gira e se aproxima, e um estalo molhado quando vira para olhar a pessoa.
+- Depois do vídeo, mexer o olho com o mouse ou o celular não faz mais barulho. O som do toque (dedo no olho) continua.
+- Os arquivos olho-mexe-1.mp3, olho-mexe-2.mp3 e olho-mexe-3.mp3 não são mais usados.
+- Também tirei uma escurecida rápida que acontecia na troca do vídeo para a imagem final (no olho e na maçã).
+- Arquivos: as 8 páginas .html, style.css, olho-abertura.mp4, olho-abertura-inicio.webp, olho-final.webp, olho-vermelho-1.webp, olho-vermelho-2.webp, olho-vermelho-3.webp, olho-profundidade.png, HISTORICO.md.
+
 ## 15/12/2026, 17h: análise da régua sempre abre no modo Noturno
 
 - A análise "A mesma régua" abria no modo claro (Papel) em quem usa o celular ou o computador no modo claro. Agora ela sempre abre no Noturno. O botão Papel continua lá para quem quiser trocar durante a leitura.
