@@ -2,6 +2,19 @@
 
 O que mudou em cada envio, do mais novo pro mais antigo.
 
+## 15/12/2026, 17h20: olho volta ao vídeo original e termina mostrando o globo inteiro
+
+- A abertura do olho voltou a ser o vídeo original inteiro, com o som original dele (sem os sons de gosma acrescentados).
+- No fim do vídeo, o olho fica exatamente como terminou (olhando reto para a pessoa) e a imagem se afasta devagar até mostrar o globo inteiro. As partes de cima e de baixo do globo, que o vídeo corta, foram completadas a partir de um quadro anterior do próprio vídeo, em que o olho aparece inteiro.
+- O toque continua igual: dedo no olho com o mesmo som, vermelho avançando por etapas e lágrimas avermelhadas. As três etapas de vermelho e o 3D com profundidade foram refeitos para essa nova imagem.
+- Mexer o olho depois do vídeo continua sem som.
+- Arquivos: as 8 páginas .html, style.css, olho-abertura.mp4, olho-abertura-inicio.webp, olho-final.webp, olho-vermelho-1.webp, olho-vermelho-2.webp, olho-vermelho-3.webp, olho-profundidade.png, HISTORICO.md.
+
+## 15/12/2026, 17h10: cena do Sócrates não fica mais preta
+
+- Na página Como entrar, quando o celular não deixava o vídeo tocar sozinho (por exemplo, iPhone no modo de pouca bateria), a cena ficava preta até apertar "Ver com som". Agora, se o vídeo não começar, aparece a cena final parada (Sócrates na porta com o letreiro), e tocar já faz a batida e o "EMBAIXO, BURRO". O fim do vídeo também fica preso nessa imagem.
+- Arquivos: as 8 páginas .html, style.css, HISTORICO.md.
+
 ## 15/12/2026, 17h30: olho olha reto para a pessoa e som só no vídeo
 
 - No fim da abertura, o olho agora vira e olha reto para quem está na tela, em vez de ficar olhando para o lado. A imagem final, as três etapas de vermelho e o mapa de profundidade 3D foram ajustados para o olho de frente.

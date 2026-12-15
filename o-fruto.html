@@ -750,7 +750,7 @@
     if (!abertura.classList.contains("viva")) return; // durante a abertura, o toque não corta o vídeo
     const r = medalha.getBoundingClientRect();
     const dist = Math.hypot(e.clientX - (r.left + r.width / 2), e.clientY - (r.top + r.height / 2));
-    if (dist > r.width * (lagrima ? 0.43 : 0.36)) return; // só o círculo e a cruz respondem, não o espaço em volta
+    if (dist > r.width * (lagrima ? 0.46 : 0.36)) return; // só o círculo e a cruz respondem, não o espaço em volta
     vibrar();
     if (modo === "semente") {
       respingo.currentTime = 0;

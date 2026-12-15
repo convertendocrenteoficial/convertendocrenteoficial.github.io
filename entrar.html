@@ -58,6 +58,7 @@
       <div class="porta-palco">
         <div class="porta-quadro" role="button" tabindex="0" aria-label="Bater na porta">
           <video class="porta-video" src="entrar-abertura.mp4" poster="entrar-abertura-inicio.webp" muted playsinline preload="auto" width="720" height="900" aria-label="Sócrates bate numa porta de madeira; acima dela, um letreiro vermelho diz: leia as regras"></video>
+          <img class="porta-final" src="entrar-final.webp" alt="" width="720" height="900">
           <img class="placa placa-apagado" src="entrar-placa-apagado.webp" alt="" width="720" height="900">
           <img class="placa placa-burro" src="entrar-placa-burro.webp" alt="" width="720" height="900">
         </div>
@@ -198,13 +199,20 @@
   const neon = new Audio("entrar-neon.mp3"); neon.preload = "auto"; neon.volume = 0.7;
   let pronta = false, ocupada = false;
 
+  // Se o celular não deixar o vídeo tocar sozinho (ex.: iPhone no modo de pouca bateria),
+  // a cena final aparece parada em vez de ficar preta, e o toque já funciona.
+  let espera = null;
+  const parar = () => { clearTimeout(espera); quadro.classList.add("parada"); pronta = true; };
   const tocarAbertura = () => {
     pronta = false;
     quadro.classList.remove("mostra-apagado", "mostra-burro");
     v.currentTime = 0; v.muted = false;
-    v.play().catch(() => { v.muted = true; v.play().catch(() => { pronta = true; }); });
+    clearTimeout(espera);
+    espera = setTimeout(() => { if (v.paused || v.currentTime === 0) parar(); }, 2500);
+    v.play().catch(() => { v.muted = true; v.play().catch(parar); });
   };
-  v.addEventListener("ended", () => { pronta = true; });
+  v.addEventListener("playing", () => { clearTimeout(espera); quadro.classList.remove("parada"); });
+  v.addEventListener("ended", parar);
 
   // Inclinação 3D da cena: mouse no computador, movimento no celular.
   let alvoX = 0, alvoY = 0, x = 0, y = 0, ultimo = 0;
@@ -277,7 +285,7 @@
   quadro.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); bater(); } });
   botao.addEventListener("click", tocarAbertura);
 
-  if (calmo) { v.poster = "entrar-final.webp"; pronta = true; }
+  if (calmo) parar();
   else tocarAbertura();
 }
 </script>
