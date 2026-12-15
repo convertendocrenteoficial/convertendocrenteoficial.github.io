@@ -147,6 +147,11 @@ html.chega-esquerda main{animation:chega-esquerda .34s ease-out}
 @keyframes aperta{0%{transform:scale(1)}16%{transform:scale(.9)}40%{transform:scale(1.025)}100%{transform:scale(1)}}
 .dedo{position:absolute;width:30%;aspect-ratio:1;margin:-15% 0 0 -15%;border-radius:50%;pointer-events:none;z-index:2;
   background:radial-gradient(closest-side,rgba(90,0,6,.55),rgba(150,10,20,.28) 55%,transparent 100%);mix-blend-mode:multiply;animation:dedo .9s ease-out forwards}
+.mancha{position:absolute;inset:0;pointer-events:none;z-index:2;background:url(olho-vermelho-3.webp) center/100% 100% no-repeat;
+  -webkit-mask:radial-gradient(ellipse 19% 15% at var(--x) var(--y),#000 0,#000 30%,rgba(0,0,0,.5) 68%,transparent 100%);mask:radial-gradient(ellipse 19% 15% at var(--x) var(--y),#000 0,#000 30%,rgba(0,0,0,.5) 68%,transparent 100%);
+  filter:saturate(1.25) brightness(.94);animation:mancha 3.6s ease-out forwards}
+.mancha::after{content:"";position:absolute;inset:0;background:radial-gradient(ellipse 8% 6.5% at var(--x) var(--y),rgba(120,0,10,.6),rgba(170,10,22,.28) 55%,transparent 100%);mix-blend-mode:multiply}
+@keyframes mancha{0%{opacity:0}8%{opacity:1}55%{opacity:.95}100%{opacity:0}}
 @keyframes dedo{0%{transform:scale(.4);opacity:0}15%{transform:scale(1);opacity:1}100%{transform:scale(1.25);opacity:0}}
 .abertura[data-modo=semente] .brilho{inset:0;border-radius:0;-webkit-mask:url(proposta-final.webp) center/contain no-repeat;mask:url(proposta-final.webp) center/contain no-repeat}
 .abertura[data-modo=semente] .logo-video{-webkit-mask-image:radial-gradient(closest-side,#000 60%,transparent 92%);mask-image:radial-gradient(closest-side,#000 60%,transparent 92%)}

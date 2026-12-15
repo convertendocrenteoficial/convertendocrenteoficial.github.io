@@ -692,6 +692,12 @@
     const dedo = document.createElement("span");
     dedo.className = "dedo"; dedo.style.left = px + "%"; dedo.style.top = py + "%";
     miolo.appendChild(dedo); setTimeout(() => dedo.remove(), 900);
+    // mancha vermelha só no lugar do toque, que some aos poucos (a irritação geral continua por etapas)
+    const mancha = document.createElement("span");
+    mancha.className = "mancha";
+    mancha.style.setProperty("--x", px + "%"); mancha.style.setProperty("--y", py + "%");
+    mancha.style.setProperty("--g", (Math.random() * 40 - 20).toFixed(0) + "deg");
+    miolo.appendChild(mancha); setTimeout(() => mancha.remove(), 3700);
     const de = irritacao, para = Math.min(1, irritacao + 0.125), t0 = performance.now();
     // o vermelho espalha aos poucos depois do toque, não de uma vez
     const espalhar = (t) => {

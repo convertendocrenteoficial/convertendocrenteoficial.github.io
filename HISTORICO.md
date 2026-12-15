@@ -2,6 +2,11 @@
 
 O que mudou em cada envio, do mais novo pro mais antigo.
 
+## 15/12/2026, 17h35: mancha vermelha no lugar do toque, no olho
+
+- Ao tocar ou clicar no olho, além do vermelho geral que avança por etapas, aparece uma vermelhidão só no ponto do toque: as veias daquele lugar ficam vermelhas e a parte branca em volta fica rosada, com um centro mais escuro onde o dedo apertou. Ela some sozinha em uns 3 segundos e meio.
+- Arquivos: as 8 páginas .html, style.css, HISTORICO.md.
+
 ## 15/12/2026, 17h20: olho volta ao vídeo original e termina mostrando o globo inteiro
 
 - A abertura do olho voltou a ser o vídeo original inteiro, com o som original dele (sem os sons de gosma acrescentados).
