@@ -2,6 +2,14 @@
 
 O que mudou em cada envio, do mais novo pro mais antigo.
 
+## 15/12/2026, 0h15: maçã com profundidade de verdade
+
+- O miolo da página Fruto deixou de inclinar como uma foto plana. Agora cada parte da maçã se desloca conforme a distância: a polpa do meio vem pra frente e o fundo das mordidas afunda.
+- A luz muda com a inclinação: um lado da casca acende e o outro escurece, com um reflexo na casca molhada.
+- Funciona com WebGL. Em aparelho sem suporte, volta pro efeito anterior.
+- Arquivo novo: maca-profundidade.png (mapa de profundidade da maçã).
+- Arquivos: o-fruto.html, index.html, style.css, maca-profundidade.png, HISTORICO.md.
+
 ## 15/12/2026, 0h: abertura da maçã na página Fruto
 
 - A maçã desenhada no topo da página Fruto virou uma abertura em vídeo: a maçã vai sendo mordida, os pedaços voam e ela termina no miolo.
