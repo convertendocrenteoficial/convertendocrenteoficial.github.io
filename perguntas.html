@@ -54,6 +54,16 @@
 <main id="conteudo">
 <section class="capa capa-curta">
   <div class="wrap">
+    <div class="cena-porta cena-cabecas">
+      <div class="porta-palco">
+        <div class="porta-quadro" role="button" tabindex="0" aria-label="Organizar a corda da cabeça da esquerda">
+          <video class="porta-video" src="perguntas-abertura.mp4" poster="perguntas-inicio.webp" muted playsinline preload="auto" width="960" height="540" aria-label="Duas cabeças de perfil ligadas por uma corda: na da esquerda a corda está toda embolada, na da direita está enrolada em espiral"></video>
+          <img class="porta-final" src="perguntas-parada.webp" alt="" width="960" height="540">
+        </div>
+      </div>
+      <button class="som" type="button"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" focusable="false"><path d="M4 9h4l5-4v14l-5-4H4z" fill="currentColor"/><path d="M16 8.5a5 5 0 0 1 0 7M18.5 6a8.5 8.5 0 0 1 0 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>Ver com som</button>
+      <p class="sr-aviso" aria-live="polite"></p>
+    </div>
     <p class="rotulo">Fruto</p>
     <h1>Perguntas</h1>
     <p class="sub">O que quase todo mundo quer saber antes de entrar.</p>
@@ -193,6 +203,114 @@
   };
   abrir();
   addEventListener("hashchange", abrir);
+}
+</script>
+<script>
+{
+  // Página Perguntas: duas cabeças ligadas por uma corda. O vídeo para com a corda da cabeça
+  // da esquerda toda embolada. Cada toque gira a corda e organiza um pouco mais, até virar espiral.
+  const cena = document.querySelector(".cena-cabecas");
+  const quadro = cena.querySelector(".porta-quadro");
+  const v = cena.querySelector(".porta-video");
+  const botao = cena.querySelector(".som");
+  const aviso = cena.querySelector(".sr-aviso");
+  const calmo = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const corda = new Audio("perguntas-corda.mp3"); corda.preload = "auto";
+  const PARADA = 3.0, TOQUES = 8;
+  let fim = 9.95, alvo = PARADA, fase = "abertura", espera = null;
+  const passo = () => (fim - PARADA) / TOQUES;
+  v.addEventListener("loadedmetadata", () => { if (v.duration) fim = v.duration - 0.08; });
+
+  // vigia o vídeo e para no ponto certo (fim da abertura ou fim de cada toque)
+  const vigiar = () => {
+    if (!v.paused && v.currentTime >= alvo - 0.02) {
+      v.pause();
+      if (fase === "abertura") fase = "pronta";
+      if (alvo >= fim) quadro.classList.add("organizada");
+    }
+    requestAnimationFrame(vigiar);
+  };
+  requestAnimationFrame(vigiar);
+
+  // se o celular não deixar o vídeo tocar sozinho, mostra a cena parada com a corda embolada
+  const parar = () => { clearTimeout(espera); quadro.classList.add("parada"); fase = "pronta"; alvo = PARADA; };
+  const tocarAbertura = () => {
+    fase = "abertura"; alvo = PARADA;
+    quadro.classList.remove("organizada");
+    v.currentTime = 0; v.muted = false;
+    clearTimeout(espera);
+    espera = setTimeout(() => { if (v.paused || v.currentTime === 0) parar(); }, 2500);
+    v.play().catch(() => { v.muted = true; v.play().catch(parar); });
+  };
+  v.addEventListener("playing", () => { clearTimeout(espera); quadro.classList.remove("parada"); });
+
+  // vibração: Android vibra; iPhone (iOS 18+) dá um toque leve por um interruptor escondido
+  let interruptor = null;
+  const vibrar = (padrao) => {
+    if (navigator.vibrate) { navigator.vibrate(padrao); return; }
+    if (!interruptor) {
+      interruptor = document.createElement("label");
+      interruptor.setAttribute("aria-hidden", "true");
+      interruptor.style.cssText = "position:fixed;left:-9999px;top:0;opacity:0;pointer-events:none";
+      const caixa = document.createElement("input"); caixa.type = "checkbox"; caixa.setAttribute("switch", ""); caixa.tabIndex = -1;
+      interruptor.appendChild(caixa); document.body.appendChild(interruptor);
+    }
+    interruptor.click();
+  };
+
+  const organizar = () => {
+    if (fase === "abertura") return;
+    if (alvo >= fim) { vibrar(15); return; }
+    alvo = Math.min(fim, alvo + passo());
+    corda.currentTime = 0; corda.play().catch(() => {});
+    vibrar([12, 50, 12, 50, 12, 50, 20]);
+    v.muted = true;
+    if (v.currentTime < PARADA - 0.1) v.currentTime = PARADA;
+    if (v.paused) v.play().catch(() => { v.currentTime = alvo; quadro.classList.remove("parada"); });
+    const feito = Math.round((alvo - PARADA) / (fim - PARADA) * 100);
+    aviso.textContent = feito >= 100 ? "A corda está toda organizada em espiral." : "Corda " + feito + "% organizada.";
+  };
+  quadro.addEventListener("click", organizar);
+  quadro.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); organizar(); } });
+  botao.addEventListener("click", tocarAbertura);
+
+  // inclinação 3D da cena: mouse no computador, movimento no celular
+  if (!calmo) {
+    let alvoX = 0, alvoY = 0, x = 0, y = 0, ultimo = 0;
+    const anim = (t) => {
+      if (t - ultimo > 1500) { alvoX = Math.sin(t / 2600) * 0.2; alvoY = Math.cos(t / 3400) * 0.14; }
+      x += (alvoX - x) * 0.12; y += (alvoY - y) * 0.12;
+      quadro.style.transform = "perspective(1100px) rotateX(" + (-y * 9).toFixed(2) + "deg) rotateY(" + (x * 11).toFixed(2) + "deg)";
+      requestAnimationFrame(anim);
+    };
+    requestAnimationFrame(anim);
+    addEventListener("pointermove", (e) => {
+      if (e.pointerType !== "mouse" && !e.buttons) return;
+      const r = quadro.getBoundingClientRect();
+      alvoX = Math.max(-1, Math.min(1, (e.clientX - (r.left + r.width / 2)) / (r.width * 0.7)));
+      alvoY = Math.max(-1, Math.min(1, (e.clientY - (r.top + r.height / 2)) / (r.height * 0.7)));
+      ultimo = performance.now();
+    }, {passive: true});
+    let bB = null, bG = null;
+    const girar = (e) => {
+      if (e.beta == null || e.gamma == null) return;
+      if (bB === null) { bB = e.beta; bG = e.gamma; }
+      bB += (e.beta - bB) * 0.01; bG += (e.gamma - bG) * 0.01;
+      alvoX = Math.max(-1, Math.min(1, (e.gamma - bG) / 12));
+      alvoY = Math.max(-1, Math.min(1, (e.beta - bB) / 12));
+      ultimo = performance.now();
+    };
+    const D = window.DeviceOrientationEvent;
+    if (D) addEventListener("deviceorientation", girar);
+    if (D && typeof D.requestPermission === "function") {
+      const pedir = () => { D.requestPermission().then((r) => { if (r === "granted") addEventListener("deviceorientation", girar); }).catch(() => {}); };
+      addEventListener("touchend", pedir, {once: true});
+      addEventListener("click", pedir, {once: true});
+    }
+  }
+
+  if (calmo) parar();
+  else tocarAbertura();
 }
 </script>
 </body>

@@ -2,6 +2,13 @@
 
 O que mudou em cada envio, do mais novo pro mais antigo.
 
+## 15/12/2026, 20h40: cabeças com corda na página Perguntas
+
+- A página Perguntas ganhou abertura: duas cabeças de perfil ligadas por uma corda. A abertura para com a corda da cabeça da esquerda toda embolada, e a da direita em espiral. A cena inclina em 3D com o mouse e o celular.
+- Cada toque na cena faz o som de corda girando, o celular vibra e a corda da cabeça da esquerda se organiza um pouco mais. Com 8 toques ela fica 100% em espiral, igual à da direita. A organização é o próprio vídeo andando para a frente aos poucos.
+- Se o celular não deixar o vídeo tocar sozinho, a cena aparece parada com a corda embolada, e os toques funcionam do mesmo jeito. "Ver com som" recomeça do zero.
+- Arquivos: as 8 páginas .html, style.css, perguntas-abertura.mp4, perguntas-inicio.webp, perguntas-parada.webp, perguntas-corda.mp3, HISTORICO.md.
+
 ## 15/12/2026, 17h35: mancha vermelha no lugar do toque, no olho
 
 - Ao tocar ou clicar no olho, além do vermelho geral que avança por etapas, aparece uma vermelhidão só no ponto do toque: as veias daquele lugar ficam vermelhas e a parte branca em volta fica rosada, com um centro mais escuro onde o dedo apertou. Ela some sozinha em uns 3 segundos e meio.

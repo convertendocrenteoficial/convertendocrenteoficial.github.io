@@ -243,6 +243,11 @@ html.chega-esquerda main{animation:chega-esquerda .34s ease-out}
 .porta-quadro{position:relative;aspect-ratio:4/5;cursor:pointer;-webkit-tap-highlight-color:transparent;will-change:transform;-webkit-mask-image:linear-gradient(to bottom,transparent 0,#000 3%,#000 66%,transparent 99%),linear-gradient(to right,transparent 0,#000 14%,#000 90%,transparent 100%);-webkit-mask-composite:source-in;mask-image:linear-gradient(to bottom,transparent 0,#000 3%,#000 66%,transparent 99%),linear-gradient(to right,transparent 0,#000 14%,#000 90%,transparent 100%);mask-composite:intersect}
 .porta-quadro:focus-visible{outline:3px solid var(--vermelho-claro);outline-offset:4px}
 .porta-video{display:block;width:100%;height:100%;object-fit:cover}
+/* página Perguntas: as duas cabeças (cena larga) */
+.cena-cabecas .porta-palco{width:min(100%,640px)}
+.cena-cabecas .porta-quadro{aspect-ratio:16/9;
+  -webkit-mask-image:linear-gradient(to bottom,transparent 0,#000 12%,#000 82%,transparent 100%),linear-gradient(to right,transparent 0,#000 7%,#000 93%,transparent 100%);
+  mask-image:linear-gradient(to bottom,transparent 0,#000 12%,#000 82%,transparent 100%),linear-gradient(to right,transparent 0,#000 7%,#000 93%,transparent 100%)}
 .porta-final{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0;pointer-events:none}
 .parada .porta-final{opacity:1}
 .porta-quadro.parada.treme .porta-final{animation:treme .32s cubic-bezier(.3,1.8,.5,1)}
