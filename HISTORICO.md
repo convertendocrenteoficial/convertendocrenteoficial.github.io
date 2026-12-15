@@ -2,6 +2,12 @@
 
 O que mudou em cada envio, do mais novo pro mais antigo.
 
+## 15/12/2026, 11h: menu do celular virou uma faixa de ícones
+
+- No celular, o botão "Menu" que abria a lista saiu. No lugar, logo abaixo do topo, fica uma faixa com todas as páginas lado a lado, cada uma com um ícone minimalista: cruz (Início), maçã mordida (Fruto), vidro rachado (Conteúdos), broto (A proposta), porta com letreiro (Como entrar), interrogação (Perguntas), cadeado (Privacidade) e o ícone do Instagram. Arrasta para o lado para ver as outras. A página em que você está fica em vermelho e aparece no meio da faixa.
+- No computador nada mudou.
+- Arquivos: todas as páginas .html, style.css, HISTORICO.md.
+
 ## 15/12/2026, 2h40: "EMBAIXO, BURRO" treme junto com a cena
 
 - Ao clicar para bater, a cena treme a cada batida. O letreiro "EMBAIXO, BURRO" ficava parado enquanto o resto tremia. Agora ele treme junto, colado na placa.

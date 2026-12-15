@@ -38,20 +38,17 @@
       <a href="perguntas.html">Perguntas</a>
       <a class="nav-entrar" href="entrar.html">Entrar</a>
     </nav>
-    <details class="menu-movel">
-      <summary>Menu</summary>
-      <nav class="painel" aria-label="Menu do celular">
-      <a href="index.html">Início</a>
-      <a href="o-fruto.html" aria-current="page">Fruto</a>
-      <a href="conteudos.html">Conteúdos</a>
-      <a href="proposta.html">A proposta</a>
-      <a href="entrar.html">Como entrar</a>
-      <a href="perguntas.html">Perguntas</a>
-      <a href="privacidade.html">Privacidade</a>
-      <a href="https://www.instagram.com/convertendocrente/">Instagram</a>
-      </nav>
-    </details>
   </div>
+  <nav class="trilho" aria-label="Menu do celular">
+    <a href="index.html"><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="9"/><path d="M12 5.5v13M8.5 14.5h7"/></svg><span>Início</span></a>
+    <a href="o-fruto.html" aria-current="page"><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" focusable="false"><path d="M12 8.2c-1.4-1-4.6-1.4-5.8 1.4-1.3 3.1.4 7.6 2.7 9.4 1 .8 2 .7 3.1.2 1.1.5 2.1.6 3.1-.2 1.3-1 2.4-2.8 2.9-4.6"/><path d="M18 14.4a2.3 2.3 0 0 1-.6-4.6 2.3 2.3 0 0 1-1-1.7c-1.4-.5-3-.2-4.4.1"/><path d="M12 8.2c0-2 .8-3.4 2.4-4.2"/></svg><span>Fruto</span></a>
+    <a href="conteudos.html"><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" focusable="false"><rect x="4" y="4" width="16" height="16" rx="2"/><path d="M13 10 4 7.5M13 10l7-3.5M13 10l-3.5 10M13 10l7 5.5M13 10l-1-6"/></svg><span>Conteúdos</span></a>
+    <a href="proposta.html"><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" focusable="false"><path d="M12 20v-9"/><path d="M12 14c0-3.2-2.2-5.2-6-5.2 0 3.2 2.2 5.2 6 5.2zM12 11.5c0-3.2 2.2-5.2 6-5.2 0 3.2-2.2 5.2-6 5.2z"/><path d="M7 20h10"/></svg><span>A proposta</span></a>
+    <a href="entrar.html"><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" focusable="false"><rect x="8" y="2.8" width="8" height="2.6" rx=".8"/><path d="M7 21V8.5h10V21M5 21h14"/><circle cx="14.4" cy="14.8" r=".9" fill="currentColor" stroke="none"/></svg><span>Como entrar</span></a>
+    <a href="perguntas.html"><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="9"/><path d="M9.6 9.4a2.5 2.5 0 1 1 3.6 2.3c-.8.4-1.2 1-1.2 1.8v.6"/><circle cx="12" cy="17" r=".9" fill="currentColor" stroke="none"/></svg><span>Perguntas</span></a>
+    <a href="privacidade.html"><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" focusable="false"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3M12 15v2.4"/></svg><span>Privacidade</span></a>
+    <a href="https://www.instagram.com/convertendocrente/"><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" focusable="false"><rect x="4" y="4" width="16" height="16" rx="5"/><circle cx="12" cy="12" r="3.8"/><circle cx="16.9" cy="7.1" r=".9" fill="currentColor" stroke="none"/></svg><span>Instagram</span></a>
+  </nav>
 </header>
 
 <main id="conteudo">
@@ -192,9 +189,10 @@
 <div class="barra"><a class="botao" href="entrar.html">Quero entrar</a></div>
 <script>
 {
-  const menu = document.querySelector(".menu-movel");
-  document.addEventListener("click", (e) => { if (menu.open && !menu.contains(e.target)) menu.open = false; });
-  document.addEventListener("keydown", (e) => { if (e.key === "Escape" && menu.open) { menu.open = false; menu.querySelector("summary").focus(); } });
+  // menu do celular: deixa a página atual no meio da faixa
+  const trilho = document.querySelector(".trilho");
+  const atual = trilho && trilho.querySelector("[aria-current=page]");
+  if (atual) trilho.scrollLeft = atual.offsetLeft - (trilho.clientWidth - atual.offsetWidth) / 2;
 }
 </script>
 <script>
