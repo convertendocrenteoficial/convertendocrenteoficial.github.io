@@ -2,6 +2,15 @@
 
 O que mudou em cada envio, do mais novo pro mais antigo.
 
+## 15/12/2026, 0h: abertura da maçã na página Fruto
+
+- A maçã desenhada no topo da página Fruto virou uma abertura em vídeo: a maçã vai sendo mordida, os pedaços voam e ela termina no miolo.
+- No fim, o vídeo dá lugar ao miolo recortado do último quadro do próprio vídeo, sem fundo, e os pedaços do último quadro continuam no mesmo lugar, agora flutuando.
+- O miolo inclina em 3D com o mouse e com o movimento do celular, tem brilho só na fruta e respira quando ninguém mexe.
+- Tocar na maçã: os pedaços voam até as bordas da tela, parte fica flutuando em volta (nunca na frente da fruta), toca o som da mordida e o celular vibra.
+- "Ver com som" repete a abertura com áudio. É o mesmo código da cruz da página inicial.
+- Arquivos: o-fruto.html, index.html, style.css, maca-abertura.mp4, maca-abertura-inicio.webp, maca-final.webp, maca-pedacos.webp, maca-mordida.mp3, HISTORICO.md.
+
 ## 14/12/2026, 23h45: gotas de tinta em 3D flutuando
 
 - As gotas de tinta agora têm volume: reflexo de luz em cima, borda clara e um reflexo vermelho embaixo, no mesmo estilo das gotas do logo.
