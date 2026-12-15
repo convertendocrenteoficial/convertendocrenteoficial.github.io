@@ -2,6 +2,11 @@
 
 O que mudou em cada envio, do mais novo pro mais antigo.
 
+## 15/12/2026, 2h20: cena do Sócrates no mesmo formato das outras aberturas
+
+- Tirei a moldura (caixa com borda e sombra) em volta da cena do Sócrates na página Como entrar. Agora a cena sobe pro topo e as bordas somem no fundo escuro, igual à cruz, à maçã, aos cacos e à planta. A batida na porta e o "EMBAIXO, BURRO" continuam iguais.
+- Arquivos: style.css, entrar.html, HISTORICO.md.
+
 ## 15/12/2026, 2h10: Sócrates batendo na porta, na página Como entrar
 
 - O topo da página Como entrar ganhou uma cena em vídeo: o Sócrates anda até a porta, bate, o letreiro "LEIA AS REGRAS" acende e ele olha pra ele. O vídeo termina parado nessa cena, que inclina em 3D com o mouse e o celular.
