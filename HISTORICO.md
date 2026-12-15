@@ -2,6 +2,20 @@
 
 O que mudou em cada envio, do mais novo pro mais antigo.
 
+## 15/12/2026, 17h20: olho com profundidade 3D, vermelho por etapas e lágrimas avermelhadas
+
+- O olho ganhou o mesmo 3D com profundidade da maçã: o globo é tratado como uma esfera, com a córnea saltada em cima da íris. Ao mexer com o mouse ou o celular, ele gira com volume de verdade e o brilho molhado acompanha.
+- O vermelho agora avança aos poucos a cada toque, em três etapas: primeiro as veias ficam mais vermelhas e grossas, depois a parte branca em volta delas vai avermelhando, por fim o olho todo fica vermelho e mais molhado. Cada toque espalha o vermelho devagar, em quase 1 segundo. São uns 8 toques até o máximo. Parado, ele volta ao normal devagar.
+- As lágrimas que saltam ficaram avermelhadas, e saem mais lágrimas quanto mais irritado o olho está.
+- Arquivos: as 8 páginas .html, style.css, olho-vermelho-1.webp, olho-vermelho-2.webp, olho-vermelho-3.webp, olho-profundidade.png, HISTORICO.md.
+
+## 15/12/2026, 17h: olho inteiro, vermelho no branco e sons de gosma
+
+- A abertura do olho agora termina mostrando o globo ocular inteiro, e não só a íris. O vídeo foi cortado no momento em que o olho inteiro cabe na tela e ficou em câmera lenta.
+- O vermelho agora vai para a parte branca do olho: veias grossas, novas veias finas nascendo das bordas e o branco ficando rosado, como olho irritado e lacrimejando. A íris quase não muda.
+- Sons novos, de gosma: o aperto do dedo soa como enfiar o dedo em ferida molhada (afunda, gruda e estala ao sair). A abertura tem deslizes molhados enquanto o olho gira e se aproxima. Depois, mexer o olho com o mouse, o dedo ou o celular faz pequenos sons molhados.
+- Arquivos: as 8 páginas .html, style.css, olho-abertura.mp4, olho-abertura-inicio.webp, olho-final.webp, olho-vermelho.webp, olho-aperta.mp3, olho-mexe-1.mp3, olho-mexe-2.mp3, olho-mexe-3.mp3, HISTORICO.md.
+
 ## 15/12/2026, 12h: olho na página Privacidade
 
 - A página Privacidade ganhou abertura: um olho chega perto da tela até ficar em close, com o reflexo de um celular aberto na pupila. No final ele fica parado, inclina em 3D com o mouse e o celular, e tem lágrimas bem pequenas flutuando em volta.

@@ -195,6 +195,9 @@
     figuras = JSON.parse(abertura.querySelector('script[type="application/json"]').textContent);
   }
   respingo.preload = "auto";
+  // Olho: sons de gosma quando ele se mexe com o mouse, o dedo ou o celular.
+  const mexidas = modo === "olho" ? [1, 2, 3].map((k) => { const a = new Audio("olho-mexe-" + k + ".mp3"); a.preload = "auto"; return a; }) : [];
+  let somMexida = 0, ultX = 0, ultY = 0;
 
   // Tenta tocar com som; se o navegador não deixar, toca mudo.
   const tocarAbertura = (doComeco) => {
@@ -229,11 +232,16 @@
     const gl = tela3d.getContext("webgl", {premultipliedAlpha: true, alpha: true, antialias: true});
     if (!gl) return;
     const vs = "attribute vec2 p;varying vec2 uv;void main(){uv=vec2(p.x*.5+.5,.5-p.y*.5);gl_Position=vec4(p,0.,1.);}";
-    const fs = `precision mediump float;varying vec2 uv;uniform sampler2D foto,prof;uniform vec2 incl;uniform vec2 px;uniform float forca;
+    // No olho, três camadas de vermelho entram por cima da foto conforme a irritação (veias, depois o branco em volta delas, depois tudo).
+    const camadas = (abertura.dataset.vermelho || "").split(" ").filter(Boolean);
+    const comVermelho = camadas.length === 3;
+    const misturar = comVermelho ? "cor=mix(cor,texture2D(v1,c),clamp(nivel*3.,0.,1.));cor=mix(cor,texture2D(v2,c),clamp(nivel*3.-1.,0.,1.));cor=mix(cor,texture2D(v3,c),clamp(nivel*3.-2.,0.,1.));" : "";
+    const fs = `precision mediump float;varying vec2 uv;uniform sampler2D foto,prof${comVermelho ? ",v1,v2,v3" : ""};uniform vec2 incl;uniform vec2 px;uniform float forca${comVermelho ? ",nivel" : ""};
       void main(){
         vec2 c=uv; float d;
         for(int i=0;i<4;i++){ d=texture2D(prof,c).r; c=uv-incl*(d-.45)*forca; }
         vec4 cor=texture2D(foto,c);
+        ${misturar}
         float dx=texture2D(prof,c+vec2(px.x,0.)).r-texture2D(prof,c-vec2(px.x,0.)).r;
         float dy=texture2D(prof,c+vec2(0.,px.y)).r-texture2D(prof,c-vec2(0.,px.y)).r;
         vec3 n=normalize(vec3(-dx*6.,dy*6.,1.));
@@ -266,12 +274,17 @@
     };
     const uIncl = gl.getUniformLocation(prog, "incl"), uPx = gl.getUniformLocation(prog, "px");
     const foto = new Image(), prof = new Image();
-    let faltam = 2;
+    const vermelhas = comVermelho ? camadas.map(() => new Image()) : [];
+    let faltam = 2 + vermelhas.length;
     const pronto = () => {
       if (--faltam) return;
-      try { textura(foto, 0); textura(prof, 1); } catch (e) { return; }
+      try {
+        textura(foto, 0); textura(prof, 1);
+        vermelhas.forEach((img, k) => { textura(img, 2 + k); gl.uniform1i(gl.getUniformLocation(prog, "v" + (k + 1)), 2 + k); });
+      } catch (e) { return; }
       gl.uniform1i(gl.getUniformLocation(prog, "foto"), 0);
       gl.uniform1i(gl.getUniformLocation(prog, "prof"), 1);
+      const uNivel = comVermelho ? gl.getUniformLocation(prog, "nivel") : null;
       gl.uniform2f(uPx, 1 / prof.naturalWidth, 1 / prof.naturalHeight);
       gl.uniform1f(gl.getUniformLocation(prog, "forca"), parseFloat(abertura.dataset.forca || "0.085"));
       abertura.querySelector(".miolo").appendChild(tela3d);
@@ -283,11 +296,13 @@
           gl.uniform2f(uIncl, ix, iy);
           gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
         },
+        nivel: (n) => { if (uNivel) gl.uniform1f(uNivel, n); },
       };
       abertura.classList.add("com-3d");
       fundo3d.desenhar(0, 0);
     };
     foto.onload = prof.onload = pronto;
+    vermelhas.forEach((img, k) => { img.onload = pronto; img.src = camadas[k]; });
     foto.src = abertura.querySelector(".logo-final").getAttribute("src");
     prof.src = mapa;
   };
@@ -302,6 +317,17 @@
     }
     x += (alvoX - x) * 0.12;
     y += (alvoY - y) * 0.12;
+    if (mexidas.length) {
+      // só quando é a pessoa mexendo (não na respiração parada), e sem amontoar som
+      const vel = Math.hypot(x - ultX, y - ultY);
+      if (vel > 0.012 && t - ultimoToque < 300 && t - somMexida > 420) {
+        somMexida = t;
+        const a = mexidas[Math.floor(Math.random() * mexidas.length)];
+        a.volume = Math.min(1, 0.3 + vel * 12);
+        a.currentTime = 0; a.play().catch(() => {});
+      }
+      ultX = x; ultY = y;
+    }
     // A inclinação vai direto no transform (o Safari do iPhone não redesenhava pela variável).
     // Com profundidade de verdade, o giro do objeto é menor: o volume vem de dentro da foto.
     const giro = fundo3d ? 9 : 20;
@@ -426,13 +452,14 @@
     ctx.translate(gx, gy);
     ctx.rotate(ang);
     ctx.scale(estica, 1);
+    // lágrima avermelhada, como lágrima de olho irritado
     const g = ctx.createRadialGradient(r * 0.25, r * 0.3, r * 0.1, 0, 0, r);
-    g.addColorStop(0, "rgba(255,255,255,.10)");
-    g.addColorStop(0.7, "rgba(215,228,236,.22)");
-    g.addColorStop(1, "rgba(250,252,255,.62)");
+    g.addColorStop(0, "rgba(255,120,120,.22)");
+    g.addColorStop(0.7, "rgba(205,40,48,.42)");
+    g.addColorStop(1, "rgba(255,150,150,.7)");
     ctx.beginPath(); ctx.arc(0, 0, r, 0, Math.PI * 2); ctx.fillStyle = g; ctx.fill();
     ctx.lineWidth = Math.max(0.5, r * 0.14);
-    ctx.strokeStyle = "rgba(255,255,255,.5)";
+    ctx.strokeStyle = "rgba(255,200,200,.55)";
     ctx.beginPath(); ctx.arc(0, 0, r * 0.82, Math.PI * 0.2, Math.PI * 0.75); ctx.stroke();
     ctx.strokeStyle = "rgba(0,0,0,.35)";
     ctx.beginPath(); ctx.arc(0, 0, r, Math.PI * 1.15, Math.PI * 1.85); ctx.stroke();
@@ -499,7 +526,7 @@
     const c = centro();
     const base = c.w / 140;                                   // tamanho das gotas acompanha o logo
     const alcance = Math.min(innerWidth, 900) / 140;          // velocidade alcança as bordas da tela
-    const total = lagrima ? 46 : 60, tam = lagrima ? 0.45 : 1, forca = lagrima ? 0.75 : 1;
+    const total = lagrima ? Math.round(34 * (1 + irritacao * 1.6)) : 60, tam = lagrima ? 0.45 : 1, forca = lagrima ? 0.75 : 1;
     for (let i = 0; i < total; i++) {
       const a = Math.random() * Math.PI * 2;
       const fica = i < (lagrima ? 10 : 14);                   // estas desaceleram e ficam flutuando
@@ -649,8 +676,13 @@
 
   // Olho (página Privacidade): cada toque é um dedo no olho. Ele afunda no ponto do toque,
   // vai ficando vermelho a cada toque e solta lágrimas. Parado, volta ao normal devagar.
-  const vermelho = abertura.querySelector(".olho-vermelho");
+  const vermelhos = [...abertura.querySelectorAll(".olho-vermelho")];
   let irritacao = 0, alivio = null;
+  // a cada toque: primeiro as veias, depois o branco em volta delas, por fim o olho todo vermelho e molhado
+  const aplicarIrritacao = () => {
+    if (fundo3d && fundo3d.nivel) { fundo3d.nivel(irritacao); fundo3d.desenhar(x, y); return; }
+    vermelhos.forEach((img, k) => { img.style.opacity = Math.max(0, Math.min(1, irritacao * 3 - k)).toFixed(2); });
+  };
   const cutucar = (e) => {
     const r = miolo.getBoundingClientRect();
     const px = ((e.clientX - r.left) / r.width * 100).toFixed(1), py = ((e.clientY - r.top) / r.height * 100).toFixed(1);
@@ -659,14 +691,21 @@
     const dedo = document.createElement("span");
     dedo.className = "dedo"; dedo.style.left = px + "%"; dedo.style.top = py + "%";
     miolo.appendChild(dedo); setTimeout(() => dedo.remove(), 900);
-    irritacao = Math.min(1, irritacao + 0.2);
-    if (vermelho) vermelho.style.opacity = irritacao.toFixed(2);
-    clearInterval(alivio);
+    const de = irritacao, para = Math.min(1, irritacao + 0.125), t0 = performance.now();
+    // o vermelho espalha aos poucos depois do toque, não de uma vez
+    const espalhar = (t) => {
+      const k = Math.min(1, (t - t0) / 900);
+      irritacao = de + (para - de) * (1 - Math.pow(1 - k, 3));
+      aplicarIrritacao();
+      if (k < 1) requestAnimationFrame(espalhar);
+    };
+    requestAnimationFrame(espalhar);
+    clearTimeout(alivio);
     alivio = setTimeout(function baixar() {
-      irritacao = Math.max(0, irritacao - 0.02);
-      if (vermelho) vermelho.style.opacity = irritacao.toFixed(2);
+      irritacao = Math.max(0, irritacao - 0.01);
+      aplicarIrritacao();
       if (irritacao > 0) alivio = setTimeout(baixar, 120);
-    }, 4000);
+    }, 5000);
   };
 
   // Clique ou toque no logo: respinga, balança e toca o som.
@@ -674,7 +713,7 @@
     if (!abertura.classList.contains("viva")) return; // durante a abertura, o toque não corta o vídeo
     const r = medalha.getBoundingClientRect();
     const dist = Math.hypot(e.clientX - (r.left + r.width / 2), e.clientY - (r.top + r.height / 2));
-    if (dist > r.width * (lagrima ? 0.44 : 0.36)) return; // só o círculo e a cruz respondem, não o espaço em volta
+    if (dist > r.width * (lagrima ? 0.43 : 0.36)) return; // só o círculo e a cruz respondem, não o espaço em volta
     vibrar();
     if (modo === "semente") {
       respingo.currentTime = 0;

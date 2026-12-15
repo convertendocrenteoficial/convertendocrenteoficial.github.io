@@ -132,10 +132,11 @@ html.chega-esquerda main{animation:chega-esquerda .34s ease-out}
 .com-3d.viva .logo-final{opacity:0}
 .com-3d .brilho{display:none}
 .abertura[data-modo=vidro] .brilho{inset:17%}
-.abertura[data-modo=olho] .brilho{inset:6%}
-.abertura[data-modo=olho] .logo-video{-webkit-mask-image:radial-gradient(closest-side,#000 80%,transparent 99%);mask-image:radial-gradient(closest-side,#000 80%,transparent 99%)}
+.abertura[data-modo=olho] .brilho{inset:7.5%}
+.abertura[data-modo=olho] .logo-video{-webkit-mask-image:radial-gradient(closest-side,#000 84%,transparent 100%);mask-image:radial-gradient(closest-side,#000 84%,transparent 100%)}
 .olho-vermelho{position:absolute;inset:0;width:100%;height:100%;opacity:0;pointer-events:none;transition:opacity .35s ease;visibility:hidden}
 .viva .olho-vermelho{visibility:visible}
+.com-3d .olho-vermelho{display:none}
 .miolo.aperta{animation:aperta .6s cubic-bezier(.3,1.5,.5,1)}
 @keyframes aperta{0%{transform:scale(1)}16%{transform:scale(.9)}40%{transform:scale(1.025)}100%{transform:scale(1)}}
 .dedo{position:absolute;width:30%;aspect-ratio:1;margin:-15% 0 0 -15%;border-radius:50%;pointer-events:none;z-index:2;
