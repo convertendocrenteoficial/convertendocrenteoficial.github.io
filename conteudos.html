@@ -185,7 +185,9 @@
   const respingo = new Audio(abertura.dataset.toque || "logo-respingo.mp3");
   let folha = null, figuras = [];
   // Modos com pedaços recortados do vídeo (maçã, vidro): figurinhas reais em vez de gotas desenhadas.
-  const comPedacos = modo !== "tinta";
+  const comPedacos = modo !== "tinta" && modo !== "olho";
+  // No olho (página Privacidade), as gotas são lágrimas: transparentes e bem pequenas.
+  const lagrima = modo === "olho";
   const escalaVideo = parseFloat(abertura.dataset.escala || "720");   // quantos pixels do vídeo cabem na largura do logo
   if (comPedacos) {
     folha = new Image();
@@ -396,6 +398,7 @@
   // Uma gota de tinta com volume: sombra, reflexo de luz em cima, borda clara e um reflexo vermelho embaixo.
   const gota = (gx, gy, r, estica, ang, a) => {
     if (r < 0.4 || a <= 0.01) return;
+    if (lagrima) { gotaLagrima(gx, gy, r, estica, ang, a); return; }
     ctx.save();
     ctx.globalAlpha = Math.min(1, a);
     ctx.translate(gx, gy);
@@ -413,6 +416,28 @@
     ctx.beginPath(); ctx.arc(0, 0, r * 0.92, Math.PI * 1.1, Math.PI * 1.45); ctx.stroke();
     ctx.beginPath(); ctx.ellipse(-r * 0.36, -r * 0.42, r * 0.26, r * 0.18, -0.6, 0, Math.PI * 2);
     ctx.fillStyle = "rgba(255,255,255,.85)"; ctx.fill();
+    ctx.restore();
+  };
+
+  // Lágrima: gotinha transparente com volume, que reflete a luz e deixa ver o fundo.
+  const gotaLagrima = (gx, gy, r, estica, ang, a) => {
+    ctx.save();
+    ctx.globalAlpha = Math.min(1, a);
+    ctx.translate(gx, gy);
+    ctx.rotate(ang);
+    ctx.scale(estica, 1);
+    const g = ctx.createRadialGradient(r * 0.25, r * 0.3, r * 0.1, 0, 0, r);
+    g.addColorStop(0, "rgba(255,255,255,.10)");
+    g.addColorStop(0.7, "rgba(215,228,236,.22)");
+    g.addColorStop(1, "rgba(250,252,255,.62)");
+    ctx.beginPath(); ctx.arc(0, 0, r, 0, Math.PI * 2); ctx.fillStyle = g; ctx.fill();
+    ctx.lineWidth = Math.max(0.5, r * 0.14);
+    ctx.strokeStyle = "rgba(255,255,255,.5)";
+    ctx.beginPath(); ctx.arc(0, 0, r * 0.82, Math.PI * 0.2, Math.PI * 0.75); ctx.stroke();
+    ctx.strokeStyle = "rgba(0,0,0,.35)";
+    ctx.beginPath(); ctx.arc(0, 0, r, Math.PI * 1.15, Math.PI * 1.85); ctx.stroke();
+    ctx.beginPath(); ctx.ellipse(-r * 0.34, -r * 0.38, r * 0.24, r * 0.15, -0.6, 0, Math.PI * 2);
+    ctx.fillStyle = "rgba(255,255,255,.95)"; ctx.fill();
     ctx.restore();
   };
 
@@ -460,11 +485,11 @@
       }
       return;
     }
-    for (let i = 0; i < 18; i++) {
+    for (let i = 0; i < (lagrima ? 24 : 18); i++) {
       const ang = Math.random() * Math.PI * 2;
       const dist = c.w * (0.36 + Math.random() * 0.4);
       const p = prender(Math.cos(ang) * dist, Math.sin(ang) * dist * 0.8, c.w);
-      novaSolta(p.x, p.y, (0.5 + Math.random() * 1.6) * c.w / 140, 0.45 + Math.random() * 0.55, true);
+      novaSolta(p.x, p.y, (lagrima ? 0.35 + Math.random() * 0.9 : 0.5 + Math.random() * 1.6) * c.w / 140, 0.45 + Math.random() * 0.55, true);
     }
   };
   v.addEventListener("ended", gotasAmbiente);
@@ -474,12 +499,13 @@
     const c = centro();
     const base = c.w / 140;                                   // tamanho das gotas acompanha o logo
     const alcance = Math.min(innerWidth, 900) / 140;          // velocidade alcança as bordas da tela
-    for (let i = 0; i < 60; i++) {
+    const total = lagrima ? 46 : 60, tam = lagrima ? 0.45 : 1, forca = lagrima ? 0.75 : 1;
+    for (let i = 0; i < total; i++) {
       const a = Math.random() * Math.PI * 2;
-      const fica = i < 14;                                    // estas desaceleram e ficam flutuando
-      const vel = (fica ? 1.5 + Math.random() * 5 : 2 + Math.random() * 9) * alcance;
-      gotas.push({x: cx, y: cy, vx: Math.cos(a) * vel, vy: Math.sin(a) * vel - (fica ? 0 : alcance * 2),
-                  r: (0.6 + Math.random() * 2.6) * base, b: base, vida: 1, fica,
+      const fica = i < (lagrima ? 10 : 14);                   // estas desaceleram e ficam flutuando
+      const vel = (fica ? 1.5 + Math.random() * 5 : 2 + Math.random() * 9) * alcance * forca;
+      gotas.push({x: cx, y: cy, vx: Math.cos(a) * vel, vy: Math.sin(a) * vel - (fica ? 0 : alcance * 2 * forca),
+                  r: (0.6 + Math.random() * 2.6) * base * tam, b: base, vida: 1, fica,
                   perda: 0.010 + Math.random() * 0.016,
                   k: Math.floor(Math.random() * Math.max(1, figuras.length)), esc: (c.w / escalaVideo) * (0.7 + Math.random() * 0.9),
                   giro: Math.random() * 6.3, rot: (Math.random() - 0.5) * 0.4});
@@ -621,12 +647,34 @@
     interruptor.click();
   };
 
+  // Olho (página Privacidade): cada toque é um dedo no olho. Ele afunda no ponto do toque,
+  // vai ficando vermelho a cada toque e solta lágrimas. Parado, volta ao normal devagar.
+  const vermelho = abertura.querySelector(".olho-vermelho");
+  let irritacao = 0, alivio = null;
+  const cutucar = (e) => {
+    const r = miolo.getBoundingClientRect();
+    const px = ((e.clientX - r.left) / r.width * 100).toFixed(1), py = ((e.clientY - r.top) / r.height * 100).toFixed(1);
+    miolo.style.transformOrigin = px + "% " + py + "%";
+    miolo.classList.remove("aperta"); void miolo.offsetWidth; miolo.classList.add("aperta");
+    const dedo = document.createElement("span");
+    dedo.className = "dedo"; dedo.style.left = px + "%"; dedo.style.top = py + "%";
+    miolo.appendChild(dedo); setTimeout(() => dedo.remove(), 900);
+    irritacao = Math.min(1, irritacao + 0.2);
+    if (vermelho) vermelho.style.opacity = irritacao.toFixed(2);
+    clearInterval(alivio);
+    alivio = setTimeout(function baixar() {
+      irritacao = Math.max(0, irritacao - 0.02);
+      if (vermelho) vermelho.style.opacity = irritacao.toFixed(2);
+      if (irritacao > 0) alivio = setTimeout(baixar, 120);
+    }, 4000);
+  };
+
   // Clique ou toque no logo: respinga, balança e toca o som.
   medalha.addEventListener("click", (e) => {
     if (!abertura.classList.contains("viva")) return; // durante a abertura, o toque não corta o vídeo
     const r = medalha.getBoundingClientRect();
     const dist = Math.hypot(e.clientX - (r.left + r.width / 2), e.clientY - (r.top + r.height / 2));
-    if (dist > r.width * 0.36) return; // só o círculo e a cruz respondem, não o espaço em volta
+    if (dist > r.width * (lagrima ? 0.44 : 0.36)) return; // só o círculo e a cruz respondem, não o espaço em volta
     vibrar();
     if (modo === "semente") {
       respingo.currentTime = 0;
@@ -639,6 +687,13 @@
     }
     respingo.currentTime = 0;
     respingo.play().catch(() => {});
+    if (lagrima) {
+      cutucar(e);
+      if (calmo) return;
+      ajustarTela();
+      setTimeout(() => respingar(e.clientX, e.clientY), 90);   // as lágrimas saltam logo depois do aperto
+      return;
+    }
     if (calmo) return;
     ajustarTela();
     respingar(e.clientX, e.clientY);

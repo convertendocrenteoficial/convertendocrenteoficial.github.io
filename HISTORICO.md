@@ -2,6 +2,13 @@
 
 O que mudou em cada envio, do mais novo pro mais antigo.
 
+## 15/12/2026, 12h: olho na página Privacidade
+
+- A página Privacidade ganhou abertura: um olho chega perto da tela até ficar em close, com o reflexo de um celular aberto na pupila. No final ele fica parado, inclina em 3D com o mouse e o celular, e tem lágrimas bem pequenas flutuando em volta.
+- Tocar no olho é enfiar o dedo nele: o olho afunda no ponto do toque e volta, toca um som molhado de aperto, o celular vibra e saltam lágrimas pequenas em 3D. A cada toque ele fica mais vermelho, com as veias mais fortes. Parado uns segundos, volta ao normal devagar.
+- Arrastar o dedo para o lado em cima do olho também troca de página, como nas outras aberturas.
+- Arquivos: as 8 páginas .html, style.css, olho-abertura.mp4, olho-abertura-inicio.webp, olho-final.webp, olho-vermelho.webp, olho-aperta.mp3, HISTORICO.md.
+
 ## 15/12/2026, 11h30: arrastar o dedo na animação troca de página, e menu mais premium
 
 - No celular, arrastar o dedo para o lado em cima das animações (cruz, maçã, cacos, planta e Sócrates) leva para a página vizinha do menu: para a esquerda vai para a próxima, para a direita volta para a anterior. A página sai deslizando e a nova entra deslizando do mesmo lado. Tocar continua fazendo a interação de sempre.
