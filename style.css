@@ -119,6 +119,8 @@ h3{font-size:21px;line-height:1.25;margin-bottom:8px}
 .com-3d.viva .logo-final{opacity:0}
 .com-3d .brilho{display:none}
 .abertura[data-modo=vidro] .brilho{inset:17%}
+.abertura[data-modo=semente] .brilho{inset:0;border-radius:0;-webkit-mask:url(proposta-final.webp) center/contain no-repeat;mask:url(proposta-final.webp) center/contain no-repeat}
+.abertura[data-modo=semente] .logo-video{-webkit-mask-image:radial-gradient(closest-side,#000 60%,transparent 92%);mask-image:radial-gradient(closest-side,#000 60%,transparent 92%)}
 .abertura[data-modo=vidro] .logo-video{-webkit-mask-image:radial-gradient(closest-side,#000 60%,transparent 90%);mask-image:radial-gradient(closest-side,#000 60%,transparent 90%)}
 .abertura[data-modo=maca] .brilho{inset:0;border-radius:0;-webkit-mask:url(maca-final.webp) center/contain no-repeat;mask:url(maca-final.webp) center/contain no-repeat}
 .tinta{position:fixed;inset:0;width:100vw;height:100vh;pointer-events:none;z-index:40}

@@ -2,6 +2,13 @@
 
 O que mudou em cada envio, do mais novo pro mais antigo.
 
+## 15/12/2026, 1h45: abertura da muda na página A proposta
+
+- O topo da página A proposta ganhou uma abertura em vídeo: a casca se parte e uma muda verde cresce, com pedaços de casca e gotas voando.
+- No fim, o vídeo dá lugar à muda recortada do último quadro, sem fundo. Os pedaços de casca e as gotas continuam flutuando em volta, em 3D (o mesmo efeito da cruz, sem o de profundidade da maçã).
+- Tocar na muda é regar: cai água de cima, as gotas respingam nas folhas, toca um som de água e o celular vibra. A cada rega a muda cresce um pouco e balança, até um limite. "Ver com som" repete a abertura.
+- Arquivos: proposta.html, style.css, proposta-abertura.mp4, proposta-abertura-inicio.webp, proposta-final.webp, proposta-pedacos.webp, HISTORICO.md, e index.html, o-fruto.html e conteudos.html (código compartilhado).
+
 ## 15/12/2026, 1h20: abertura do vidro na página Conteúdos
 
 - O topo da página Conteúdos ganhou uma abertura em vídeo: o retrato do filósofo surge, o vidro do círculo estoura e os cacos voam.
