@@ -616,28 +616,8 @@
     if (gotas.length || agua.length) requestAnimationFrame(soTinta); else { rodando = false; limpar(); }
   };
 
-  // Som de rega: chiado de água feito na hora (sem arquivo), com várias gotinhas batendo.
-  let audio = null;
-  const somDeAgua = () => {
-    try {
-      audio = audio || new (window.AudioContext || window.webkitAudioContext)();
-      const dur = 1.3, sr = audio.sampleRate, buf = audio.createBuffer(1, sr * dur, sr), d = buf.getChannelData(0);
-      for (let i = 0; i < d.length; i++) {
-        const tt = i / sr, env = Math.min(1, tt / 0.08) * Math.max(0, 1 - tt / dur);
-        d[i] = (Math.random() * 2 - 1) * env * 0.35;
-      }
-      for (let k = 0; k < 26; k++) {               // gotinhas
-        const ini = Math.floor(Math.random() * (d.length - sr * 0.03)), f = 900 + Math.random() * 1800;
-        for (let i = 0; i < sr * 0.025; i++) d[ini + i] += Math.sin(i / sr * f * 2 * Math.PI) * Math.exp(-i / (sr * 0.006)) * 0.5;
-      }
-      const fonte = audio.createBufferSource(); fonte.buffer = buf;
-      const filtro = audio.createBiquadFilter(); filtro.type = "bandpass"; filtro.frequency.value = 2400; filtro.Q.value = 0.7;
-      const vol = audio.createGain(); vol.gain.value = 0.9;
-      fonte.connect(filtro).connect(vol).connect(audio.destination);
-      fonte.start();
-    } catch (e) {}
-  };
-
+  // Som de rega: arquivo de áudio comum, que toca no iPhone como os outros sons
+  // (o som gerado na hora ficava mudo no iPhone com a chave do silencioso ligada).
   // A muda cresce um pouco a cada rega, até um limite, e balança ao receber a água.
   let crescimento = 1;
   const crescer = () => {
@@ -676,7 +656,8 @@
     if (dist > r.width * 0.36) return; // só o círculo e a cruz respondem, não o espaço em volta
     vibrar();
     if (modo === "semente") {
-      somDeAgua();
+      respingo.currentTime = 0;
+      respingo.play().catch(() => {});
       if (calmo) return;
       ajustarTela();
       regar();

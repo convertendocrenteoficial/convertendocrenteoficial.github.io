@@ -2,6 +2,11 @@
 
 O que mudou em cada envio, do mais novo pro mais antigo.
 
+## 15/12/2026, 2h: som da rega no iPhone
+
+- O som de água ao regar a muda não tocava no iPhone. Agora é um arquivo de áudio (proposta-agua.mp3), que toca como os outros sons do site.
+- Arquivos: proposta.html, index.html, o-fruto.html, conteudos.html, proposta-agua.mp3, HISTORICO.md.
+
 ## 15/12/2026, 1h45: abertura da muda na página A proposta
 
 - O topo da página A proposta ganhou uma abertura em vídeo: a casca se parte e uma muda verde cresce, com pedaços de casca e gotas voando.
