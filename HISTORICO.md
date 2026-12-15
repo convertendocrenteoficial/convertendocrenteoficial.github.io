@@ -2,6 +2,13 @@
 
 O que mudou em cada envio, do mais novo pro mais antigo.
 
+## 15/12/2026, 1h20: abertura do vidro na página Conteúdos
+
+- O topo da página Conteúdos ganhou uma abertura em vídeo: o retrato do filósofo surge, o vidro do círculo estoura e os cacos voam.
+- No fim, o vídeo dá lugar ao retrato recortado do último quadro, sem fundo. Os cacos continuam flutuando em volta, em 3D, acompanhando a inclinação (o mesmo efeito da cruz, sem o de profundidade da maçã).
+- Tocar no retrato: os cacos voam até as bordas da tela, parte fica flutuando, toca o som do vidro e o celular vibra. "Ver com som" repete a abertura.
+- Arquivos: conteudos.html, o-fruto.html, index.html, style.css, conteudos-abertura.mp4, conteudos-abertura-inicio.webp, conteudos-final.webp, conteudos-cacos.webp, conteudos-vidro.mp3, HISTORICO.md.
+
 ## 15/12/2026, 0h50: cruz volta ao 3D anterior
 
 - A profundidade na cruz foi desfeita, porque ficou pior. A cruz voltou a inclinar inteira, com o brilho, como antes. A maçã da página Fruto continua com profundidade.

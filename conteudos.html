@@ -10,7 +10,7 @@
 <meta property="og:description" content="Análises de debate abertas a qualquer pessoa, com fontes e exercícios.">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://convertendocrenteoficial.github.io/conteudos.html">
-<meta property="og:image" content="https://convertendocrenteoficial.github.io/og.jpg">
+<meta property="og:image" content="https://convertendocrenteoficial.github.io/og-2.jpg">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta property="og:image:alt" content="Logo do Convertendo Crente e a frase: fé sem questionamento não é fé, é condicionamento">
@@ -57,6 +57,20 @@
 <main id="conteudo">
 <section class="capa capa-curta">
   <div class="wrap">
+    <div class="abertura" data-modo="vidro" data-escala="1500" data-toque="conteudos-vidro.mp3" data-folha="conteudos-cacos.webp">
+      <div class="palco">
+        <div class="medalha">
+          <div class="miolo">
+            <video class="logo-video" src="conteudos-abertura.mp4" poster="conteudos-abertura-inicio.webp" muted playsinline preload="auto" width="560" height="560" aria-hidden="true"></video>
+            <img class="logo-final" src="conteudos-final.webp" width="560" height="560" alt="Retrato de um filósofo de barba olhando o celular, dentro de um círculo vermelho de vidro trincado">
+            <span class="brilho" aria-hidden="true"></span>
+          </div>
+          <canvas class="tinta" aria-hidden="true"></canvas>
+        </div>
+      </div>
+      <button class="som" type="button"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" focusable="false"><path d="M4 9h4l5-4v14l-5-4H4z" fill="currentColor"/><path d="M16 8.5a5 5 0 0 1 0 7M18.5 6a8.5 8.5 0 0 1 0 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>Ver com som</button>
+      <script type="application/json">[{"s":[0,0,98,141],"x":0.1103,"y":-0.3863},{"s":[100,0,135,101],"x":0.2127,"y":0.3983},{"s":[237,0,119,54],"x":-0.0853,"y":0.6427},{"s":[358,0,58,131],"x":-0.345,"y":-0.245},{"s":[418,0,47,119],"x":-0.3487,"y":0.4157},{"s":[467,0,31,121],"x":0.3467,"y":0.315},{"s":[0,143,103,64],"x":-0.2987,"y":0.6393},{"s":[105,143,89,77],"x":-0.274,"y":0.3683},{"s":[196,143,76,53],"x":0.3317,"y":0.643},{"s":[274,143,49,76],"x":0.28,"y":-0.4647},{"s":[325,143,52,96],"x":-0.151,"y":-0.4927},{"s":[379,143,55,45],"x":-0.0633,"y":-0.6057},{"s":[436,143,54,27],"x":0.1077,"y":0.6517},{"s":[492,143,55,29],"x":-0.1707,"y":0.651},{"s":[0,241,44,50],"x":-0.313,"y":-0.336},{"s":[46,241,34,39],"x":0.2337,"y":0.495},{"s":[82,241,52,59],"x":0.2963,"y":-0.339},{"s":[136,241,37,53],"x":0.2087,"y":-0.5977},{"s":[175,241,34,32],"x":-0.0337,"y":0.65},{"s":[211,241,42,26],"x":0.303,"y":0.5413},{"s":[255,241,25,69],"x":-0.356,"y":0.5563},{"s":[282,241,34,74],"x":-0.1303,"y":-0.5033},{"s":[318,241,20,36],"x":-0.117,"y":0.4993},{"s":[340,241,48,46],"x":0.0137,"y":-0.534},{"s":[390,241,26,25],"x":-0.1897,"y":0.485}]</script>
+    </div>
     <p class="rotulo">Convertendo Crente</p>
     <h1>Conteúdos</h1>
     <p class="sub">Análises e materiais de estudo abertos a qualquer pessoa.</p>
@@ -79,7 +93,7 @@
       <h3>Crer e pensar criticamente: a mesma régua para todos?</h3>
       <p>Uma leitura crítica sobre convicções, evidências e as armadilhas do próprio raciocínio.</p>
       <p class="como">Dá pra ler direto ou por módulos, testar os cinco critérios da régua, anotar reflexões e fazer um exercício com devolutiva.</p>
-      <p class="meta">8 e 9 de dezembro de 2026 · cerca de 15 min · vídeo de 4 min 30</p>
+      <p class="meta">8 e 9 de dezembro de 2026 · cerca de 15 min</p>
       <a class="link-seta" href="analise-debate-03-a-mesma-regua.html">Abrir a análise</a>
     </article>
   </div>
@@ -134,6 +148,418 @@
 </script>
 <script>
 {
+  const abertura = document.querySelector(".abertura");
+  const palco = abertura.querySelector(".palco");
+  const medalha = abertura.querySelector(".medalha");
+  const miolo = abertura.querySelector(".miolo");
+  const v = abertura.querySelector(".logo-video");
+  const tela = abertura.querySelector(".tinta");
+  const botao = abertura.querySelector(".som");
+  const calmo = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  // A mesma abertura serve pra cruz (página inicial) e pra maçã (página Fruto).
+  const modo = abertura.dataset.modo || "tinta";
+  const respingo = new Audio(abertura.dataset.toque || "logo-respingo.mp3");
+  let folha = null, figuras = [];
+  // Modos com pedaços recortados do vídeo (maçã, vidro): figurinhas reais em vez de gotas desenhadas.
+  const comPedacos = modo !== "tinta";
+  const escalaVideo = parseFloat(abertura.dataset.escala || "720");   // quantos pixels do vídeo cabem na largura do logo
+  if (comPedacos) {
+    folha = new Image();
+    folha.src = abertura.dataset.folha;
+    figuras = JSON.parse(abertura.querySelector('script[type="application/json"]').textContent);
+  }
+  respingo.preload = "auto";
+
+  // Tenta tocar com som; se o navegador não deixar, toca mudo.
+  const tocarAbertura = (doComeco) => {
+    abertura.classList.remove("viva", "fechando");
+    if (doComeco) v.currentTime = 0;
+    v.muted = false;
+    v.play().catch(() => { v.muted = true; v.play().catch(acordar); });
+  };
+
+  // Depois da abertura, o logo vira um objeto que se mexe.
+  let alvoX = 0, alvoY = 0, x = 0, y = 0, ultimoToque = 0, rodando = false, visivel = true;
+  const acordar = () => {
+    abertura.classList.add("viva");
+    if (!calmo && !rodando) { rodando = true; requestAnimationFrame(quadro); }
+  };
+  // Perto do fim, a imagem final entra por baixo do vídeo e o vídeo some por cima dela:
+  // a troca fica sem piscar e sem escurecer.
+  v.addEventListener("timeupdate", () => {
+    if (v.duration && v.currentTime > v.duration - 0.7) abertura.classList.add("fechando");
+  });
+  v.addEventListener("ended", acordar);
+
+  // Profundidade de verdade (só onde existe um mapa de profundidade, como na maçã):
+  // cada ponto da foto se desloca conforme o quanto ele está "perto", e a luz muda com a inclinação.
+  let fundo3d = null;
+  const prepararProfundidade = () => {
+    const mapa = abertura.dataset.profundidade;
+    if (!mapa || calmo) return;
+    const tela3d = document.createElement("canvas");
+    tela3d.className = "logo-3d";
+    tela3d.setAttribute("aria-hidden", "true");
+    const gl = tela3d.getContext("webgl", {premultipliedAlpha: true, alpha: true, antialias: true});
+    if (!gl) return;
+    const vs = "attribute vec2 p;varying vec2 uv;void main(){uv=vec2(p.x*.5+.5,.5-p.y*.5);gl_Position=vec4(p,0.,1.);}";
+    const fs = `precision mediump float;varying vec2 uv;uniform sampler2D foto,prof;uniform vec2 incl;uniform vec2 px;uniform float forca;
+      void main(){
+        vec2 c=uv; float d;
+        for(int i=0;i<4;i++){ d=texture2D(prof,c).r; c=uv-incl*(d-.45)*forca; }
+        vec4 cor=texture2D(foto,c);
+        float dx=texture2D(prof,c+vec2(px.x,0.)).r-texture2D(prof,c-vec2(px.x,0.)).r;
+        float dy=texture2D(prof,c+vec2(0.,px.y)).r-texture2D(prof,c-vec2(0.,px.y)).r;
+        vec3 n=normalize(vec3(-dx*6.,dy*6.,1.));
+        vec3 luz=normalize(vec3(-.45+incl.x*.9,.55-incl.y*.9,.9));
+        float dif=.72+.4*dot(n,luz);
+        vec3 meio=normalize(luz+vec3(0.,0.,1.));
+        float brilho=pow(max(dot(n,meio),0.),28.)*.28;
+        gl_FragColor=vec4(cor.rgb*dif+brilho*cor.a,cor.a);
+      }`;
+    const sh = (tipo, src) => { const s = gl.createShader(tipo); gl.shaderSource(s, src); gl.compileShader(s); return s; };
+    const prog = gl.createProgram();
+    gl.attachShader(prog, sh(gl.VERTEX_SHADER, vs)); gl.attachShader(prog, sh(gl.FRAGMENT_SHADER, fs));
+    gl.linkProgram(prog);
+    if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) return;
+    gl.useProgram(prog);
+    const buf = gl.createBuffer();
+    gl.bindBuffer(gl.ARRAY_BUFFER, buf);
+    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1,-1, 1,-1, -1,1, 1,1]), gl.STATIC_DRAW);
+    const loc = gl.getAttribLocation(prog, "p");
+    gl.enableVertexAttribArray(loc); gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
+    gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true);
+    const textura = (img, unidade) => {
+      const tx = gl.createTexture();
+      gl.activeTexture(gl.TEXTURE0 + unidade); gl.bindTexture(gl.TEXTURE_2D, tx);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, img);
+    };
+    const uIncl = gl.getUniformLocation(prog, "incl"), uPx = gl.getUniformLocation(prog, "px");
+    const foto = new Image(), prof = new Image();
+    let faltam = 2;
+    const pronto = () => {
+      if (--faltam) return;
+      try { textura(foto, 0); textura(prof, 1); } catch (e) { return; }
+      gl.uniform1i(gl.getUniformLocation(prog, "foto"), 0);
+      gl.uniform1i(gl.getUniformLocation(prog, "prof"), 1);
+      gl.uniform2f(uPx, 1 / prof.naturalWidth, 1 / prof.naturalHeight);
+      gl.uniform1f(gl.getUniformLocation(prog, "forca"), parseFloat(abertura.dataset.forca || "0.085"));
+      abertura.querySelector(".miolo").appendChild(tela3d);
+      fundo3d = {
+        desenhar: (ix, iy) => {
+          const d = Math.min(devicePixelRatio || 1, 2), w = Math.round(tela3d.clientWidth * d);
+          if (tela3d.width !== w) { tela3d.width = w; tela3d.height = w; gl.viewport(0, 0, w, w); }
+          gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT);
+          gl.uniform2f(uIncl, ix, iy);
+          gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+        },
+      };
+      abertura.classList.add("com-3d");
+      fundo3d.desenhar(0, 0);
+    };
+    foto.onload = prof.onload = pronto;
+    foto.src = abertura.querySelector(".logo-final").getAttribute("src");
+    prof.src = mapa;
+  };
+  prepararProfundidade();
+
+  const quadro = (t) => {
+    if (!visivel || !abertura.classList.contains("viva")) { rodando = false; limpar(); return; }
+    if (t - ultimoToque > 1500) {
+      // Parado: respira devagar.
+      alvoX = Math.sin(t / 2600) * 0.22;
+      alvoY = Math.cos(t / 3400) * 0.16;
+    }
+    x += (alvoX - x) * 0.12;
+    y += (alvoY - y) * 0.12;
+    // A inclinação vai direto no transform (o Safari do iPhone não redesenhava pela variável).
+    // Com profundidade de verdade, o giro do objeto é menor: o volume vem de dentro da foto.
+    const giro = fundo3d ? 9 : 20;
+    medalha.style.transform = "perspective(1100px) rotateX(" + (-y * giro).toFixed(2) + "deg) rotateY(" + (x * giro).toFixed(2) + "deg)";
+    if (fundo3d) fundo3d.desenhar(x, y);
+    medalha.style.setProperty("--lx", (50 - x * 40).toFixed(1) + "%");
+    medalha.style.setProperty("--ly", (42 - y * 40).toFixed(1) + "%");
+    pintar(t);
+    requestAnimationFrame(quadro);
+  };
+
+  const mirar = (cx, cy) => {
+    const r = palco.getBoundingClientRect();
+    const dx = (cx - (r.left + r.width / 2)) / (r.width * 0.7);
+    const dy = (cy - (r.top + r.height / 2)) / (r.height * 0.7);
+    alvoX = Math.max(-1, Math.min(1, dx));
+    alvoY = Math.max(-1, Math.min(1, dy));
+    ultimoToque = performance.now();
+  };
+
+  if (!calmo) {
+    // Mouse: o logo inclina pra onde o cursor vai.
+    addEventListener("pointermove", (e) => {
+      if (e.pointerType === "mouse" || e.buttons) mirar(e.clientX, e.clientY);
+    }, {passive: true});
+
+    // Celular: inclina conforme a pessoa mexe o aparelho.
+    // A posição em que a pessoa segura o celular vira o "centro"; o logo responde ao quanto ela mexe a partir dali.
+    let baseB = null, baseG = null;
+    const girar = (e) => {
+      if (e.beta == null || e.gamma == null) return;
+      if (baseB === null) { baseB = e.beta; baseG = e.gamma; }
+      baseB += (e.beta - baseB) * 0.01;   // o centro acompanha devagar se a pessoa mudar o jeito de segurar
+      baseG += (e.gamma - baseG) * 0.01;
+      alvoX = Math.max(-1, Math.min(1, (e.gamma - baseG) / 12));
+      alvoY = Math.max(-1, Math.min(1, (e.beta - baseB) / 12));
+      ultimoToque = performance.now();
+    };
+    const D = window.DeviceOrientationEvent;
+    if (D) addEventListener("deviceorientation", girar); // Android e navegadores que já liberam
+    if (D && typeof D.requestPermission === "function") {
+      // iPhone: o Safari só libera o movimento depois de um toque na tela, e pergunta uma vez.
+      const pedir = () => {
+        D.requestPermission().then((r) => { if (r === "granted") addEventListener("deviceorientation", girar); }).catch(() => {});
+        removeEventListener("touchend", pedir);
+        removeEventListener("click", pedir);
+      };
+      addEventListener("touchend", pedir, {once: true});
+      addEventListener("click", pedir, {once: true});
+    }
+
+    // Só anima enquanto o logo está na tela.
+    new IntersectionObserver(([e]) => {
+      visivel = e.isIntersecting;
+      if (visivel && abertura.classList.contains("viva") && !rodando) { rodando = true; requestAnimationFrame(quadro); }
+    }).observe(palco);
+  }
+
+  // Respingos de tinta.
+  // O quadro da tinta fica por cima da página inteira, então as gotas voam até as bordas da tela.
+  // Parte delas fica flutuando em volta do logo depois, como gotas em 3D.
+  document.body.appendChild(tela);
+  const ctx = tela.getContext("2d");
+  let gotas = [];     // gotas voando
+  let soltas = [];    // gotas que ficam flutuando em volta do logo
+  const MAX_SOLTAS = 42;
+  const ajustarTela = () => {
+    const d = Math.min(devicePixelRatio || 1, 2);
+    tela.width = tela.clientWidth * d;
+    tela.height = tela.clientHeight * d;
+    ctx.setTransform(d, 0, 0, d, 0, 0);
+  };
+  const centro = () => {
+    const r = palco.getBoundingClientRect();
+    return {x: r.left + r.width / 2, y: r.top + r.height / 2, w: r.width};
+  };
+  // Faixa onde as gotas podem flutuar: em volta do logo, sem descer sobre o texto.
+  const prender = (dx, dy, w) => {
+    if (comPedacos) {
+      // com pedaços, eles não param na frente da imagem: ficam em volta dela
+      const d = Math.hypot(dx, dy), min = w * 0.36;
+      if (d < min) {
+        const ang = d > 1 ? Math.atan2(dy, dx) : Math.random() * Math.PI * 2;
+        dx = Math.cos(ang) * min; dy = Math.sin(ang) * min;
+      }
+    }
+    return {
+      x: Math.max(-innerWidth / 2 + 10, Math.min(innerWidth / 2 - 10, dx)),
+      // quem passa do limite volta pra dentro da faixa em altura variada, pra não formar uma fila
+      y: dy > w * 0.36 ? w * (0.36 - Math.random() * 0.2) : dy < -w * 0.45 ? -w * (0.45 - Math.random() * 0.15) : dy,
+    };
+  };
+
+  // Uma gota de tinta com volume: sombra, reflexo de luz em cima, borda clara e um reflexo vermelho embaixo.
+  const gota = (gx, gy, r, estica, ang, a) => {
+    if (r < 0.4 || a <= 0.01) return;
+    ctx.save();
+    ctx.globalAlpha = Math.min(1, a);
+    ctx.translate(gx, gy);
+    ctx.rotate(ang);
+    ctx.scale(estica, 1);
+    const g = ctx.createRadialGradient(-r * 0.35, -r * 0.4, r * 0.05, 0, 0, r);
+    g.addColorStop(0, "#5a5a60");
+    g.addColorStop(0.32, "#1c1c20");
+    g.addColorStop(1, "#030304");
+    ctx.beginPath(); ctx.arc(0, 0, r, 0, Math.PI * 2); ctx.fillStyle = g; ctx.fill();
+    ctx.lineWidth = Math.max(0.6, r * 0.09);
+    ctx.strokeStyle = "rgba(200,40,50,.28)";
+    ctx.beginPath(); ctx.arc(0, 0, r * 0.9, Math.PI * 0.2, Math.PI * 0.8); ctx.stroke();
+    ctx.strokeStyle = "rgba(255,255,255,.16)";
+    ctx.beginPath(); ctx.arc(0, 0, r * 0.92, Math.PI * 1.1, Math.PI * 1.45); ctx.stroke();
+    ctx.beginPath(); ctx.ellipse(-r * 0.36, -r * 0.42, r * 0.26, r * 0.18, -0.6, 0, Math.PI * 2);
+    ctx.fillStyle = "rgba(255,255,255,.85)"; ctx.fill();
+    ctx.restore();
+  };
+
+  // Pedaço de maçã: um recorte real do vídeo, girando.
+  const pedaco = (gx, gy, k, escala, ang, a) => {
+    if (!folha || !folha.complete || a <= 0.01) return;
+    const [sx, sy, sw, sh] = figuras[k].s;
+    ctx.save();
+    ctx.globalAlpha = Math.min(1, a);
+    ctx.translate(gx, gy);
+    ctx.rotate(ang);
+    ctx.drawImage(folha, sx, sy, sw, sh, -sw * escala / 2, -sh * escala / 2, sw * escala, sh * escala);
+    ctx.restore();
+  };
+  const desenhar = (p, gx, gy, tamanho, estica, ang, a) => {
+    if (comPedacos) pedaco(gx, gy, p.k, p.esc * tamanho, ang + (p.giro || 0), a);
+    else gota(gx, gy, p.r * tamanho, estica, ang, a);
+  };
+
+  const novaSolta = (dx, dy, r, z, nasce, extra = {}) => {
+    soltas.push({...extra, hx: dx, hy: dy, px: dx, py: dy, r, z, f: Math.random() * 6.3,
+                 vel: 0.25 + Math.random() * 0.5, amp: 3 + Math.random() * 8, a: nasce ? 0 : 1, sai: false});
+    const vivas = soltas.filter((s) => !s.sai);
+    if (vivas.length > MAX_SOLTAS) vivas[0].sai = true;
+  };
+
+  // Quando a abertura termina, algumas gotas já aparecem flutuando em volta do logo.
+  // Na maçã, os pedaços nascem exatamente onde estavam no último quadro do vídeo.
+  let ambiente = false;
+  const gotasAmbiente = () => {
+    if (ambiente || calmo) return;
+    ambiente = true;
+    const c = centro();
+    if (comPedacos) {
+      const esc = c.w / escalaVideo;
+      figuras.forEach((f, k) => {
+        const p = prender(f.x * c.w, f.y * c.w, c.w);   // sem descer sobre o texto
+        novaSolta(p.x, p.y, 1, 0.5 + Math.random() * 0.5, true, {k, esc, giro: 0, livre: true});
+      });
+      for (let i = 0; i < 10; i++) {
+        const ang = Math.random() * Math.PI * 2, dist = c.w * (0.4 + Math.random() * 0.35);
+        const p = prender(Math.cos(ang) * dist, Math.sin(ang) * dist * 0.8, c.w);
+        novaSolta(p.x, p.y, 1, 0.4 + Math.random() * 0.5, true,
+          {k: Math.floor(Math.random() * figuras.length), esc: esc * (0.6 + Math.random() * 0.6), giro: Math.random() * 6.3});
+      }
+      return;
+    }
+    for (let i = 0; i < 18; i++) {
+      const ang = Math.random() * Math.PI * 2;
+      const dist = c.w * (0.36 + Math.random() * 0.4);
+      const p = prender(Math.cos(ang) * dist, Math.sin(ang) * dist * 0.8, c.w);
+      novaSolta(p.x, p.y, (0.5 + Math.random() * 1.6) * c.w / 140, 0.45 + Math.random() * 0.55, true);
+    }
+  };
+  v.addEventListener("ended", gotasAmbiente);
+  v.addEventListener("timeupdate", () => { if (v.duration && v.currentTime > v.duration - 0.7) gotasAmbiente(); });
+
+  const respingar = (cx, cy) => {
+    const c = centro();
+    const base = c.w / 140;                                   // tamanho das gotas acompanha o logo
+    const alcance = Math.min(innerWidth, 900) / 140;          // velocidade alcança as bordas da tela
+    for (let i = 0; i < 60; i++) {
+      const a = Math.random() * Math.PI * 2;
+      const fica = i < 14;                                    // estas desaceleram e ficam flutuando
+      const vel = (fica ? 1.5 + Math.random() * 5 : 2 + Math.random() * 9) * alcance;
+      gotas.push({x: cx, y: cy, vx: Math.cos(a) * vel, vy: Math.sin(a) * vel - (fica ? 0 : alcance * 2),
+                  r: (0.6 + Math.random() * 2.6) * base, b: base, vida: 1, fica,
+                  perda: 0.010 + Math.random() * 0.016,
+                  k: Math.floor(Math.random() * Math.max(1, figuras.length)), esc: (c.w / escalaVideo) * (0.7 + Math.random() * 0.9),
+                  giro: Math.random() * 6.3, rot: (Math.random() - 0.5) * 0.4});
+    }
+    if (!rodando) { rodando = true; requestAnimationFrame(soTinta); }
+  };
+
+  const pintar = (t = performance.now()) => {
+    ctx.clearRect(0, 0, tela.clientWidth, tela.clientHeight);
+    const c = centro();
+    // gotas flutuando: balançam devagar e acompanham a inclinação do logo, as mais perto mexem mais
+    soltas = soltas.filter((s) => !(s.sai && s.a <= 0));
+    for (const s of soltas) {
+      s.a += s.sai ? -0.03 : (s.a < 1 ? 0.02 : 0);
+      s.px += (s.hx - s.px) * 0.04;
+      s.py += (s.hy - s.py) * 0.04;
+      const tt = t / 1000 * s.vel + s.f;
+      const gx = c.x + s.px + Math.sin(tt) * s.amp + x * s.z * 26;
+      const gy = c.y + s.py + Math.cos(tt * 0.8) * s.amp * 0.7 + y * s.z * 16;
+      if (s.rot) s.giro += s.rot * 0.02;
+      desenhar(s, gx, gy, s.livre ? 1 : (0.6 + s.z * 0.6), 1, 0, s.livre ? s.a : s.a * (0.45 + s.z * 0.55));
+    }
+    // gotas voando
+    gotas = gotas.filter((g) => g.vida > 0);
+    for (const g of gotas) {
+      const base = g.b;
+      if (g.fica) {
+        g.x += g.vx; g.y += g.vy; g.vx *= 0.92; g.vy *= 0.92;
+        if (Math.hypot(g.vx, g.vy) < 0.35 * base) {
+          const p = prender(g.x - c.x, g.y - c.y, c.w);
+          soltas.push({k: g.k, esc: g.esc, giro: g.giro, rot: g.rot,
+                       hx: p.x, hy: p.y, px: g.x - c.x, py: g.y - c.y, r: g.r / 1.2, z: 0.5 + Math.random() * 0.5,
+                       f: Math.random() * 6.3, vel: 0.25 + Math.random() * 0.5, amp: 3 + Math.random() * 8, a: 1, sai: false});
+          const vivas = soltas.filter((s) => !s.sai);
+          if (vivas.length > MAX_SOLTAS) vivas[0].sai = true;
+          g.vida = 0;
+          continue;
+        }
+      } else {
+        g.x += g.vx; g.y += g.vy; g.vy += 0.3 * base; g.vx *= 0.985; g.vida -= g.perda;
+      }
+      const estica = Math.min(3, 1 + Math.hypot(g.vx, g.vy) / (6 * base));
+      g.giro += g.rot;
+      if (comPedacos) desenhar(g, g.x, g.y, 1, 1, 0, g.vida);
+      else gota(g.x, g.y, g.r, estica, Math.atan2(g.vy, g.vx), g.vida);
+    }
+  };
+  const limpar = () => ctx.clearRect(0, 0, tela.clientWidth, tela.clientHeight);
+  const soTinta = () => {
+    if (abertura.classList.contains("viva") && !calmo) { rodando = false; return; } // o laço principal pinta
+    pintar();
+    if (gotas.length) requestAnimationFrame(soTinta); else { rodando = false; limpar(); }
+  };
+
+  // Vibração no toque. Android: vibração normal do aparelho.
+  // iPhone (iOS 18 ou mais novo): o Safari não deixa vibrar, mas dá um toque leve
+  // quando um interruptor escondido muda de posição.
+  let interruptor = null;
+  const vibrar = () => {
+    if (navigator.vibrate) { navigator.vibrate([22, 40, 14]); return; }
+    if (!interruptor) {
+      interruptor = document.createElement("label");
+      interruptor.setAttribute("aria-hidden", "true");
+      interruptor.style.cssText = "position:fixed;left:-9999px;top:0;opacity:0;pointer-events:none";
+      const caixa = document.createElement("input");
+      caixa.type = "checkbox";
+      caixa.setAttribute("switch", "");
+      caixa.tabIndex = -1;
+      interruptor.appendChild(caixa);
+      document.body.appendChild(interruptor);
+    }
+    interruptor.click();
+  };
+
+  // Clique ou toque no logo: respinga, balança e toca o som.
+  medalha.addEventListener("click", (e) => {
+    if (!abertura.classList.contains("viva")) return; // durante a abertura, o toque não corta o vídeo
+    const r = medalha.getBoundingClientRect();
+    const dist = Math.hypot(e.clientX - (r.left + r.width / 2), e.clientY - (r.top + r.height / 2));
+    if (dist > r.width * 0.36) return; // só o círculo e a cruz respondem, não o espaço em volta
+    respingo.currentTime = 0;
+    respingo.play().catch(() => {});
+    vibrar();
+    if (calmo) return;
+    ajustarTela();
+    respingar(e.clientX, e.clientY);
+    miolo.classList.remove("balanca");
+    void miolo.offsetWidth;
+    miolo.classList.add("balanca");
+  });
+
+  botao.addEventListener("click", () => tocarAbertura(true));
+
+  if (calmo) {
+    acordar();
+  } else {
+    ajustarTela();
+    addEventListener("resize", ajustarTela);
+    tocarAbertura(false);
+  }
+}
+</script>
+<script>
+{
   const esc = (t) => String(t ?? "").replace(/[&<>"']/g, (c) => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"}[c]));
   const cartao = (i) => `
     <article class="item-conteudo">
@@ -141,7 +567,7 @@
       <h3>${esc(i.titulo)}</h3>
       <p>${esc(i.resumo)}</p>${i.como_funciona ? `
       <p class="como">${esc(i.como_funciona)}</p>` : ""}
-      <p class="meta">${[i.data_texto, i.leitura, i.video].filter(Boolean).map(esc).join(" · ")}</p>
+      <p class="meta">${[i.data_texto, i.leitura].filter(Boolean).map(esc).join(" · ")}</p>
       <a class="link-seta" href="${esc(i.arquivo)}">Abrir a análise</a>
     </article>`;
   fetch("conteudos.json", {cache: "no-cache"})

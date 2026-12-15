@@ -69,7 +69,7 @@
         </div>
       </div>
       <button class="som" type="button"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" focusable="false"><path d="M4 9h4l5-4v14l-5-4H4z" fill="currentColor"/><path d="M16 8.5a5 5 0 0 1 0 7M18.5 6a8.5 8.5 0 0 1 0 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>Ver com som</button>
-      <script type="application/json" id="pedacos-maca">[{"s":[0,0,59,34],"x":-0.7743,"y":0.1625},{"s":[61,0,40,39],"x":0.7153,"y":0.0771},{"s":[103,0,37,36],"x":-0.3812,"y":-0.2097},{"s":[142,0,52,22],"x":0.0194,"y":0.4868},{"s":[196,0,31,35],"x":-0.3924,"y":-0.1507},{"s":[229,0,34,29],"x":0.5569,"y":-0.0743},{"s":[265,0,31,29],"x":0.034,"y":-0.4785},{"s":[0,41,34,29],"x":-0.3458,"y":-0.434},{"s":[36,41,29,29],"x":-0.3854,"y":0.3576},{"s":[67,41,30,29],"x":0.4167,"y":-0.1715},{"s":[99,41,29,28],"x":-0.3799,"y":0.4736},{"s":[130,41,28,28],"x":0.6875,"y":-0.2986},{"s":[160,41,29,24],"x":0.5729,"y":0.0792},{"s":[191,41,28,25],"x":0.7333,"y":-0.4021},{"s":[221,41,28,24],"x":0.45,"y":-0.3431},{"s":[251,41,26,23],"x":0.5875,"y":-0.3465},{"s":[279,41,26,23],"x":-0.5569,"y":0.0688},{"s":[0,72,26,23],"x":0.5431,"y":0.0243}]</script>
+      <script type="application/json">[{"s":[0,0,59,34],"x":-0.7743,"y":0.1625},{"s":[61,0,40,39],"x":0.7153,"y":0.0771},{"s":[103,0,37,36],"x":-0.3812,"y":-0.2097},{"s":[142,0,52,22],"x":0.0194,"y":0.4868},{"s":[196,0,31,35],"x":-0.3924,"y":-0.1507},{"s":[229,0,34,29],"x":0.5569,"y":-0.0743},{"s":[265,0,31,29],"x":0.034,"y":-0.4785},{"s":[0,41,34,29],"x":-0.3458,"y":-0.434},{"s":[36,41,29,29],"x":-0.3854,"y":0.3576},{"s":[67,41,30,29],"x":0.4167,"y":-0.1715},{"s":[99,41,29,28],"x":-0.3799,"y":0.4736},{"s":[130,41,28,28],"x":0.6875,"y":-0.2986},{"s":[160,41,29,24],"x":0.5729,"y":0.0792},{"s":[191,41,28,25],"x":0.7333,"y":-0.4021},{"s":[221,41,28,24],"x":0.45,"y":-0.3431},{"s":[251,41,26,23],"x":0.5875,"y":-0.3465},{"s":[279,41,26,23],"x":-0.5569,"y":0.0688},{"s":[0,72,26,23],"x":0.5431,"y":0.0243}]</script>
     </div>
     <p class="rotulo">A comunidade do @convertendocrente</p>
     <h1>Pessoas que separam crença e opinião de fato e evidência.</h1>
@@ -211,10 +211,13 @@
   const modo = abertura.dataset.modo || "tinta";
   const respingo = new Audio(abertura.dataset.toque || "logo-respingo.mp3");
   let folha = null, figuras = [];
-  if (modo === "maca") {
+  // Modos com pedaços recortados do vídeo (maçã, vidro): figurinhas reais em vez de gotas desenhadas.
+  const comPedacos = modo !== "tinta";
+  const escalaVideo = parseFloat(abertura.dataset.escala || "720");   // quantos pixels do vídeo cabem na largura do logo
+  if (comPedacos) {
     folha = new Image();
     folha.src = abertura.dataset.folha;
-    figuras = JSON.parse(document.getElementById("pedacos-maca").textContent);
+    figuras = JSON.parse(abertura.querySelector('script[type="application/json"]').textContent);
   }
   respingo.preload = "auto";
 
@@ -402,8 +405,8 @@
   };
   // Faixa onde as gotas podem flutuar: em volta do logo, sem descer sobre o texto.
   const prender = (dx, dy, w) => {
-    if (modo === "maca") {
-      // na maçã, os pedaços não param na frente da fruta: ficam em volta dela
+    if (comPedacos) {
+      // com pedaços, eles não param na frente da imagem: ficam em volta dela
       const d = Math.hypot(dx, dy), min = w * 0.36;
       if (d < min) {
         const ang = d > 1 ? Math.atan2(dy, dx) : Math.random() * Math.PI * 2;
@@ -412,7 +415,8 @@
     }
     return {
       x: Math.max(-innerWidth / 2 + 10, Math.min(innerWidth / 2 - 10, dx)),
-      y: Math.max(-w * 0.5, Math.min(w * 0.36, dy)),
+      // quem passa do limite volta pra dentro da faixa em altura variada, pra não formar uma fila
+      y: dy > w * 0.36 ? w * (0.36 - Math.random() * 0.2) : dy < -w * 0.45 ? -w * (0.45 - Math.random() * 0.15) : dy,
     };
   };
 
@@ -451,7 +455,7 @@
     ctx.restore();
   };
   const desenhar = (p, gx, gy, tamanho, estica, ang, a) => {
-    if (modo === "maca") pedaco(gx, gy, p.k, p.esc * tamanho, ang + (p.giro || 0), a);
+    if (comPedacos) pedaco(gx, gy, p.k, p.esc * tamanho, ang + (p.giro || 0), a);
     else gota(gx, gy, p.r * tamanho, estica, ang, a);
   };
 
@@ -469,10 +473,12 @@
     if (ambiente || calmo) return;
     ambiente = true;
     const c = centro();
-    if (modo === "maca") {
-      const esc = c.w / 720;
-      figuras.forEach((f, k) => novaSolta(f.x * c.w, f.y * c.w, 1, 0.5 + Math.random() * 0.5, true,
-        {k, esc, giro: 0, livre: true}));
+    if (comPedacos) {
+      const esc = c.w / escalaVideo;
+      figuras.forEach((f, k) => {
+        const p = prender(f.x * c.w, f.y * c.w, c.w);   // sem descer sobre o texto
+        novaSolta(p.x, p.y, 1, 0.5 + Math.random() * 0.5, true, {k, esc, giro: 0, livre: true});
+      });
       for (let i = 0; i < 10; i++) {
         const ang = Math.random() * Math.PI * 2, dist = c.w * (0.4 + Math.random() * 0.35);
         const p = prender(Math.cos(ang) * dist, Math.sin(ang) * dist * 0.8, c.w);
@@ -502,7 +508,7 @@
       gotas.push({x: cx, y: cy, vx: Math.cos(a) * vel, vy: Math.sin(a) * vel - (fica ? 0 : alcance * 2),
                   r: (0.6 + Math.random() * 2.6) * base, b: base, vida: 1, fica,
                   perda: 0.010 + Math.random() * 0.016,
-                  k: Math.floor(Math.random() * Math.max(1, figuras.length)), esc: (c.w / 720) * (0.7 + Math.random() * 0.9),
+                  k: Math.floor(Math.random() * Math.max(1, figuras.length)), esc: (c.w / escalaVideo) * (0.7 + Math.random() * 0.9),
                   giro: Math.random() * 6.3, rot: (Math.random() - 0.5) * 0.4});
     }
     if (!rodando) { rodando = true; requestAnimationFrame(soTinta); }
@@ -544,7 +550,7 @@
       }
       const estica = Math.min(3, 1 + Math.hypot(g.vx, g.vy) / (6 * base));
       g.giro += g.rot;
-      if (modo === "maca") desenhar(g, g.x, g.y, 1, 1, 0, g.vida);
+      if (comPedacos) desenhar(g, g.x, g.y, 1, 1, 0, g.vida);
       else gota(g.x, g.y, g.r, estica, Math.atan2(g.vy, g.vx), g.vida);
     }
   };
