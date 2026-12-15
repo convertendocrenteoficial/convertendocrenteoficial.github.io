@@ -2,6 +2,11 @@
 
 O que mudou em cada envio, do mais novo pro mais antigo.
 
+## 15/12/2026, 17h: análise da régua sempre abre no modo Noturno
+
+- A análise "A mesma régua" abria no modo claro (Papel) em quem usa o celular ou o computador no modo claro. Agora ela sempre abre no Noturno. O botão Papel continua lá para quem quiser trocar durante a leitura.
+- Arquivos: analise-debate-03-a-mesma-regua.html, HISTORICO.md.
+
 ## 15/12/2026, 17h20: olho com profundidade 3D, vermelho por etapas e lágrimas avermelhadas
 
 - O olho ganhou o mesmo 3D com profundidade da maçã: o globo é tratado como uma esfera, com a córnea saltada em cima da íris. Ao mexer com o mouse ou o celular, ele gira com volume de verdade e o brilho molhado acompanha.

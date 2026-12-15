@@ -8,7 +8,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,400;1,6..72,500&display=swap" rel="stylesheet">
 <style>
-:root{color-scheme:light dark;
+:root{color-scheme:dark;
 --bg:light-dark(#FAF9F6,#111113);--paper:light-dark(#FFFFFF,#1B1B1F);--soft:light-dark(#F1EDE4,#222227);
 --ink:light-dark(#141416,#F5F3EF);--mute:light-dark(#3D3833,#CFCAC2);--line:light-dark(#D6CFC1,#3A3A41);
 --amber:light-dark(#B45309,#FBA94C);--amber-d:light-dark(#8A3D05,#F59E0B);--amber-s:light-dark(#FCEFDF,#2B2013);
@@ -309,7 +309,7 @@ label:has(.vh:focus-visible){outline:3px solid var(--amber);outline-offset:2px}
 <meta property="og:description" content="Uma leitura crítica sobre convicções, evidências e as armadilhas do próprio raciocínio.">
 <meta property="og:type" content="article">
 <meta property="og:url" content="https://convertendocrenteoficial.github.io/analise-debate-03-a-mesma-regua.html">
-<meta property="og:image" content="https://convertendocrenteoficial.github.io/og.jpg">
+<meta property="og:image" content="https://convertendocrenteoficial.github.io/og-2.jpg">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta property="og:site_name" content="Convertendo Crente">
@@ -353,7 +353,7 @@ label:has(.vh:focus-visible){outline:3px solid var(--amber);outline-offset:2px}
    </div>
    <div class="grp" role="radiogroup" aria-label="Tema">
     <label><input type="radio" class="vh" name="th" id="th-l" value="light">Papel</label>
-    <label><input type="radio" class="vh" name="th" id="th-d" value="dark">Noturno</label>
+    <label><input type="radio" class="vh" name="th" id="th-d" value="dark" checked>Noturno</label>
    </div>
    <span class="t" id="total">Leitura estimada: ≈ 15 min</span>
   </div>
@@ -705,8 +705,8 @@ fbd.addEventListener('toggle',()=>{if(fbd.open){store.set('revealed','1');safe((
 /* trava: impede abrir antes de escolher e justificar, também pelo teclado */
 $('#fbd>summary').addEventListener('click',e=>{if(!fbd.open&&!($('input[name=opt]:checked')&&$('#just').value.trim().length>=10))e.preventDefault();if(fbd.open)e.preventDefault()});
 
-/* tema: sem escolha salva, marca a opção que corresponde ao sistema */
-if(!$('input[name=th]:checked'))$(mq('(prefers-color-scheme: dark)')?'#th-d':'#th-l').checked=true;
+/* tema: sempre abre no modo Noturno; o leitor ainda pode trocar para Papel durante a leitura */
+$('#th-d').checked=true;
 
 /* protocolo */
 const steps=$$('.proto input');
