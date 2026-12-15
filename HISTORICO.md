@@ -2,6 +2,12 @@
 
 O que mudou em cada envio, do mais novo pro mais antigo.
 
+## 15/12/2026, 2h30: letreiro do Sócrates acende na hora do clique
+
+- Agora, ao clicar na cena, a batida na porta e o letreiro acontecem juntos: toca o som da batida e o letreiro já pisca e para em "EMBAIXO, BURRO", sem esperar as batidas terminarem.
+- O "EMBAIXO, BURRO" foi refeito em cima da placa original do vídeo: mesma placa, mesma letra, mesmo brilho de neon e a maçã embaixo. Só o texto muda.
+- Arquivos: entrar.html, entrar-placa-burro.webp, entrar-placa-apagado.webp, HISTORICO.md.
+
 ## 15/12/2026, 2h20: cena do Sócrates no mesmo formato das outras aberturas
 
 - Tirei a moldura (caixa com borda e sombra) em volta da cena do Sócrates na página Como entrar. Agora a cena sobe pro topo e as bordas somem no fundo escuro, igual à cruz, à maçã, aos cacos e à planta. A batida na porta e o "EMBAIXO, BURRO" continuam iguais.

@@ -171,7 +171,7 @@
   const aviso = porta.querySelector(".sr-aviso");
   const calmo = matchMedia("(prefers-reduced-motion: reduce)").matches;
   const batida = new Audio("entrar-batida.mp3"); batida.preload = "auto";
-  const neon = new Audio("entrar-neon.mp3"); neon.preload = "auto";
+  const neon = new Audio("entrar-neon.mp3"); neon.preload = "auto"; neon.volume = 0.7;
   let pronta = false, ocupada = false;
 
   const tocarAbertura = () => {
@@ -236,20 +236,18 @@
     ocupada = true;
     batida.currentTime = 0; batida.play().catch(() => {});
     vibrar([35, 120, 35, 120, 35, 120, 35]);
-    if (!calmo) [100, 600, 1050, 1600].forEach((ms) => setTimeout(() => {
+    if (!calmo) [0, 500, 950, 1500].forEach((ms) => setTimeout(() => {
       quadro.classList.remove("treme"); void quadro.offsetWidth; quadro.classList.add("treme");
     }, ms));
-    // letreiro: pisca entre apagado e "EMBAIXO, BURRO", fica aceso e depois volta ao normal
-    setTimeout(() => {
-      neon.currentTime = 0; neon.play().catch(() => {});
-      const passos = calmo ? [[0, "burro"]] : [[0, "burro"], [180, "apagado"], [280, "burro"], [420, "apagado"], [520, "burro"]];
-      passos.forEach(([ms, estado]) => setTimeout(() => {
-        quadro.classList.toggle("mostra-burro", estado === "burro");
-        quadro.classList.toggle("mostra-apagado", estado === "apagado");
-      }, ms));
-      aviso.textContent = "O letreiro agora diz: embaixo, burro. As regras estão logo abaixo.";
-      setTimeout(() => { quadro.classList.remove("mostra-burro", "mostra-apagado"); ocupada = false; }, 3600);
-    }, 1750);
+    // na mesma hora: o letreiro pisca e fica em "EMBAIXO, BURRO", depois volta ao normal
+    neon.currentTime = 0; neon.play().catch(() => {});
+    const passos = calmo ? [[0, "burro"]] : [[0, "apagado"], [90, "burro"], [190, "apagado"], [270, "burro"], [400, "apagado"], [470, "burro"]];
+    passos.forEach(([ms, estado]) => setTimeout(() => {
+      quadro.classList.toggle("mostra-burro", estado === "burro");
+      quadro.classList.toggle("mostra-apagado", estado === "apagado");
+    }, ms));
+    aviso.textContent = "O letreiro agora diz: embaixo, burro. As regras estão logo abaixo.";
+    setTimeout(() => { quadro.classList.remove("mostra-burro", "mostra-apagado"); ocupada = false; }, 3400);
   };
   quadro.addEventListener("click", bater);
   quadro.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); bater(); } });
