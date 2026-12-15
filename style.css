@@ -81,13 +81,29 @@ h3{font-size:21px;line-height:1.25;margin-bottom:8px}
 .menu a[aria-current=page]{color:var(--vermelho-claro);text-decoration:underline;text-underline-offset:8px;text-decoration-thickness:2px}
 
 /* menu do celular: faixa de ícones que se arrasta para o lado */
-.trilho{display:flex;gap:4px;overflow-x:auto;scroll-snap-type:x proximity;scrollbar-width:none;-webkit-overflow-scrolling:touch;padding:4px max(var(--gutter),12px) 10px;scroll-padding-inline:var(--gutter);
-  -webkit-mask-image:linear-gradient(to right,transparent 0,#000 22px,#000 calc(100% - 44px),transparent 100%);mask-image:linear-gradient(to right,transparent 0,#000 22px,#000 calc(100% - 44px),transparent 100%)}
+.trilho{display:flex;gap:2px;overflow-x:auto;scroll-snap-type:x proximity;scrollbar-width:none;-webkit-overflow-scrolling:touch;padding:6px max(var(--gutter),12px) 12px;scroll-padding-inline:var(--gutter);
+  -webkit-mask-image:linear-gradient(to right,transparent 0,#000 22px,#000 calc(100% - 48px),transparent 100%);mask-image:linear-gradient(to right,transparent 0,#000 22px,#000 calc(100% - 48px),transparent 100%)}
 .trilho::-webkit-scrollbar{display:none}
-.trilho a{flex:none;scroll-snap-align:start;display:grid;justify-items:center;gap:6px;min-width:76px;padding:8px 6px 6px;border-radius:14px;color:var(--texto-2);text-decoration:none;font:500 12px/1 var(--f-texto);-webkit-tap-highlight-color:transparent;transition:color .2s,background-color .2s}
-.trilho svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}
-.trilho a:active{background:var(--grafite)}
-.trilho a[aria-current=page]{color:var(--vermelho-claro);background:rgba(148,0,8,.14)}
+.trilho a{flex:none;scroll-snap-align:start;display:grid;justify-items:center;gap:7px;min-width:74px;padding:4px 4px 2px;color:rgba(236,233,228,.62);text-decoration:none;font:500 10.5px/1 var(--f-texto);letter-spacing:.09em;text-transform:uppercase;-webkit-tap-highlight-color:transparent;transition:color .25s}
+.trilho a span{white-space:nowrap}
+.trilho svg{box-sizing:border-box;width:44px;height:44px;padding:11px;border-radius:50%;fill:none;stroke:currentColor;stroke-width:1.4;stroke-linecap:round;stroke-linejoin:round;
+  background:radial-gradient(120% 120% at 30% 15%,rgba(255,255,255,.07),rgba(255,255,255,0) 55%),linear-gradient(180deg,#1b1b1b,#0f0f0f);
+  box-shadow:inset 0 0 0 1px rgba(255,255,255,.09),inset 0 1px 0 rgba(255,255,255,.06),0 6px 14px rgba(0,0,0,.45);transition:transform .2s,box-shadow .25s,color .25s}
+.trilho a:active svg{transform:scale(.93)}
+.trilho a[aria-current=page]{color:#f4efe9}
+.trilho a[aria-current=page] svg{color:#ff5a5f;background:radial-gradient(120% 120% at 30% 15%,rgba(255,90,95,.16),rgba(255,90,95,0) 60%),linear-gradient(180deg,#231012,#120809);
+  box-shadow:inset 0 0 0 1px rgba(255,80,85,.55),0 0 18px rgba(190,0,16,.38),0 6px 14px rgba(0,0,0,.45)}
+.trilho a[aria-current=page] span{position:relative}
+.trilho a[aria-current=page] span::after{content:"";position:absolute;left:50%;bottom:-7px;width:4px;height:4px;margin-left:-2px;border-radius:50%;background:#ff3b42;box-shadow:0 0 8px #ff3b42}
+
+/* troca de página ao arrastar o dedo na animação */
+html.sai-esquerda main,html.sai-direita main{transition:transform .22s ease-in,opacity .22s ease-in;opacity:0}
+html.sai-esquerda main{transform:translateX(-14%)}
+html.sai-direita main{transform:translateX(14%)}
+html.chega-direita main{animation:chega-direita .34s ease-out}
+html.chega-esquerda main{animation:chega-esquerda .34s ease-out}
+@keyframes chega-direita{from{transform:translateX(14%);opacity:0}to{transform:none;opacity:1}}
+@keyframes chega-esquerda{from{transform:translateX(-14%);opacity:0}to{transform:none;opacity:1}}
 
 /* capa (primeira tela) */
 .capa{position:relative;isolation:isolate;overflow:hidden;text-align:center;padding-block:clamp(36px,7vw,96px) clamp(48px,7vw,100px)}

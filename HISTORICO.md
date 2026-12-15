@@ -2,6 +2,12 @@
 
 O que mudou em cada envio, do mais novo pro mais antigo.
 
+## 15/12/2026, 11h30: arrastar o dedo na animação troca de página, e menu mais premium
+
+- No celular, arrastar o dedo para o lado em cima das animações (cruz, maçã, cacos, planta e Sócrates) leva para a página vizinha do menu: para a esquerda vai para a próxima, para a direita volta para a anterior. A página sai deslizando e a nova entra deslizando do mesmo lado. Tocar continua fazendo a interação de sempre.
+- A faixa do menu ficou mais premium: cada ícone dentro de um círculo escuro com borda fina e brilho de cima, nomes em letras maiúsculas pequenas e espaçadas. A página atual ganha o círculo com borda e brilho vermelho e um pontinho vermelho embaixo do nome.
+- Arquivos: todas as páginas .html, style.css, HISTORICO.md.
+
 ## 15/12/2026, 11h: menu do celular virou uma faixa de ícones
 
 - No celular, o botão "Menu" que abria a lista saiu. No lugar, logo abaixo do topo, fica uma faixa com todas as páginas lado a lado, cada uma com um ícone minimalista: cruz (Início), maçã mordida (Fruto), vidro rachado (Conteúdos), broto (A proposta), porta com letreiro (Como entrar), interrogação (Perguntas), cadeado (Privacidade) e o ícone do Instagram. Arrasta para o lado para ver as outras. A página em que você está fica em vermelho e aparece no meio da faixa.
