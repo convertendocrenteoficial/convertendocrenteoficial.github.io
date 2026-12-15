@@ -2,6 +2,13 @@
 
 O que mudou em cada envio, do mais novo pro mais antigo.
 
+## 15/12/2026, 0h30: cruz com profundidade de verdade
+
+- O logo da página inicial ganhou o mesmo efeito de profundidade da maçã: a tinta da cruz fica em alto-relevo sobre o círculo, o círculo tem a borda chanfrada e as pontas do pincel ficam à frente.
+- Mexendo o mouse ou o celular, a cruz se desloca sobre o círculo e a luz muda, acendendo um lado e escurecendo o outro.
+- Arquivo novo: logo-profundidade.png.
+- Arquivos: index.html, o-fruto.html, style.css, logo-profundidade.png, HISTORICO.md.
+
 ## 15/12/2026, 0h15: maçã com profundidade de verdade
 
 - O miolo da página Fruto deixou de inclinar como uma foto plana. Agora cada parte da maçã se desloca conforme a distância: a polpa do meio vem pra frente e o fundo das mordidas afunda.

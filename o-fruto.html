@@ -251,10 +251,10 @@
     const gl = tela3d.getContext("webgl", {premultipliedAlpha: true, alpha: true, antialias: true});
     if (!gl) return;
     const vs = "attribute vec2 p;varying vec2 uv;void main(){uv=vec2(p.x*.5+.5,.5-p.y*.5);gl_Position=vec4(p,0.,1.);}";
-    const fs = `precision mediump float;varying vec2 uv;uniform sampler2D foto,prof;uniform vec2 incl;uniform vec2 px;
+    const fs = `precision mediump float;varying vec2 uv;uniform sampler2D foto,prof;uniform vec2 incl;uniform vec2 px;uniform float forca;
       void main(){
         vec2 c=uv; float d;
-        for(int i=0;i<4;i++){ d=texture2D(prof,c).r; c=uv-incl*(d-.45)*.085; }
+        for(int i=0;i<4;i++){ d=texture2D(prof,c).r; c=uv-incl*(d-.45)*forca; }
         vec4 cor=texture2D(foto,c);
         float dx=texture2D(prof,c+vec2(px.x,0.)).r-texture2D(prof,c-vec2(px.x,0.)).r;
         float dy=texture2D(prof,c+vec2(0.,px.y)).r-texture2D(prof,c-vec2(0.,px.y)).r;
@@ -295,6 +295,7 @@
       gl.uniform1i(gl.getUniformLocation(prog, "foto"), 0);
       gl.uniform1i(gl.getUniformLocation(prog, "prof"), 1);
       gl.uniform2f(uPx, 1 / prof.naturalWidth, 1 / prof.naturalHeight);
+      gl.uniform1f(gl.getUniformLocation(prog, "forca"), parseFloat(abertura.dataset.forca || "0.085"));
       abertura.querySelector(".miolo").appendChild(tela3d);
       fundo3d = {
         desenhar: (ix, iy) => {
