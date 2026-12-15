@@ -203,6 +203,19 @@ h3{font-size:21px;line-height:1.25;margin-bottom:8px}
 .semana .dia small{display:block;margin-top:8px;font:500 13px/1.4 var(--f-texto);color:var(--vermelho-claro)}
 .semana p{margin:0;color:var(--texto-2)}
 
+/* página Como entrar: a porta */
+.cena-porta{display:grid;justify-items:center;gap:4px;margin:0 auto 22px}
+.porta-palco{width:min(100%,400px)}
+.porta-quadro{position:relative;aspect-ratio:4/5;border-radius:18px;overflow:hidden;border:1px solid var(--linha-2);box-shadow:0 24px 60px rgba(0,0,0,.6);background:#000;cursor:pointer;-webkit-tap-highlight-color:transparent;will-change:transform}
+.porta-quadro:focus-visible{outline:3px solid var(--vermelho-claro);outline-offset:4px}
+.porta-video{display:block;width:100%;height:100%;object-fit:cover}
+.placa{position:absolute;inset:0;width:100%;height:100%;opacity:0;pointer-events:none}
+.mostra-apagado .placa-apagado,.mostra-burro .placa-burro{opacity:1}
+.porta-quadro:not(.mostra-apagado):not(.mostra-burro) .placa{transition:opacity .6s ease}
+.porta-quadro.treme .porta-video{animation:treme .32s cubic-bezier(.3,1.8,.5,1)}
+@keyframes treme{0%{transform:translate(0,0)}30%{transform:translate(-4px,1px) scale(1.012)}60%{transform:translate(3px,-1px)}100%{transform:translate(0,0)}}
+.sr-aviso{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+
 /* área Conteúdos */
 .itens-conteudo{display:grid;gap:16px;max-width:46rem;margin-inline:auto}
 .item-conteudo{background:var(--grafite-2);border:1px solid var(--linha);border-radius:var(--raio);padding:26px 24px 14px;box-shadow:var(--sombra)}

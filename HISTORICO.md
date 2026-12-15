@@ -2,6 +2,12 @@
 
 O que mudou em cada envio, do mais novo pro mais antigo.
 
+## 15/12/2026, 2h10: Sócrates batendo na porta, na página Como entrar
+
+- O topo da página Como entrar ganhou uma cena em vídeo: o Sócrates anda até a porta, bate, o letreiro "LEIA AS REGRAS" acende e ele olha pra ele. O vídeo termina parado nessa cena, que inclina em 3D com o mouse e o celular.
+- Tocar na cena é bater na porta: toca o som das batidas, a cena treme a cada batida e o celular vibra. Depois o letreiro pisca com o som do neon e mostra "EMBAIXO, BURRO" com uma seta pra baixo, porque as regras estão logo abaixo na página. Em seguida volta a "LEIA AS REGRAS".
+- Arquivos: entrar.html, style.css, entrar-abertura.mp4, entrar-abertura-inicio.webp, entrar-final.webp, entrar-placa-apagado.webp, entrar-placa-burro.webp, entrar-batida.mp3, entrar-neon.mp3, HISTORICO.md.
+
 ## 15/12/2026, 2h: som da rega no iPhone
 
 - O som de água ao regar a muda não tocava no iPhone. Agora é um arquivo de áudio (proposta-agua.mp3), que toca como os outros sons do site.

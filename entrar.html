@@ -57,6 +57,17 @@
 <main id="conteudo">
 <section class="capa capa-curta">
   <div class="wrap">
+    <div class="cena-porta">
+      <div class="porta-palco">
+        <div class="porta-quadro" role="button" tabindex="0" aria-label="Bater na porta">
+          <video class="porta-video" src="entrar-abertura.mp4" poster="entrar-abertura-inicio.webp" muted playsinline preload="auto" width="720" height="900" aria-label="Sócrates bate numa porta de madeira; acima dela, um letreiro vermelho diz: leia as regras"></video>
+          <img class="placa placa-apagado" src="entrar-placa-apagado.webp" alt="" width="720" height="900">
+          <img class="placa placa-burro" src="entrar-placa-burro.webp" alt="" width="720" height="900">
+        </div>
+      </div>
+      <button class="som" type="button"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" focusable="false"><path d="M4 9h4l5-4v14l-5-4H4z" fill="currentColor"/><path d="M16 8.5a5 5 0 0 1 0 7M18.5 6a8.5 8.5 0 0 1 0 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>Ver com som</button>
+      <p class="sr-aviso" aria-live="polite"></p>
+    </div>
     <p class="rotulo">Fruto</p>
     <h1>Como entrar</h1>
     <p class="sub">Entrar na comunidade é de graça. São dois minutos de leitura e um formulário.</p>
@@ -147,6 +158,105 @@
   const menu = document.querySelector(".menu-movel");
   document.addEventListener("click", (e) => { if (menu.open && !menu.contains(e.target)) menu.open = false; });
   document.addEventListener("keydown", (e) => { if (e.key === "Escape" && menu.open) { menu.open = false; menu.querySelector("summary").focus(); } });
+}
+</script>
+<script>
+{
+  // Página Como entrar: Sócrates bate na porta. Tocar na cena = bater de novo,
+  // e o letreiro pisca "EMBAIXO, BURRO", porque as regras estão logo abaixo.
+  const porta = document.querySelector(".cena-porta");
+  const quadro = porta.querySelector(".porta-quadro");
+  const v = porta.querySelector(".porta-video");
+  const botao = porta.querySelector(".som");
+  const aviso = porta.querySelector(".sr-aviso");
+  const calmo = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const batida = new Audio("entrar-batida.mp3"); batida.preload = "auto";
+  const neon = new Audio("entrar-neon.mp3"); neon.preload = "auto";
+  let pronta = false, ocupada = false;
+
+  const tocarAbertura = () => {
+    pronta = false;
+    quadro.classList.remove("mostra-apagado", "mostra-burro");
+    v.currentTime = 0; v.muted = false;
+    v.play().catch(() => { v.muted = true; v.play().catch(() => { pronta = true; }); });
+  };
+  v.addEventListener("ended", () => { pronta = true; });
+
+  // Inclinação 3D da cena: mouse no computador, movimento no celular.
+  let alvoX = 0, alvoY = 0, x = 0, y = 0, ultimo = 0;
+  if (!calmo) {
+    const quadroAnim = (t) => {
+      if (t - ultimo > 1500) { alvoX = Math.sin(t / 2600) * 0.2; alvoY = Math.cos(t / 3400) * 0.14; }
+      x += (alvoX - x) * 0.12; y += (alvoY - y) * 0.12;
+      quadro.style.transform = "perspective(1100px) rotateX(" + (-y * 9).toFixed(2) + "deg) rotateY(" + (x * 11).toFixed(2) + "deg)";
+      requestAnimationFrame(quadroAnim);
+    };
+    requestAnimationFrame(quadroAnim);
+    addEventListener("pointermove", (e) => {
+      if (e.pointerType !== "mouse" && !e.buttons) return;
+      const r = quadro.getBoundingClientRect();
+      alvoX = Math.max(-1, Math.min(1, (e.clientX - (r.left + r.width / 2)) / (r.width * 0.7)));
+      alvoY = Math.max(-1, Math.min(1, (e.clientY - (r.top + r.height / 2)) / (r.height * 0.7)));
+      ultimo = performance.now();
+    }, {passive: true});
+    let bB = null, bG = null;
+    const girar = (e) => {
+      if (e.beta == null || e.gamma == null) return;
+      if (bB === null) { bB = e.beta; bG = e.gamma; }
+      bB += (e.beta - bB) * 0.01; bG += (e.gamma - bG) * 0.01;
+      alvoX = Math.max(-1, Math.min(1, (e.gamma - bG) / 12));
+      alvoY = Math.max(-1, Math.min(1, (e.beta - bB) / 12));
+      ultimo = performance.now();
+    };
+    const D = window.DeviceOrientationEvent;
+    if (D) addEventListener("deviceorientation", girar);
+    if (D && typeof D.requestPermission === "function") {
+      const pedir = () => { D.requestPermission().then((r) => { if (r === "granted") addEventListener("deviceorientation", girar); }).catch(() => {}); };
+      addEventListener("touchend", pedir, {once: true});
+      addEventListener("click", pedir, {once: true});
+    }
+  }
+
+  // Vibração: Android vibra; iPhone (iOS 18+) dá um toque leve por um interruptor escondido.
+  let interruptor = null;
+  const vibrar = (padrao) => {
+    if (navigator.vibrate) { navigator.vibrate(padrao); return; }
+    if (!interruptor) {
+      interruptor = document.createElement("label");
+      interruptor.setAttribute("aria-hidden", "true");
+      interruptor.style.cssText = "position:fixed;left:-9999px;top:0;opacity:0;pointer-events:none";
+      const caixa = document.createElement("input"); caixa.type = "checkbox"; caixa.setAttribute("switch", ""); caixa.tabIndex = -1;
+      interruptor.appendChild(caixa); document.body.appendChild(interruptor);
+    }
+    interruptor.click();
+  };
+
+  const bater = () => {
+    if (!pronta || ocupada) return;
+    ocupada = true;
+    batida.currentTime = 0; batida.play().catch(() => {});
+    vibrar([35, 120, 35, 120, 35, 120, 35]);
+    if (!calmo) [100, 600, 1050, 1600].forEach((ms) => setTimeout(() => {
+      quadro.classList.remove("treme"); void quadro.offsetWidth; quadro.classList.add("treme");
+    }, ms));
+    // letreiro: pisca entre apagado e "EMBAIXO, BURRO", fica aceso e depois volta ao normal
+    setTimeout(() => {
+      neon.currentTime = 0; neon.play().catch(() => {});
+      const passos = calmo ? [[0, "burro"]] : [[0, "burro"], [180, "apagado"], [280, "burro"], [420, "apagado"], [520, "burro"]];
+      passos.forEach(([ms, estado]) => setTimeout(() => {
+        quadro.classList.toggle("mostra-burro", estado === "burro");
+        quadro.classList.toggle("mostra-apagado", estado === "apagado");
+      }, ms));
+      aviso.textContent = "O letreiro agora diz: embaixo, burro. As regras estão logo abaixo.";
+      setTimeout(() => { quadro.classList.remove("mostra-burro", "mostra-apagado"); ocupada = false; }, 3600);
+    }, 1750);
+  };
+  quadro.addEventListener("click", bater);
+  quadro.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); bater(); } });
+  botao.addEventListener("click", tocarAbertura);
+
+  if (calmo) { v.poster = "entrar-final.webp"; pronta = true; }
+  else tocarAbertura();
 }
 </script>
 </body>
