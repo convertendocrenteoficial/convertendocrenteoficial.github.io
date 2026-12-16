@@ -2,9 +2,9 @@
 
 O que mudou em cada envio, do mais novo pro mais antigo.
 
-## 16/12/2026, 1h30: app com o nome Convertendo Crente
+## 16/12/2026, 1h50: app com o nome Convertendo
 
-- O app instalado agora se chama "Convertendo Crente" (antes era "O Fruto"), tanto no iPhone quanto no Android.
+- O app instalado agora se chama "Convertendo" (antes era "O Fruto"), tanto no iPhone quanto no Android.
 - Arquivos: manifest.json, sw.js, index.html, o-fruto.html, conteudos.html, proposta.html, entrar.html, perguntas.html, privacidade.html, instagram.html, 404.html, analise-debate-03-a-mesma-regua.html, HISTORICO.md.
 
 ## 16/12/2026, 1h25: ícone do app com a cruz 3D
