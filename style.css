@@ -450,3 +450,18 @@ html.chega-esquerda main{animation:chega-esquerda .34s ease-out}
   .barra{transition:transform .28s ease}
   .barra.recolhida{transform:translateY(110%)}
 }
+
+/* Botão do WhatsApp (criado pelo navegacao.js): fica acima da barra fixa de baixo no celular */
+.whatsapp{position:fixed;right:max(16px,env(safe-area-inset-right,0px));bottom:calc(84px + env(safe-area-inset-bottom,0px));z-index:25;display:grid;place-items:center;width:56px;height:56px;border-radius:50%;background:#25D366;color:#fff;box-shadow:0 8px 22px rgba(0,0,0,.45);-webkit-tap-highlight-color:transparent;transition:bottom .28s ease,transform .2s ease}
+.whatsapp svg{fill:currentColor}
+.whatsapp:hover{transform:scale(1.06)}
+.whatsapp:active{transform:scale(.94)}
+.whatsapp:focus-visible{outline:3px solid #fff;outline-offset:3px}
+.barra.recolhida ~ .whatsapp{bottom:calc(16px + env(safe-area-inset-bottom,0px))}
+body:has(.barra-app) .whatsapp{bottom:calc(84px + env(safe-area-inset-bottom,0px))}
+@media (min-width:760px){
+  .whatsapp,.barra.recolhida ~ .whatsapp{right:28px;bottom:28px}
+}
+@media (display-mode:standalone){
+  body:has(.barra-app) .whatsapp{bottom:calc(84px + env(safe-area-inset-bottom,0px))}
+}

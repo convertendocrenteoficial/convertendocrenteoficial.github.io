@@ -2,6 +2,12 @@
 
 O que mudou em cada envio, do mais novo pro mais antigo.
 
+## 16/12/2026, 1h55: botão do WhatsApp
+
+- Em todas as páginas aparece um botão verde redondo do WhatsApp no canto de baixo, à direita. Tocar nele abre a conversa com o número +55 61 99398-4088.
+- No celular, ele fica logo acima da barra de baixo e desce quando a barra some na rolagem. No computador, fica no canto da tela.
+- Ainda não entrou na página da análise do debate, que tem layout próprio.
+- Arquivos: navegacao.js, style.css, HISTORICO.md.
 ## 16/12/2026, 1h50: app com o nome Convertendo
 
 - O app instalado agora se chama "Convertendo" (antes era "O Fruto"), tanto no iPhone quanto no Android.
