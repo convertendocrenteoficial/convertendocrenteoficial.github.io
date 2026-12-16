@@ -4,7 +4,7 @@
 // Fontes ficam guardadas para abrir rápido e funcionar offline.
 // Vídeos, áudios, PDFs e zips passam direto, sem cache (não atrapalha o play nem o avanço do vídeo).
 // Para forçar a limpeza do cache em todo mundo, troque o número da VERSAO.
-const VERSAO = "v5";
+const VERSAO = "v6";
 const CACHE_PAGINAS = "fruto-paginas-" + VERSAO;
 const CACHE_ARQUIVOS = "fruto-arquivos-" + VERSAO;
 
