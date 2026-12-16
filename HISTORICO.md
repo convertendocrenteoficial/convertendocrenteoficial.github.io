@@ -2,6 +2,13 @@
 
 O que mudou em cada envio, do mais novo pro mais antigo.
 
+## 16/12/2026, 3h10: jogo da Auditoria Epistêmica abaixo da cruz
+
+- Na página inicial, o jogo "Auditoria Epistêmica" saiu do topo e agora fica logo abaixo da animação da cruz (depois da frase, da novidade e dos botões da capa) e antes de "01 Por que a cruz invertida". Assim a cruz volta a ser a primeira coisa que aparece, e o jogo vem como a próxima parada de quem desce a página.
+- Nenhum texto mudou. O cronômetro do jogo só corre quando ele aparece na tela, então ficar mais abaixo não atrapalha a medição.
+- Cache do app atualizado (VERSAO v7).
+- Arquivos: index.html, sw.js, HISTORICO.md.
+
 ## 16/12/2026, 3h05: caixa de mensagem por e-mail
 
 - Em todas as páginas (menos a da análise do debate) aparece um botão vermelho 3D com um envelope, logo acima do botão do WhatsApp. Ele abre a caixa "Mande uma mensagem", com nome, contato e mensagem. A mensagem chega no e-mail da página pelo Web3Forms, sem a pessoa precisar abrir o WhatsApp ou o e-mail dela.
