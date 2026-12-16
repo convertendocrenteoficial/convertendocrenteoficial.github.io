@@ -2,6 +2,13 @@
 
 O que mudou em cada envio, do mais novo pro mais antigo.
 
+## 16/12/2026, 14h40: jogo da Auditoria Epistêmica de volta à página inicial
+
+- O jogo "Auditoria Epistêmica" voltou para a página inicial, no mesmo lugar de antes: logo depois da capa com a animação da cruz ("Ver a página no Instagram") e antes de "01 Por que a cruz invertida".
+- Nenhum texto do site mudou. O título e a descrição da página (os que aparecem no Google e na prévia do link) continuam "Convertendo Crente" e "Fé sem questionamento não é fé, é condicionamento." Os botões do WhatsApp e do envelope seguem iguais.
+- Cache do app atualizado (VERSAO v9).
+- Arquivos: index.html, sw.js, HISTORICO.md.
+
 ## 16/12/2026, 3h25: jogo da Auditoria Epistêmica retirado da página inicial
 
 - O jogo "Auditoria Epistêmica" saiu da página inicial. Ela voltou a ser como era antes dele: capa com a animação da cruz, "01 Por que a cruz invertida", "02 Por onde seguir" e "Do post pra conversa".
