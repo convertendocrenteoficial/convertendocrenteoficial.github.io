@@ -2,6 +2,11 @@
 
 O que mudou em cada envio, do mais novo pro mais antigo.
 
+## 16/12/2026, 2h50: botão do WhatsApp flutuando
+
+- O botão 3D do WhatsApp agora flutua de leve: sobe e desce devagar, sem parar. Quem ativou "reduzir movimento" no celular vê o botão parado.
+- Arquivos: style.css, HISTORICO.md.
+
 ## 16/12/2026, 2h45: botão do WhatsApp em 3D
 
 - O botão verde do WhatsApp virou uma esfera 3D brilhante: luz em cima, reflexo, sombra embaixo e um brilho verde suave em volta. O ícone branco ganhou relevo. Mesmo lugar, mesmo tamanho e mesmo número.
