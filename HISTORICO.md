@@ -2,6 +2,12 @@
 
 O que mudou em cada envio, do mais novo pro mais antigo.
 
+## 16/12/2026, 0h15: a água sai de onde a pessoa toca
+
+- A proposta: o jato de água agora sai do ponto exato onde a pessoa tocou ou clicou e vai até a muda. Vale tocar em qualquer parte da área da animação, não só em cima da planta. Tocando bem perto da muda, o jato é mais curto e chega mais rápido.
+- O som, o splash e o crescimento da muda continuam iguais.
+- Arquivos: index.html, o-fruto.html, conteudos.html, proposta.html, privacidade.html, instagram.html (código compartilhado da animação), HISTORICO.md.
+
 ## 15/12/2026, 23h50: som do olho mais alto e água jogada na muda
 
 - Privacidade: o som do vídeo de abertura do olho ficou mais alto (estava bem abaixo dos outros sons do site). Só o som mudou. A imagem do vídeo é a mesma, e o som do toque no olho não mudou.
