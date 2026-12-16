@@ -10,7 +10,8 @@ O que mudou em cada envio, do mais novo pro mais antigo.
 - Página inicial aberta pelo app: aparece uma barra fixa embaixo com Conteúdos, Perguntas e Como entrar (no lugar do botão "Conhecer a comunidade", pra não ter duas barras).
 - Atualizações do site continuam aparecendo na hora: as páginas sempre vêm da internet primeiro. Sem internet, as páginas já visitadas abrem mesmo assim. Vídeos e áudios não passam pelo cache.
 - No iPhone instalado, o topo do site desce o suficiente pra não ficar embaixo do relógio e da bateria.
-- Arquivos: manifest.json, sw.js, icon-192.png, icon-512.png, icon.svg, apple-touch-icon.png, navegacao.js, style.css, index.html, o-fruto.html, conteudos.html, proposta.html, entrar.html, perguntas.html, privacidade.html, instagram.html, 404.html, analise-debate-03-a-mesma-regua.html, HISTORICO.md.
+- Limpeza: saíram dois arquivos grandes de Python (.whl, ~79 MB) que tinham sido enviados por engano. Não fazem parte do site.
+- Arquivos: manifest.json, sw.js, icon-192.png, icon-512.png, icon.svg, apple-touch-icon.png, navegacao.js, style.css, index.html, o-fruto.html, conteudos.html, proposta.html, entrar.html, perguntas.html, privacidade.html, instagram.html, 404.html, analise-debate-03-a-mesma-regua.html, HISTORICO.md (removidos: numpy-….whl e opencv_python_headless-….whl).
 
 ## 16/12/2026, 0h15: a água sai de onde a pessoa toca
 
