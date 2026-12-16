@@ -2,6 +2,11 @@
 
 O que mudou em cada envio, do mais novo pro mais antigo.
 
+## 16/12/2026, 3h10: WhatsApp e envelope flutuando juntos
+
+- Os dois botões (WhatsApp e envelope) agora flutuam juntos, no mesmo ritmo, e um pouco mais (sobem 8px em vez de 5px), pra ficar mais visível. Com "reduzir movimento" ligado no celular, continuam parados.
+- Arquivos: style.css, HISTORICO.md.
+
 ## 16/12/2026, 3h05: caixa de mensagem por e-mail
 
 - Em todas as páginas (menos a da análise do debate) aparece um botão vermelho 3D com um envelope, logo acima do botão do WhatsApp. Ele abre a caixa "Mande uma mensagem", com nome, contato e mensagem. A mensagem chega no e-mail da página pelo Web3Forms, sem a pessoa precisar abrir o WhatsApp ou o e-mail dela.
