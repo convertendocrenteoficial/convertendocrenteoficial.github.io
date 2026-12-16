@@ -2,6 +2,12 @@
 
 O que mudou em cada envio, do mais novo pro mais antigo.
 
+## 16/12/2026, 1h25: ícone do app com a cruz 3D
+
+- O ícone do app (celular e computador) agora é a cruz 3D do site, a mesma imagem que aparece no fim da animação de abertura da página inicial (logo-final.webp), sobre o fundo azul-escuro do app. Saiu a maçã.
+- O ícone em SVG (icon.svg) foi retirado, porque a cruz 3D é uma imagem e não dá pra desenhar igual em SVG.
+- Arquivos: icon-192.png, icon-512.png, apple-touch-icon.png, manifest.json, sw.js, HISTORICO.md (removido: icon.svg).
+
 ## 16/12/2026, 1h15: site instalável como app (O Fruto)
 
 - O site agora pode ser instalado como app no celular (iPhone e Android) e no computador. O app se chama "O Fruto" e abre sem a barra do navegador.
