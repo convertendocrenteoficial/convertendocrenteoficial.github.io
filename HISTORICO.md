@@ -2,6 +2,19 @@
 
 O que mudou em cada envio, do mais novo pro mais antigo.
 
+## 16/12/2026: navegação mais clara e novidades à vista
+
+- Página inicial: logo abaixo da frase principal aparece a análise mais recente, com o selo "Novo" (ou "Mais recente", depois de 14 dias). Ela sai sozinha do conteudos.json.
+- Análise nova ganha o selo "Novo" no card de Conteúdos e um pontinho vermelho no ícone Conteúdos do menu, por 14 dias. Nesse período, o botão de baixo da página Conteúdos vira "Ler a análise nova".
+- Menu do celular em nova ordem: Início, Conteúdos, Fruto, Como entrar, A proposta, Perguntas, Instagram, Privacidade. O Instagram agora abre a página do site em todas as páginas. O degradê da faixa só aparece do lado em que ainda há ícones, e uma setinha mostra que dá pra arrastar.
+- Menu do computador: ganhou Instagram, e "Entrar" virou "Como entrar", igual ao celular e ao rodapé. Os nomes não quebram mais em duas linhas em telas médias.
+- No celular, as animações do topo ficaram um pouco menores pra o título da página aparecer na primeira tela. No computador nada mudou.
+- No card da marca, o link virou "Ver lançamentos na comunidade".
+- Arrastar o dedo em cima da animação só troca de página com um arraste mais longo e bem de lado, pra não trocar sem querer.
+- O código do menu, que se repetia em cada página, foi pro arquivo navegacao.js.
+- Saiu o arquivo "index 2.html" (cópia antiga da página inicial). A página Instagram entrou no sitemap.xml.
+- Arquivos: index.html, o-fruto.html, conteudos.html, proposta.html, entrar.html, perguntas.html, privacidade.html, instagram.html, 404.html, style.css, navegacao.js (novo), sitemap.xml, README.md, HISTORICO.md. Apagado: index 2.html.
+
 ## 15/12/2026, 21h30: página Instagram com o homem que cospe ícones
 
 - Página nova, Instagram (instagram.html). No menu, o Instagram agora abre essa página em vez de ir direto para o perfil. Lá tem o botão "Abrir o Instagram" e a barra de baixo também leva ao perfil.
