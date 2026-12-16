@@ -2,6 +2,11 @@
 
 O que mudou em cada envio, do mais novo pro mais antigo.
 
+## 16/12/2026, 2h45: botão do WhatsApp em 3D
+
+- O botão verde do WhatsApp virou uma esfera 3D brilhante: luz em cima, reflexo, sombra embaixo e um brilho verde suave em volta. O ícone branco ganhou relevo. Mesmo lugar, mesmo tamanho e mesmo número.
+- Arquivos: style.css, HISTORICO.md.
+
 ## 16/12/2026, 2h40: link que abre o guia de instalação no iPhone
 
 - O endereço https://convertendocrenteoficial.github.io/?instalar abre a página inicial e, no iPhone, já mostra sozinho o guia "Instalar no iPhone". Em outros aparelhos, ou se o app já estiver instalado, abre o site normal.
