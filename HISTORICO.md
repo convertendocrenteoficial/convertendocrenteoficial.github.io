@@ -2,6 +2,11 @@
 
 O que mudou em cada envio, do mais novo pro mais antigo.
 
+## 16/12/2026, 3h15: botões do WhatsApp e do envelope só na página inicial
+
+- Os dois botões flutuantes (WhatsApp e envelope da caixa de mensagem) agora aparecem só na página inicial. Nas outras páginas eles não aparecem mais.
+- Arquivos: navegacao.js, HISTORICO.md.
+
 ## 16/12/2026, 3h10: WhatsApp e envelope flutuando juntos
 
 - Os dois botões (WhatsApp e envelope) agora flutuam juntos, no mesmo ritmo, e um pouco mais (sobem 8px em vez de 5px), pra ficar mais visível. Com "reduzir movimento" ligado no celular, continuam parados.
