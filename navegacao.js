@@ -199,8 +199,11 @@ if ("serviceWorker" in navigator) {
   addEventListener("load", () => navigator.serviceWorker.register("/sw.js").catch(() => {}));
 }
 
-// Botão do WhatsApp: ícone verde fixo no canto de baixo, em todas as páginas.
-{
+// Botões flutuantes (WhatsApp e envelope): só na página inicial.
+const ehInicio = /^\/(index\.html)?$/.test(location.pathname);
+
+// Botão do WhatsApp: ícone verde fixo no canto de baixo.
+if (ehInicio) {
   const zap = document.createElement("a");
   zap.className = "whatsapp";
   zap.href = "https://wa.me/5561993984088";
@@ -214,7 +217,7 @@ if ("serviceWorker" in navigator) {
 
 // Caixa de mensagem: botão do envelope acima do WhatsApp. A mensagem vai por e-mail (Web3Forms),
 // sem a pessoa precisar abrir o WhatsApp ou o e-mail dela.
-{
+if (ehInicio) {
   const CHAVE = "6daf0faf-c50c-4e6f-8d9e-a3ef837ebb7f"; // chave pública do Web3Forms (entrega no e-mail da página)
   const botao = document.createElement("button");
   botao.type = "button";
