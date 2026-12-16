@@ -2,6 +2,16 @@
 
 O que mudou em cada envio, do mais novo pro mais antigo.
 
+## 16/12/2026, 0h45: cofre de combinação na página Como entrar
+
+- A cena do Sócrates batendo na porta saiu. No lugar entrou um cofre de metal com 3 tambores de 1 a 9, a gravação "COMUNIDADE O FRUTO · ACESSO // AUTORIZADO PELO ADM", 3 luzes de tentativa, um visor e o botão "GIRAR TRAVA / DESBLOQUEAR".
+- Os tambores giram arrastando o dedo ou o mouse na vertical, com a roda do mouse, com as setas ▲ ▼ e com as setas do teclado. Começam embaralhados.
+- A senha é 6-6-6. Errou: o cofre treme, uma luz apaga e o visor mostra "COMBINAÇÃO INVÁLIDA" em vermelho. Na terceira errada, o ADM libera: "3 TENTATIVAS EXCEDIDAS // ACESSO AUTORIZADO PELO ADM" e o cofre abre do mesmo jeito. Acertou: painel verde, "AUTORIZADO PELO ADM" pulsa em verde e o cofre abre.
+- Ao abrir, o ferrolho desce, a porta gira em 3D e aparece a luz dourada com o símbolo do Fruto. Depois a página desce sozinha até o conteúdo.
+- Na primeira visita da sessão, a página fica travada até o cofre abrir. Qualquer link (menu, rodapé, formulário) destrava na hora. Tocar dentro do cofre aberto fecha de novo, pra brincar outra vez.
+- Os sons são gerados na hora, sem arquivo. No iPhone com a chave do silencioso ligada, eles podem não tocar.
+- Arquivos: entrar.html, cofre.css (novo), cofre.js (novo), HISTORICO.md. Os arquivos entrar-abertura.mp4, entrar-abertura-inicio.webp, entrar-final.webp, entrar-placa-apagado.webp, entrar-placa-burro.webp, entrar-batida.mp3 e entrar-neon.mp3 não são mais usados.
+
 ## 16/12/2026, 0h15: a água sai de onde a pessoa toca
 
 - A proposta: o jato de água agora sai do ponto exato onde a pessoa tocou ou clicou e vai até a muda. Vale tocar em qualquer parte da área da animação, não só em cima da planta. Tocando bem perto da muda, o jato é mais curto e chega mais rápido.
