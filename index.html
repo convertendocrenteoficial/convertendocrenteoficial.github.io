@@ -873,6 +873,12 @@
         guia.showModal();
       }
     });
+    // Link especial (endereço com ?instalar): no iPhone, abre o guia sozinho.
+    // Tira o ?instalar do endereço pra o app ser salvo com o endereço normal.
+    if (new URLSearchParams(location.search).has("instalar")) {
+      history.replaceState(null, "", location.pathname + location.hash);
+      if (ehIOS && guia) guia.showModal();
+    }
   }
 }
 </script>

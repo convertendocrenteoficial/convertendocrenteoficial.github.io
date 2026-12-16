@@ -2,6 +2,11 @@
 
 O que mudou em cada envio, do mais novo pro mais antigo.
 
+## 16/12/2026, 2h40: link que abre o guia de instalação no iPhone
+
+- O endereço https://convertendocrenteoficial.github.io/?instalar abre a página inicial e, no iPhone, já mostra sozinho o guia "Instalar no iPhone". Em outros aparelhos, ou se o app já estiver instalado, abre o site normal.
+- Arquivos: index.html, HISTORICO.md.
+
 ## 16/12/2026, 2h25: site mais fluido no celular
 
 - Arrastar o dedo para o lado na animação: a página agora acompanha o dedo de leve. Só troca de página se o arraste passar de 22% da largura da tela ou for um movimento rápido e firme; se soltar antes, ela volta para o lugar. Arrastar para cima ou para baixo continua só rolando a página.
