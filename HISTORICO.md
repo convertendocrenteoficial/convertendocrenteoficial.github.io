@@ -2,6 +2,13 @@
 
 O que mudou em cada envio, do mais novo pro mais antigo.
 
+## 15/12/2026, 21h30: página Instagram com o homem que cospe ícones
+
+- Página nova, Instagram (instagram.html). No menu, o Instagram agora abre essa página em vez de ir direto para o perfil. Lá tem o botão "Abrir o Instagram" e a barra de baixo também leva ao perfil.
+- Abertura: um homem chega perto, enche as bochechas e cospe ícones do Instagram. No fim fica parado em 3D com profundidade (cabeça arredondada e ícones mais perto da tela), com faíscas laranja flutuando.
+- Tocar nele: os ícones voltam para dentro da boca, ele engole (com som de engolir), arrota (com som e um tranco na cabeça) e fica girando na frente dele uma moeda com o símbolo do Instagram de um lado e a cruz do site do outro. Tocar de novo: ele cospe os ícones outra vez, com faíscas.
+- Arquivos: as 9 páginas .html (inclui a nova instagram.html), style.css, sitemap.xml, instagram-abertura.mp4, instagram-abertura-inicio.webp, instagram-final.webp, instagram-profundidade.png, instagram-quadros-1.jpg, instagram-quadros-2.jpg, instagram-quadros-3.jpg, instagram-cospe.mp3, instagram-engole.mp3, instagram-arroto.mp3, HISTORICO.md.
+
 ## 15/12/2026, 20h50: cabeças com corda na página Perguntas
 
 - A página Perguntas ganhou abertura: duas cabeças de perfil ligadas por uma corda. O vídeo toca inteiro: a corda embolada da cabeça da esquerda vai se organizando em espiral, igual à da direita. A cena inclina em 3D com o mouse e o celular.

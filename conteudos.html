@@ -47,7 +47,7 @@
     <a href="entrar.html"><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" focusable="false"><rect x="8" y="2.8" width="8" height="2.6" rx=".8"/><path d="M7 21V8.5h10V21M5 21h14"/><circle cx="14.4" cy="14.8" r=".9" fill="currentColor" stroke="none"/></svg><span>Como entrar</span></a>
     <a href="perguntas.html"><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="9"/><path d="M9.6 9.4a2.5 2.5 0 1 1 3.6 2.3c-.8.4-1.2 1-1.2 1.8v.6"/><circle cx="12" cy="17" r=".9" fill="currentColor" stroke="none"/></svg><span>Perguntas</span></a>
     <a href="privacidade.html"><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" focusable="false"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3M12 15v2.4"/></svg><span>Privacidade</span></a>
-    <a href="https://www.instagram.com/convertendocrente/"><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" focusable="false"><rect x="4" y="4" width="16" height="16" rx="5"/><circle cx="12" cy="12" r="3.8"/><circle cx="16.9" cy="7.1" r=".9" fill="currentColor" stroke="none"/></svg><span>Instagram</span></a>
+    <a href="instagram.html"><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" focusable="false"><rect x="4" y="4" width="16" height="16" rx="5"/><circle cx="12" cy="12" r="3.8"/><circle cx="16.9" cy="7.1" r=".9" fill="currentColor" stroke="none"/></svg><span>Instagram</span></a>
   </nav>
 </header>
 
@@ -185,9 +185,11 @@
   const respingo = new Audio(abertura.dataset.toque || "logo-respingo.mp3");
   let folha = null, figuras = [];
   // Modos com pedaços recortados do vídeo (maçã, vidro): figurinhas reais em vez de gotas desenhadas.
-  const comPedacos = modo !== "tinta" && modo !== "olho";
+  const comPedacos = modo !== "tinta" && modo !== "olho" && modo !== "boca";
   // No olho (página Privacidade), as gotas são lágrimas: transparentes e bem pequenas.
   const lagrima = modo === "olho";
+  // No Instagram (modo boca), as gotas viram faíscas laranja, como as do vídeo.
+  const faisca = modo === "boca";
   const escalaVideo = parseFloat(abertura.dataset.escala || "720");   // quantos pixels do vídeo cabem na largura do logo
   if (comPedacos) {
     folha = new Image();
@@ -411,6 +413,13 @@
   const gota = (gx, gy, r, estica, ang, a) => {
     if (r < 0.4 || a <= 0.01) return;
     if (lagrima) { gotaLagrima(gx, gy, r, estica, ang, a); return; }
+    if (faisca) {
+      ctx.save(); ctx.globalAlpha = Math.min(1, a); ctx.translate(gx, gy); ctx.rotate(ang); ctx.scale(estica, 1);
+      const g = ctx.createRadialGradient(0, 0, 0, 0, 0, r * 2.2);
+      g.addColorStop(0, "rgba(255,240,200,1)"); g.addColorStop(0.25, "rgba(255,170,70,.9)"); g.addColorStop(1, "rgba(255,90,20,0)");
+      ctx.beginPath(); ctx.arc(0, 0, r * 2.2, 0, Math.PI * 2); ctx.fillStyle = g; ctx.fill();
+      ctx.restore(); return;
+    }
     ctx.save();
     ctx.globalAlpha = Math.min(1, a);
     ctx.translate(gx, gy);
@@ -502,7 +511,7 @@
       const ang = Math.random() * Math.PI * 2;
       const dist = c.w * (0.36 + Math.random() * 0.4);
       const p = prender(Math.cos(ang) * dist, Math.sin(ang) * dist * 0.8, c.w);
-      novaSolta(p.x, p.y, (lagrima ? 0.35 + Math.random() * 0.9 : 0.5 + Math.random() * 1.6) * c.w / 140, 0.45 + Math.random() * 0.55, true);
+      novaSolta(p.x, p.y, (lagrima || faisca ? 0.35 + Math.random() * 0.9 : 0.5 + Math.random() * 1.6) * c.w / 140, 0.45 + Math.random() * 0.55, true);
     }
   };
   v.addEventListener("ended", gotasAmbiente);
@@ -512,7 +521,7 @@
     const c = centro();
     const base = c.w / 140;                                   // tamanho das gotas acompanha o logo
     const alcance = Math.min(innerWidth, 900) / 140;          // velocidade alcança as bordas da tela
-    const total = lagrima ? Math.round(34 * (1 + irritacao * 1.6)) : 60, tam = lagrima ? 0.45 : 1, forca = lagrima ? 0.75 : 1;
+    const total = lagrima ? Math.round(34 * (1 + irritacao * 1.6)) : 60, tam = lagrima || faisca ? 0.45 : 1, forca = lagrima ? 0.75 : 1;
     for (let i = 0; i < total; i++) {
       const a = Math.random() * Math.PI * 2;
       const fica = i < (lagrima ? 10 : 14);                   // estas desaceleram e ficam flutuando
@@ -700,12 +709,71 @@
     }, 5000);
   };
 
+  // Instagram (modo boca): o vídeo para com os ícones saindo da boca. Tocar: os ícones voltam,
+  // ele engole e arrota, e fica girando uma moeda com o Instagram de um lado e a cruz do site do outro.
+  // Tocar de novo: ele cospe os ícones outra vez. Os quadros vêm do próprio vídeo (de 2 s a 6 s).
+  const bocaTela = abertura.querySelector(".boca-quadros");
+  const bocaFolhas = modo === "boca" ? [1, 2, 3].map((k) => { const i = new Image(); i.src = "instagram-quadros-" + k + ".jpg"; return i; }) : [];
+  const somEngole = modo === "boca" ? new Audio("instagram-engole.mp3") : null;
+  const somArroto = modo === "boca" ? new Audio("instagram-arroto.mp3") : null;
+  let bocaEstado = "cheio", bocaOcupada = false;
+  const esperar = (ms) => new Promise((r) => setTimeout(r, ms));
+  const bocaQuadro = (k) => {
+    const f = bocaFolhas[Math.floor(k / 16)], j = k % 16;
+    if (!bocaTela || !f || !f.complete || !f.naturalWidth) return false;
+    bocaTela.getContext("2d").drawImage(f, (j % 4) * 600, Math.floor(j / 4) * 600, 600, 600, 0, 0, 600, 600);
+    return true;
+  };
+  const tocarQuadros = (de, ate, fps, aoPassar) => new Promise((pronto) => {
+    const t0 = performance.now(); let k = -1;
+    const passo = (t) => {
+      const n = Math.floor((t - t0) / 1000 * fps);
+      const atual = de < ate ? Math.min(ate, de + n) : Math.max(ate, de - n);
+      if (atual !== k) { k = atual; bocaQuadro(k); if (aoPassar) aoPassar(k); }
+      if (k !== ate) requestAnimationFrame(passo); else pronto();
+    };
+    requestAnimationFrame(passo);
+  });
+  const sacudir = (classe) => { miolo.classList.remove(classe); void miolo.offsetWidth; miolo.classList.add(classe); };
+  const bocaToque = async () => {
+    if (bocaOcupada || !bocaQuadro(47)) return;
+    bocaOcupada = true;
+    if (bocaEstado === "cheio") {
+      abertura.classList.add("animando");
+      await tocarQuadros(47, 14, calmo ? 200 : 22);     // os ícones voltam para dentro da boca
+      somEngole.currentTime = 0; somEngole.play().catch(() => {});
+      if (!calmo) sacudir("engole");
+      await tocarQuadros(14, 2, calmo ? 200 : 10);      // a bochecha murcha: engoliu
+      await esperar(220);
+      somArroto.currentTime = 0; somArroto.play().catch(() => {});
+      vibrar();
+      if (!calmo) sacudir("arrota");
+      await esperar(380);
+      abertura.classList.add("com-moeda");
+      bocaEstado = "vazio";
+    } else {
+      abertura.classList.remove("com-moeda");
+      let cuspiu = false, faiscou = false;
+      await tocarQuadros(2, 47, calmo ? 200 : 12, (k) => {
+        if (!cuspiu && k >= 23) { cuspiu = true; respingo.currentTime = 0; respingo.play().catch(() => {}); }
+        if (!faiscou && k >= 27 && !calmo) {
+          faiscou = true; vibrar(); ajustarTela();
+          const r = miolo.getBoundingClientRect(); respingar(r.left + r.width * 0.5, r.top + r.height * 0.58);
+        }
+      });
+      abertura.classList.remove("animando");
+      bocaEstado = "cheio";
+    }
+    bocaOcupada = false;
+  };
+
   // Clique ou toque no logo: respinga, balança e toca o som.
   medalha.addEventListener("click", (e) => {
     if (!abertura.classList.contains("viva")) return; // durante a abertura, o toque não corta o vídeo
     const r = medalha.getBoundingClientRect();
     const dist = Math.hypot(e.clientX - (r.left + r.width / 2), e.clientY - (r.top + r.height / 2));
-    if (dist > r.width * (lagrima ? 0.46 : 0.36)) return; // só o círculo e a cruz respondem, não o espaço em volta
+    if (dist > r.width * (lagrima || faisca ? 0.46 : 0.36)) return; // só o círculo e a cruz respondem, não o espaço em volta
+    if (faisca) { bocaToque(); return; }
     vibrar();
     if (modo === "semente") {
       respingo.currentTime = 0;
