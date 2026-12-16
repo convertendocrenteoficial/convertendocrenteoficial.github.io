@@ -97,13 +97,15 @@ h3{font-size:21px;line-height:1.25;margin-bottom:8px}
 .trilho a[aria-current=page] span::after{content:"";position:absolute;left:50%;bottom:-7px;width:4px;height:4px;margin-left:-2px;border-radius:50%;background:#ff3b42;box-shadow:0 0 8px #ff3b42}
 
 /* troca de página ao arrastar o dedo na animação */
-html.sai-esquerda main,html.sai-direita main{transition:transform .22s ease-in,opacity .22s ease-in;opacity:0}
-html.sai-esquerda main{transform:translateX(-14%)}
-html.sai-direita main{transform:translateX(14%)}
-html.chega-direita main{animation:chega-direita .34s ease-out}
-html.chega-esquerda main{animation:chega-esquerda .34s ease-out}
-@keyframes chega-direita{from{transform:translateX(14%);opacity:0}to{transform:none;opacity:1}}
-@keyframes chega-esquerda{from{transform:translateX(-14%);opacity:0}to{transform:none;opacity:1}}
+/* (a página acompanha o dedo pelo navegacao.js; só transform e opacity, que a placa de vídeo do celular anima sem esforço) */
+html.sai-esquerda main,html.sai-direita main{transition:transform .2s cubic-bezier(.4,0,1,1),opacity .2s cubic-bezier(.4,0,1,1);opacity:0}
+html.sai-esquerda main{transform:translate3d(-18%,0,0)}
+html.sai-direita main{transform:translate3d(18%,0,0)}
+main.volta{transition:transform .26s cubic-bezier(.22,1,.36,1),opacity .26s cubic-bezier(.22,1,.36,1)}
+html.chega-direita main{animation:chega-direita .26s cubic-bezier(.22,1,.36,1)}
+html.chega-esquerda main{animation:chega-esquerda .26s cubic-bezier(.22,1,.36,1)}
+@keyframes chega-direita{from{transform:translate3d(18%,0,0);opacity:0}to{transform:none;opacity:1}}
+@keyframes chega-esquerda{from{transform:translate3d(-18%,0,0);opacity:0}to{transform:none;opacity:1}}
 
 /* capa (primeira tela) */
 .capa{position:relative;isolation:isolate;overflow:hidden;text-align:center;padding-block:clamp(36px,7vw,96px) clamp(48px,7vw,100px)}
@@ -335,7 +337,7 @@ html.chega-esquerda main{animation:chega-esquerda .34s ease-out}
 .rodape nav a:hover{color:var(--vermelho-claro)}
 
 /* botão fixo no celular */
-.barra{position:fixed;left:0;right:0;bottom:0;z-index:20;padding:10px var(--gutter) calc(10px + env(safe-area-inset-bottom,0px));background:rgba(11,11,11,.94);border-top:1px solid var(--linha);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
+.barra{position:fixed;left:0;right:0;bottom:0;z-index:20;padding:10px var(--gutter) calc(10px + env(safe-area-inset-bottom,0px));background:rgba(11,11,11,.97);border-top:1px solid var(--linha)}
 .barra .botao{width:100%}
 .so-largo{display:none}
 .faixa p:has(+ .so-largo){margin-bottom:0}
@@ -452,16 +454,45 @@ html.chega-esquerda main{animation:chega-esquerda .34s ease-out}
 }
 
 /* Botão do WhatsApp (criado pelo navegacao.js): fica acima da barra fixa de baixo no celular */
-.whatsapp{position:fixed;right:max(16px,env(safe-area-inset-right,0px));bottom:calc(84px + env(safe-area-inset-bottom,0px));z-index:25;display:grid;place-items:center;width:56px;height:56px;border-radius:50%;background:#25D366;color:#fff;box-shadow:0 8px 22px rgba(0,0,0,.45);-webkit-tap-highlight-color:transparent;transition:bottom .28s ease,transform .2s ease}
+.whatsapp{position:fixed;right:max(16px,env(safe-area-inset-right,0px));bottom:calc(84px + env(safe-area-inset-bottom,0px));z-index:25;display:grid;place-items:center;width:56px;height:56px;border-radius:50%;background:#25D366;color:#fff;box-shadow:0 8px 22px rgba(0,0,0,.45);-webkit-tap-highlight-color:transparent;transition:translate .28s ease,transform .2s ease}
 .whatsapp svg{fill:currentColor}
 .whatsapp:hover{transform:scale(1.06)}
 .whatsapp:active{transform:scale(.94)}
 .whatsapp:focus-visible{outline:3px solid #fff;outline-offset:3px}
-.barra.recolhida ~ .whatsapp{bottom:calc(16px + env(safe-area-inset-bottom,0px))}
+.barra.recolhida ~ .whatsapp{translate:0 68px}
 body:has(.barra-app) .whatsapp{bottom:calc(84px + env(safe-area-inset-bottom,0px))}
 @media (min-width:760px){
-  .whatsapp,.barra.recolhida ~ .whatsapp{right:28px;bottom:28px}
+  .whatsapp,.barra.recolhida ~ .whatsapp{right:28px;bottom:28px;translate:none}
 }
 @media (display-mode:standalone){
-  body:has(.barra-app) .whatsapp{bottom:calc(84px + env(safe-area-inset-bottom,0px))}
+  body:has(.barra-app) .whatsapp,body:has(.barra-app) .barra.recolhida ~ .whatsapp{bottom:calc(84px + env(safe-area-inset-bottom,0px));translate:none}
+}
+
+/* ===== Fluidez no celular (16/12/2026) ===== */
+
+/* Nada vaza para o lado em telas estreitas; o menu de ícones não "puxa" a página ao chegar no fim */
+html{overflow-x:clip}
+.trilho{overscroll-behavior-x:contain}
+/* No app instalado, a página não estica nem recarrega sem querer ao puxar no topo.
+   (No navegador fica como está, para não tirar o "puxar para atualizar".) */
+@media (display-mode:standalone){html,body{overscroll-behavior-y:contain}}
+
+/* Toque instantâneo: sem atraso de clique, sem o quadrado cinza do navegador e com um leve "afundar" ao tocar */
+a,button,summary,label,[role=button]{touch-action:manipulation}
+.botao,.link-seta,.porta,.atalhos a,.perguntas summary,.rodape nav a,.novidade,.som,.trilho a,.whatsapp,.menu a{-webkit-tap-highlight-color:transparent}
+.link-seta,.atalhos a,.perguntas summary,.rodape nav a{transition:transform .16s ease-out}
+.botao:active,.link-seta:active,.atalhos a:active,.caminhos .porta:active,.perguntas summary:active,.rodape nav a:active{transform:scale(.975);transition:transform 90ms ease-out}
+.caminhos .porta{transition:border-color .2s,transform .16s ease-out}
+
+/* Indicador da aba do menu do celular: o pontinho vermelho desliza da aba anterior até a nova */
+.trilho a[aria-current=page] span::after{transition:transform .26s cubic-bezier(.22,1,.36,1)}
+.trilho a.aba-chega span::after{transform:translate3d(var(--de,0px),0,0);transition:none}
+.trilho a.aba-saiu{color:#f4efe9}
+.trilho a.aba-saiu svg{color:#ff5a5f;box-shadow:inset 0 0 0 1px rgba(255,80,85,.55),0 0 18px rgba(190,0,16,.38),0 6px 14px rgba(0,0,0,.45)}
+
+/* Troca de página (toque no menu ou na barra do app): o cabeçalho fica parado e só o conteúdo troca, na mesma curva do arraste */
+@media (prefers-reduced-motion:no-preference){
+  .topo{view-transition-name:topo}
+  ::view-transition-old(root),::view-transition-new(root){animation-duration:.26s;animation-timing-function:cubic-bezier(.22,1,.36,1)}
+  ::view-transition-group(topo){animation-duration:.26s}
 }

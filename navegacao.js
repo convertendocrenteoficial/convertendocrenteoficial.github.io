@@ -8,7 +8,24 @@
   // Menu do celular: deixa a página atual no meio da faixa
   // e mostra o degradê só do lado em que ainda há ícones escondidos.
   if (trilho) {
-    if (atual) trilho.scrollLeft = atual.offsetLeft - (trilho.clientWidth - atual.offsetWidth) / 2;
+    const centro = (a) => a.offsetLeft - (trilho.clientWidth - a.offsetWidth) / 2;
+    // Vindo de outra página pelo menu, pela barra do app ou pelo arraste: o menu começa onde estava
+    // e desliza até a aba nova, com o pontinho vermelho indo da aba anterior para a atual.
+    let veio = null;
+    try { veio = JSON.parse(sessionStorage.getItem("cc-aba") || "null"); sessionStorage.removeItem("cc-aba"); } catch (e) {}
+    const velha = veio && atual && [...trilho.querySelectorAll("a")].find((a) => a.getAttribute("href") === veio.de && a !== atual);
+    if (velha && trilho.clientWidth && !matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      trilho.scrollLeft = veio.sl;
+      const de = (velha.offsetLeft + velha.offsetWidth / 2) - (atual.offsetLeft + atual.offsetWidth / 2);
+      atual.style.setProperty("--de", de + "px");
+      atual.classList.add("aba-chega");
+      velha.classList.add("aba-saiu");
+      requestAnimationFrame(() => requestAnimationFrame(() => {
+        atual.classList.remove("aba-chega");
+        velha.classList.remove("aba-saiu");
+        trilho.scrollTo({left: centro(atual), behavior: "smooth"});
+      }));
+    } else if (atual) trilho.scrollLeft = centro(atual);
     const bordas = () => {
       const fim = trilho.scrollWidth - trilho.clientWidth;
       trilho.classList.toggle("no-inicio", trilho.scrollLeft <= 4);
@@ -19,33 +36,109 @@
     addEventListener("resize", bordas);
   }
 
+  // Guarda de onde a pessoa saiu, para o menu da próxima página animar a troca de aba.
+  const lembrarAba = () => {
+    if (!trilho) return;
+    try { sessionStorage.setItem("cc-aba", JSON.stringify({de: atual ? atual.getAttribute("href") : "index.html", sl: trilho.scrollLeft})); } catch (e) {}
+  };
+  document.querySelectorAll(".trilho a, .barra-app a").forEach((a) => {
+    if (!/^https?:/.test(a.getAttribute("href") || "")) a.addEventListener("click", lembrarAba);
+  });
+
   // Arrastar o dedo para o lado em cima da animação leva para a página vizinha do menu.
-  // O arraste precisa ser longo e bem horizontal, pra não trocar de página sem querer.
+  // A página acompanha o dedo (de leve) e só troca se o arraste for decidido:
+  // mais de 22% da largura da tela, ou um movimento rápido e firme para o lado.
+  // Se soltar antes disso, a página volta para o lugar.
   const paginas = trilho ? [...trilho.querySelectorAll("a")].map((a) => a.getAttribute("href")).filter((h) => !/^https?:/.test(h)) : [];
   const aqui = paginas.indexOf(atual ? atual.getAttribute("href") : "");
+  const conteudo = document.querySelector("main");
+  const calmo = matchMedia("(prefers-reduced-motion: reduce)").matches;
   const chegada = sessionStorage.getItem("cc-desliza");
   if (chegada) { sessionStorage.removeItem("cc-desliza"); raiz.classList.add("chega-" + chegada); }
+  let saindo = false;
   const ir = (passo) => {
     const destino = paginas[aqui + passo];
-    if (aqui < 0 || !destino) return;
+    if (aqui < 0 || !destino || saindo) return false;
+    saindo = true;
     try { sessionStorage.setItem("cc-desliza", passo > 0 ? "direita" : "esquerda"); } catch (e) {}
+    lembrarAba();
+    if (conteudo) conteudo.style.transform = "";
     raiz.classList.add(passo > 0 ? "sai-esquerda" : "sai-direita");
-    setTimeout(() => { location.href = destino; }, 220);
+    setTimeout(() => { location.href = destino; }, calmo ? 0 : 200);
+    return true;
+  };
+  // Onde o arraste para o lado pertence a outra coisa, a página não troca:
+  // controles deslizantes, áreas que rolam para o lado e qualquer elemento marcado com data-no-swipe.
+  const temArrasteProprio = (el, area) => {
+    for (; el && el !== area.parentElement; el = el.parentElement) {
+      if (el.matches('input[type="range"], [data-no-swipe]')) return true;
+      if (el.scrollWidth > el.clientWidth + 2 && /auto|scroll/.test(getComputedStyle(el).overflowX)) return true;
+    }
+    return false;
   };
   document.querySelectorAll(".palco, .porta-palco").forEach((area) => {
-    let x0 = 0, y0 = 0, t0 = 0, ativo = false;
+    // estado: 0 = sem toque, 1 = decidindo a direção, 2 = arraste para o lado, 3 = rolagem normal
+    let x0 = 0, y0 = 0, t0 = 0, dx = 0, dy = 0, estado = 0, quadro = 0, ultX = 0, ultT = 0, vel = 0;
+    const largura = () => innerWidth || 375;
+    const mover = () => {
+      quadro = 0;
+      if (!conteudo || estado !== 2) return;
+      // Resistência: a página anda menos que o dedo, e bem menos se não houver página daquele lado.
+      const temVizinha = paginas[aqui + (dx < 0 ? 1 : -1)];
+      const fator = temVizinha ? 0.4 : 0.12;
+      conteudo.style.transform = "translate3d(" + (dx * fator).toFixed(1) + "px,0,0)";
+      conteudo.style.opacity = temVizinha ? String(1 - Math.min(0.35, Math.abs(dx) / largura() * 0.6)) : "";
+    };
+    const voltar = () => {
+      if (!conteudo) return;
+      conteudo.classList.add("volta");
+      conteudo.style.transform = "";
+      conteudo.style.opacity = "";
+      setTimeout(() => conteudo.classList.remove("volta"), 280);
+    };
     area.addEventListener("touchstart", (e) => {
-      if (e.touches.length !== 1) { ativo = false; return; }
-      x0 = e.touches[0].clientX; y0 = e.touches[0].clientY; t0 = Date.now(); ativo = true;
+      if (e.touches.length !== 1 || saindo || temArrasteProprio(e.target, area)) { estado = 0; return; }
+      x0 = ultX = e.touches[0].clientX; y0 = e.touches[0].clientY; t0 = ultT = e.timeStamp; dx = dy = vel = 0; estado = 1;
     }, {passive: true});
-    area.addEventListener("touchend", (e) => {
-      if (!ativo) return; ativo = false;
-      const dx = e.changedTouches[0].clientX - x0, dy = e.changedTouches[0].clientY - y0;
-      const longe = Math.abs(dx) > Math.min(110, innerWidth * 0.3);
-      if (longe && Math.abs(dx) > Math.abs(dy) * 2.5 && Date.now() - t0 < 700) ir(dx < 0 ? 1 : -1);
+    area.addEventListener("touchmove", (e) => {
+      if (!estado || estado === 3) return;
+      if (e.touches.length !== 1) { if (estado === 2) voltar(); estado = 0; return; }
+      const t = e.touches[0];
+      dx = t.clientX - x0; dy = t.clientY - y0;
+      if (estado === 1) {
+        if (Math.hypot(dx, dy) < 10) return;   // nos primeiros 10px só observa
+        estado = Math.abs(dx) > Math.abs(dy) * 1.3 ? 2 : 3;
+        if (estado === 3) return;              // vertical: a rolagem normal segue sem interferência
+        if (conteudo) conteudo.classList.remove("volta");
+      }
+      const dt = e.timeStamp - ultT;
+      if (dt > 0) vel = vel * 0.6 + ((t.clientX - ultX) / dt) * 0.4;
+      ultX = t.clientX; ultT = e.timeStamp;
+      if (!calmo && !quadro) quadro = requestAnimationFrame(mover);
     }, {passive: true});
+    const soltar = (e) => {
+      const era = estado; estado = 0;
+      if (quadro) { cancelAnimationFrame(quadro); quadro = 0; }
+      if (era !== 2) return;
+      if (e.type === "touchend" && e.changedTouches[0]) dx = e.changedTouches[0].clientX - x0;
+      const longe = Math.abs(dx) > largura() * 0.22;
+      const rapido = Math.abs(vel) > 0.6 && Math.abs(dx) > 60 && e.timeStamp - t0 < 400 && Math.sign(vel) === Math.sign(dx);
+      const reto = Math.abs(dx) > Math.abs(dy) * 1.5;
+      if (e.type === "touchend" && reto && (longe || rapido) && ir(dx < 0 ? 1 : -1)) return;
+      voltar();
+    };
+    area.addEventListener("touchend", soltar, {passive: true});
+    area.addEventListener("touchcancel", soltar, {passive: true});
   });
-  addEventListener("pageshow", (e) => { if (e.persisted) raiz.classList.remove("sai-esquerda", "sai-direita"); });
+  addEventListener("pageshow", (e) => {
+    if (!e.persisted) return;
+    saindo = false;
+    raiz.classList.remove("sai-esquerda", "sai-direita", "chega-esquerda", "chega-direita");
+    if (conteudo) { conteudo.style.transform = ""; conteudo.style.opacity = ""; }
+  });
+
+  // Faz o :active (resposta ao toque) funcionar também no Safari do iPhone.
+  document.addEventListener("touchstart", () => {}, {passive: true});
 
   // Barra de baixo (celular): some ao rolar pra baixo e volta ao rolar pra cima ou perto do fim da página.
   const barra = document.querySelector(".barra");

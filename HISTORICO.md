@@ -2,6 +2,17 @@
 
 O que mudou em cada envio, do mais novo pro mais antigo.
 
+## 16/12/2026, 2h25: site mais fluido no celular
+
+- Arrastar o dedo para o lado na animação: a página agora acompanha o dedo de leve. Só troca de página se o arraste passar de 22% da largura da tela ou for um movimento rápido e firme; se soltar antes, ela volta para o lugar. Arrastar para cima ou para baixo continua só rolando a página.
+- A troca de página (pelo arraste, pelo menu ou pela barra do app) usa uma curva mais suave e curta, o cabeçalho fica parado e o pontinho vermelho do menu desliza da aba anterior até a nova.
+- O arraste não troca de página quando começa em controles deslizantes, áreas que rolam para o lado ou elementos marcados com data-no-swipe.
+- Toque mais rápido: sem atraso de clique, sem o quadrado cinza do navegador e com um leve "afundar" ao tocar nos botões, cards, perguntas e links do rodapé e da barra do app.
+- A barra de baixo e a barra do app não usam mais desfoque por trás (pesava na rolagem); o fundo ficou um pouco mais opaco para manter o visual.
+- O botão do WhatsApp agora sobe e desce com uma animação mais leve, e no app instalado não desce mais por cima da barra de baixo ao rolar.
+- No app instalado, puxar a página no topo não estica nem recarrega sem querer. Nada vaza para o lado em telas estreitas.
+- Arquivos: navegacao.js, style.css, index.html, sw.js, HISTORICO.md.
+
 ## 16/12/2026, 2h00: ícone do app mais vivo
 
 - O ícone do app (a cruz 3D) ficou mais claro e com cores mais vivas: o vermelho do disco está mais intenso e há um brilho vermelho suave em volta, pra destacar na tela do celular. A imagem é a mesma, com o mesmo 3D.
