@@ -503,21 +503,24 @@
     if (!rodando) { rodando = true; requestAnimationFrame(soTinta); }
   };
 
-  // Água jogada (página A proposta): um jato de água vem de um dos lados, faz um arco no ar,
-  // bate na muda de uma vez só e espirra pelas folhas. Cada toque joga de um lado diferente.
-  let agua = [], ladoAgua = Math.random() < 0.5 ? -1 : 1;
+  // Água jogada (página A proposta): o jato sai do ponto exato do toque, faz um arco no ar,
+  // bate na muda de uma vez só e espirra pelas folhas.
+  let agua = [];
   const QUADROS_ATE_BATER = 18;   // ~0,3 s: o splash do som e o crescimento da muda acontecem nessa hora
-  const regar = () => {
-    ladoAgua = -ladoAgua;
+  const regar = (px, py) => {
     const c = centro();
     const tam = c.w / 140;
-    const x0 = c.x + ladoAgua * c.w * 0.62, y0 = c.y - c.w * 0.05;
+    const x0 = px, y0 = py;
+    // toque bem perto da muda: o jato é curto e chega mais rápido
+    const perto = Math.min(1, Math.hypot(px - c.x, py - c.y) / (c.w * 0.45));
+    const quadros = Math.round(10 + (QUADROS_ATE_BATER - 10) * perto);
+    const lado = px < c.x ? -1 : 1;
     for (let i = 0; i < 46; i++) {
       const r = tam * (0.8 + Math.random() * 1.7);
-      const T = QUADROS_ATE_BATER + Math.round((Math.random() - 0.5) * 5) + (i < 8 ? 2 : 0);
-      const tx = c.x + (Math.random() - 0.5) * c.w * 0.3 - ladoAgua * c.w * 0.04;
+      const T = Math.max(6, quadros + Math.round((Math.random() - 0.5) * 5) + (i < 8 ? 2 : 0));
+      const tx = c.x + (Math.random() - 0.5) * c.w * 0.3 + lado * c.w * 0.04;
       const ty = c.y + c.w * (-0.16 + Math.random() * 0.26);
-      const sx = x0 + (Math.random() - 0.5) * c.w * 0.06, sy = y0 + (Math.random() - 0.5) * c.w * 0.06;
+      const sx = x0 + (Math.random() - 0.5) * c.w * 0.04, sy = y0 + (Math.random() - 0.5) * c.w * 0.04;
       const grav = r * 0.07;
       agua.push({
         x: sx, y: sy, r, t: 0, T,
@@ -527,6 +530,7 @@
       });
     }
     if (!rodando) { rodando = true; requestAnimationFrame(soTinta); }
+    return quadros;
   };
   const gotaDagua = (g) => {
     ctx.save();
@@ -748,7 +752,8 @@
     if (!abertura.classList.contains("viva")) return; // durante a abertura, o toque não corta o vídeo
     const r = medalha.getBoundingClientRect();
     const dist = Math.hypot(e.clientX - (r.left + r.width / 2), e.clientY - (r.top + r.height / 2));
-    if (dist > r.width * (lagrima || faisca ? 0.46 : 0.36)) return; // só o círculo e a cruz respondem, não o espaço em volta
+    // só o círculo e a cruz respondem, não o espaço em volta (na muda, qualquer ponto joga água de lá)
+    if (modo !== "semente" && dist > r.width * (lagrima || faisca ? 0.46 : 0.36)) return;
     if (faisca) { bocaToque(); return; }
     vibrar();
     if (modo === "semente") {
@@ -756,8 +761,8 @@
       respingo.play().catch(() => {});
       if (calmo) return;
       ajustarTela();
-      regar();
-      setTimeout(crescer, 300);   // a planta reage quando a água bate
+      const quadros = regar(e.clientX, e.clientY);
+      setTimeout(crescer, quadros * 16.7);   // a planta reage quando a água bate
       return;
     }
     respingo.currentTime = 0;
