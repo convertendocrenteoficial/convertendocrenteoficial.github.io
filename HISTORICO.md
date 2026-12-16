@@ -2,6 +2,13 @@
 
 O que mudou em cada envio, do mais novo pro mais antigo.
 
+## 16/12/2026, 3h20: jogo da Auditoria Epistêmica logo abaixo da cruz
+
+- Na página inicial, o jogo "Auditoria Epistêmica" saiu do topo e agora fica logo abaixo da capa com a animação da cruz, depois de "Ver a página no Instagram" e antes de "01 Por que a cruz invertida". Assim a cruz volta a abrir o site e o jogo é a próxima parada de quem desce a página.
+- Nenhum texto mudou. O cronômetro do jogo só corre quando ele aparece na tela, então ficar mais abaixo não atrapalha a medição.
+- Cache do app atualizado (VERSAO v7).
+- Arquivos: index.html, sw.js, HISTORICO.md.
+
 ## 16/12/2026, 3h15: botões do WhatsApp e do envelope só na página inicial
 
 - Os dois botões flutuantes (WhatsApp e envelope da caixa de mensagem) agora aparecem só na página inicial. Nas outras páginas eles não aparecem mais.
