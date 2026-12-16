@@ -2,6 +2,14 @@
 
 O que mudou em cada envio, do mais novo pro mais antigo.
 
+## 16/12/2026, 3h05: caixa de mensagem por e-mail
+
+- Em todas as páginas (menos a da análise do debate) aparece um botão vermelho 3D com um envelope, logo acima do botão do WhatsApp. Ele abre a caixa "Mande uma mensagem", com nome, contato e mensagem. A mensagem chega no e-mail da página pelo Web3Forms, sem a pessoa precisar abrir o WhatsApp ou o e-mail dela.
+- O botão do WhatsApp ficou um pouco menor (48px). Os dois flutuam de leve, um alternado com o outro.
+- Privacidade: nova seção 07, "A caixa de mensagem", explicando o uso desses dados.
+- Correção: na página inicial, no computador, o botão do WhatsApp ficava mais alto do que devia.
+- Arquivos: navegacao.js, style.css, privacidade.html, HISTORICO.md.
+
 ## 16/12/2026, 2h50: botão do WhatsApp flutuando
 
 - O botão 3D do WhatsApp agora flutua de leve: sobe e desce devagar, sem parar. Quem ativou "reduzir movimento" no celular vê o botão parado.
