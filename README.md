@@ -25,7 +25,7 @@ Antes de cada atualização, confira se nada disso entrou.
 | analise-*.html | As análises interativas publicadas, uma página por análise |
 | proposta.html | Manifesto, o que a comunidade faz, o que não faz e as três regras de honestidade |
 | entrar.html | Como entrar, com o botão do formulário |
-| instagram.html | Página antiga do Instagram, com a animação. Saiu do menu em 16/12/2026: o ícone do Instagram agora abre direto o perfil @convertendocrente |
+| instagram.html | Página antiga do Instagram, com a animação. Saiu do menu em 15/12/2026: o ícone do Instagram agora abre direto o perfil @convertendocrente |
 | perguntas.html | Perguntas frequentes (o endereço perguntas.html#debate já abre a pergunta certa) |
 | privacidade.html | Privacidade e aviso de 18+ |
 | 404.html | Página que aparece quando alguém digita um endereço que não existe |
