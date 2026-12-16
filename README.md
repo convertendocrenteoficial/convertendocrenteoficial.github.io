@@ -25,6 +25,7 @@ Antes de cada atualização, confira se nada disso entrou.
 | analise-*.html | As análises interativas publicadas, uma página por análise |
 | proposta.html | Manifesto, o que a comunidade faz, o que não faz e as três regras de honestidade |
 | entrar.html | Como entrar, com o botão do formulário |
+| instagram.html | Página do Instagram, com a animação e o botão que abre o perfil |
 | perguntas.html | Perguntas frequentes (o endereço perguntas.html#debate já abre a pergunta certa) |
 | privacidade.html | Privacidade e aviso de 18+ |
 | 404.html | Página que aparece quando alguém digita um endereço que não existe |
@@ -41,6 +42,7 @@ Antes de cada atualização, confira se nada disso entrou.
 | fruto.svg | Miolo de maçã, símbolo da comunidade |
 | *.woff2 | Fontes Bodoni Moda (títulos), Inter (texto) e Grenze Gotisch (nome da marca), servidas daqui mesmo |
 | fontes-licenca.txt | Licença das fontes (SIL Open Font License) |
+| navegacao.js | Código do menu, usado por todas as páginas: faixa de ícones do celular, arrastar o dedo para trocar de página e o aviso de análise nova |
 | conteudos.json | Ficha de cada análise que aparece em Conteúdos |
 | video-*.mp4, video-*-capa.webp | Vídeo de cada análise e a imagem que aparece antes do play |
 | _src/ | Moldes que geram as páginas e os HTMLs originais das análises. O site não mostra essa pasta, mas ela aparece no repositório, que é público |
@@ -65,6 +67,8 @@ A página Conteúdos tem duas seções: Análise espelho do debate temático (te
 2. Suba o HTML da análise junto com os outros arquivos, com nome começando por `analise-`, curto e sem espaço (ex.: `analise-debate-04.html`). Não precisa de pasta.
 3. Abra conteudos.json, toque no lápis e cole uma ficha nova logo depois do `[` da primeira linha, com vírgula no fim. Em "serie", use "debate" pra Análise espelho do debate temático ou "leitura" pro Guia de leitura e fricção. "data" fica no formato ano-mês-dia e serve pra ordenar.
 4. Salve. A análise aparece sozinha na seção certa.
+
+Por 14 dias a partir da "data", a análise nova ganha o selo "Novo" em Conteúdos, um pontinho vermelho no ícone Conteúdos do menu e o botão de baixo da página Conteúdos passa a levar direto a ela. A página inicial sempre mostra a análise mais recente logo abaixo da frase principal. Tudo isso sai do conteudos.json, sem mexer em mais nada. O prazo de 14 dias fica no topo da parte de novidades em navegacao.js (DIAS_NOVO) e em conteudos.html.
 
 Se mandar o HTML pro Claude, ele faz isso e ainda acrescenta a barra de volta ao site no topo da análise (o original fica em `_src/analises/`).
 
