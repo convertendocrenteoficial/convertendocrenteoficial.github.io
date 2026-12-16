@@ -47,6 +47,21 @@
   });
   addEventListener("pageshow", (e) => { if (e.persisted) raiz.classList.remove("sai-esquerda", "sai-direita"); });
 
+  // Barra de baixo (celular): some ao rolar pra baixo e volta ao rolar pra cima ou perto do fim da página.
+  const barra = document.querySelector(".barra");
+  if (barra) {
+    let ultimoY = scrollY, pedido = false;
+    const atualizar = () => {
+      pedido = false;
+      const y = scrollY, fim = document.documentElement.scrollHeight - innerHeight - 80;
+      if (Math.abs(y - ultimoY) < 8) return;
+      barra.classList.toggle("recolhida", y > ultimoY && y > 200 && y < fim);
+      ultimoY = y;
+    };
+    addEventListener("scroll", () => { if (!pedido) { pedido = true; requestAnimationFrame(atualizar); } }, {passive: true});
+    barra.addEventListener("focusin", () => barra.classList.remove("recolhida"));
+  }
+
   // Novidades: a análise mais recente de conteudos.json aparece na página inicial,
   // ganha um pontinho no menu (Conteúdos) e vira o botão de baixo na página Conteúdos.
   // Uma análise é "nova" por DIAS_NOVO dias a partir da "data" dela.

@@ -2,6 +2,17 @@
 
 O que mudou em cada envio, do mais novo pro mais antigo.
 
+## 16/12/2026, 23h: site mais enxuto e direto
+
+- Página inicial: no celular, os cards "Por onde seguir" viraram linhas mais curtas (ícone ao lado do texto) e o card inteiro é clicável. A home ficou cerca de 770px mais curta no celular.
+- Página inicial: o topo ficou com um parágrafo só. A frase "A página questiona dogma…" foi pro card "Os posts". "Conhecer a comunidade" não se repete mais: o card diz "Conhecer o Fruto" e a faixa vermelha do fim leva a "Quero entrar".
+- Textos dos cards encurtados (Fruto, Conteúdos e A marca).
+- A semana (segunda, terça e quarta) fica completa só na página Fruto. Em A proposta e no card "Quero debater", entrou uma linha curta com o link "Ver como é a semana".
+- Como entrar: no computador, o botão "Preencher o formulário" aparece também logo depois das regras.
+- Rótulos: "Começar pelo Avisos" virou "Ver como entrar no Avisos", e "Ver as regras" (em Fruto) virou "Ver as regras de honestidade".
+- Celular: nomes do menu um pouco maiores e mais claros, menos espaço vazio entre as seções, links dentro do texto e do rodapé com área de toque maior, e a barra de baixo some enquanto a pessoa rola pra baixo e volta quando ela rola pra cima.
+- Arquivos: index.html, o-fruto.html, proposta.html, entrar.html, style.css, navegacao.js, HISTORICO.md.
+
 ## 16/12/2026, 22h45: Instagram direto no perfil, em destaque no fim do menu
 
 - O ícone do Instagram virou o último do menu do celular, depois de Privacidade, num círculo vermelho de destaque. Tocar nele abre direto o perfil @convertendocrente no Instagram.
