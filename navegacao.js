@@ -208,6 +208,73 @@ if ("serviceWorker" in navigator) {
   zap.rel = "noopener";
   zap.setAttribute("aria-label", "Conversar no WhatsApp (abre o WhatsApp)");
   zap.title = "Conversar no WhatsApp";
-  zap.innerHTML = '<svg viewBox="0 0 24 24" width="28" height="28" aria-hidden="true" focusable="false"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413Z"/></svg>';
+  zap.innerHTML = '<svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" focusable="false"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413Z"/></svg>';
   document.body.appendChild(zap);
+}
+
+// Caixa de mensagem: botão do envelope acima do WhatsApp. A mensagem vai por e-mail (Web3Forms),
+// sem a pessoa precisar abrir o WhatsApp ou o e-mail dela.
+{
+  const CHAVE = "6daf0faf-c50c-4e6f-8d9e-a3ef837ebb7f"; // chave pública do Web3Forms (entrega no e-mail da página)
+  const botao = document.createElement("button");
+  botao.type = "button";
+  botao.className = "email-flutuante";
+  botao.setAttribute("aria-label", "Mandar uma mensagem por e-mail");
+  botao.title = "Mandar uma mensagem";
+  botao.innerHTML = '<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" focusable="false"><rect x="3.5" y="6" width="17" height="12.5" rx="2.2"/><path d="m4.5 7.5 7.5 6 7.5-6"/></svg>';
+
+  const caixa = document.createElement("dialog");
+  caixa.className = "caixa-msg";
+  caixa.setAttribute("aria-labelledby", "caixa-msg-titulo");
+  caixa.innerHTML = `
+    <form class="caixa-msg-form">
+      <button type="button" class="caixa-msg-fechar" aria-label="Fechar">×</button>
+      <h2 id="caixa-msg-titulo">Mande uma mensagem</h2>
+      <label>Seu nome<input name="name" autocomplete="name" required maxlength="80"></label>
+      <label>Como te respondo (e-mail ou WhatsApp)<input name="contato" required maxlength="120"></label>
+      <label>Mensagem<textarea name="message" rows="5" required maxlength="3000"></textarea></label>
+      <input type="checkbox" name="botcheck" class="caixa-msg-isca" tabindex="-1" autocomplete="off" aria-hidden="true">
+      <p class="caixa-msg-nota">Usamos esses dados só para responder você. Veja a <a href="privacidade.html">Privacidade</a>.</p>
+      <p class="caixa-msg-status" role="status" aria-live="polite"></p>
+      <button type="submit" class="caixa-msg-enviar">Enviar</button>
+    </form>`;
+  document.body.append(botao, caixa);
+
+  const form = caixa.querySelector("form");
+  const status = caixa.querySelector(".caixa-msg-status");
+  const enviar = caixa.querySelector(".caixa-msg-enviar");
+  botao.addEventListener("click", () => { status.textContent = ""; caixa.showModal(); });
+  caixa.querySelector(".caixa-msg-fechar").addEventListener("click", () => caixa.close());
+  caixa.addEventListener("click", (e) => { if (e.target === caixa) caixa.close(); });
+
+  form.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const dados = Object.fromEntries(new FormData(form));
+    if (dados.botcheck) return;
+    enviar.disabled = true;
+    status.textContent = "Enviando…";
+    try {
+      const resp = await fetch("https://api.web3forms.com/submit", {
+        method: "POST",
+        headers: {"Content-Type": "application/json", "Accept": "application/json"},
+        body: JSON.stringify({
+          access_key: CHAVE,
+          subject: "Mensagem pelo site, de " + dados.name,
+          from_name: "Site Convertendo Crente",
+          name: dados.name,
+          contato: dados.contato,
+          message: dados.message,
+          pagina: location.pathname
+        })
+      });
+      const r = await resp.json().catch(() => ({}));
+      if (!resp.ok || r.success === false) throw new Error("falhou");
+      form.reset();
+      status.textContent = "Mensagem enviada. Obrigado! Vamos responder pelo contato que você deixou.";
+    } catch (erro) {
+      status.textContent = "Não foi possível enviar agora. Tente de novo em instantes ou chame no WhatsApp.";
+    } finally {
+      enviar.disabled = false;
+    }
+  });
 }
