@@ -2,6 +2,16 @@
 
 O que mudou em cada envio, do mais novo pro mais antigo.
 
+## 16/12/2026, 1h15: site instalável como app (O Fruto)
+
+- O site agora pode ser instalado como app no celular (iPhone e Android) e no computador. O app se chama "O Fruto" e abre sem a barra do navegador.
+- Ícone novo do app: maçã mordida em carmesim, folha branca e um aro fino azul-aço, sobre fundo azul-escuro (icon-192.png, icon-512.png, apple-touch-icon.png e icon.svg).
+- Página inicial: botão discreto "Instalar App" no rodapé. No Android/Chrome, instala com um toque. No iPhone, abre um guia de 2 passos (Compartilhar → "Adicionar à Tela de Início"). Quando o site já está aberto como app, o botão some.
+- Página inicial aberta pelo app: aparece uma barra fixa embaixo com Conteúdos, Perguntas e Como entrar (no lugar do botão "Conhecer a comunidade", pra não ter duas barras).
+- Atualizações do site continuam aparecendo na hora: as páginas sempre vêm da internet primeiro. Sem internet, as páginas já visitadas abrem mesmo assim. Vídeos e áudios não passam pelo cache.
+- No iPhone instalado, o topo do site desce o suficiente pra não ficar embaixo do relógio e da bateria.
+- Arquivos: manifest.json, sw.js, icon-192.png, icon-512.png, icon.svg, apple-touch-icon.png, navegacao.js, style.css, index.html, o-fruto.html, conteudos.html, proposta.html, entrar.html, perguntas.html, privacidade.html, instagram.html, 404.html, analise-debate-03-a-mesma-regua.html, HISTORICO.md.
+
 ## 16/12/2026, 0h15: a água sai de onde a pessoa toca
 
 - A proposta: o jato de água agora sai do ponto exato onde a pessoa tocou ou clicou e vai até a muda. Vale tocar em qualquer parte da área da animação, não só em cima da planta. Tocando bem perto da muda, o jato é mais curto e chega mais rápido.

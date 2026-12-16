@@ -100,3 +100,8 @@
     })
     .catch(() => {});
 }
+
+// App instalável (PWA): registra o Service Worker (sw.js) em todas as páginas.
+if ("serviceWorker" in navigator) {
+  addEventListener("load", () => navigator.serviceWorker.register("/sw.js").catch(() => {}));
+}
