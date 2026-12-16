@@ -2,6 +2,13 @@
 
 O que mudou em cada envio, do mais novo pro mais antigo.
 
+## 16/12/2026, 22h45: Instagram direto no perfil, em destaque no fim do menu
+
+- O ícone do Instagram virou o último do menu do celular, depois de Privacidade, num círculo vermelho de destaque. Tocar nele abre direto o perfil @convertendocrente no Instagram.
+- A página com a animação do Instagram (instagram.html) saiu do menu, do rodapé e do sitemap.xml. O arquivo continua no repositório, mas ninguém chega mais nele pelo site.
+- No computador, o Instagram virou um ícone redondo vermelho no fim do menu, depois de "Como entrar". O link do rodapé também abre o perfil.
+- Arquivos: index.html, o-fruto.html, conteudos.html, proposta.html, entrar.html, perguntas.html, privacidade.html, instagram.html, 404.html, style.css, sitemap.xml, README.md, HISTORICO.md.
+
 ## 16/12/2026: navegação mais clara e novidades à vista
 
 - Página inicial: logo abaixo da frase principal aparece a análise mais recente, com o selo "Novo" (ou "Mais recente", depois de 14 dias). Ela sai sozinha do conteudos.json.
