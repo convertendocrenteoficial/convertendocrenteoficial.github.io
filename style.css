@@ -418,3 +418,35 @@ html.chega-esquerda main{animation:chega-esquerda .34s ease-out}
 .menu-ig svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
 .menu-ig:hover{box-shadow:inset 0 0 0 1px rgba(255,150,155,.7),0 0 22px rgba(176,0,15,.6)}
 .menu-ig:active{transform:scale(.94)}
+
+/* ===== Compactação e clareza (16/12/2026, 23h) ===== */
+
+/* Botão do formulário no meio da página Como entrar (só no computador; no celular a barra de baixo já tem) */
+.cta-meio{text-align:center;margin:36px 0 0}
+@media (min-width:760px){ .cta-meio.so-largo{display:block} }
+
+/* Cards "Por onde seguir": o card inteiro é clicável */
+.caminhos .porta{position:relative}
+.caminhos .porta .link-seta::before{content:"";position:absolute;inset:0;border-radius:var(--raio)}
+.caminhos .porta:has(.link-seta:focus-visible){outline:3px solid var(--vermelho-claro);outline-offset:3px}
+.caminhos .porta .link-seta:focus-visible{outline:none}
+
+/* Links dentro do texto: área de toque maior, sem mudar o visual */
+.rodape p a,main p a:not([class]),main li a:not([class]){padding-block:12px}
+
+@media (max-width:759px){
+  /* Menos vazio entre as seções no celular */
+  .secao:not(.compacta){padding-block:40px}
+  /* Cards da home viram linhas: ícone à esquerda, texto à direita */
+  .caminhos{gap:10px}
+  .caminhos .porta{display:grid;grid-template-columns:44px minmax(0,1fr);column-gap:16px;align-items:start;padding:18px 18px 6px}
+  .caminhos .porta .icone{grid-row:1 / span 3;height:40px;max-width:44px;margin:2px 0 0;justify-self:center}
+  .caminhos .porta h3{font-size:20px;margin-bottom:4px}
+  .caminhos .porta p{margin:0;font-size:15.5px;line-height:1.5}
+  .caminhos .porta .link-seta{padding-block:10px;font-size:15px}
+  /* Nomes do menu do celular um pouco maiores e mais claros */
+  .trilho a{font-size:11.5px;letter-spacing:.07em;color:rgba(236,233,228,.74)}
+  /* Barra de baixo some enquanto a pessoa rola pra baixo e volta quando ela rola pra cima */
+  .barra{transition:transform .28s ease}
+  .barra.recolhida{transform:translateY(110%)}
+}
