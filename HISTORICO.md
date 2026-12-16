@@ -2,9 +2,9 @@
 
 O que mudou em cada envio, do mais novo pro mais antigo.
 
-## 16/12/2026, 3h10: jogo da Auditoria Epistêmica abaixo da cruz
+## 16/12/2026, 3h10: jogo da Auditoria Epistêmica no meio da página inicial
 
-- Na página inicial, o jogo "Auditoria Epistêmica" saiu do topo e agora fica logo abaixo da animação da cruz (depois da frase, da novidade e dos botões da capa) e antes de "01 Por que a cruz invertida". Assim a cruz volta a ser a primeira coisa que aparece, e o jogo vem como a próxima parada de quem desce a página.
+- Na página inicial, o jogo "Auditoria Epistêmica" saiu do topo e agora fica no meio da página: depois da animação da cruz e de "01 Por que a cruz invertida", e antes de "02 Por onde seguir". Assim a cruz volta a abrir o site, a explicação da cruz fica colada nela, e o jogo entra entre duas seções inteiras, sem cortar nenhum texto.
 - Nenhum texto mudou. O cronômetro do jogo só corre quando ele aparece na tela, então ficar mais abaixo não atrapalha a medição.
 - Cache do app atualizado (VERSAO v7).
 - Arquivos: index.html, sw.js, HISTORICO.md.
