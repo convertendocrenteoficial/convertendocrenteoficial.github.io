@@ -2,7 +2,15 @@
 
 O que mudou em cada envio, do mais novo pro mais antigo.
 
-## 16/12/2026, 23h: site mais enxuto e direto
+## 15/12/2026, 23h50: som do olho mais alto e água jogada na muda
+
+- Privacidade: o som do vídeo de abertura do olho ficou mais alto (estava bem abaixo dos outros sons do site). Só o som mudou. A imagem do vídeo é a mesma, e o som do toque no olho não mudou.
+- A proposta: tocar na muda agora joga água nela. Um jato vem de um dos lados (alternando a cada toque), faz um arco no ar, bate na muda e espirra pelas folhas. A muda continua crescendo um pouco a cada toque.
+- Som novo pra água (proposta-agua.mp3): jato no ar, splash na hora em que a água bate e gotas pingando das folhas. O volume ficou equilibrado com os outros sons de toque (o anterior estava bem mais alto).
+- A proposta: saiu o ponto vermelho brilhante e a mancha vermelha escura na base do caule da muda (imagem final da abertura).
+- Arquivos: olho-abertura.mp4, proposta-agua.mp3, proposta-final.webp, index.html, o-fruto.html, conteudos.html, proposta.html, privacidade.html, instagram.html (código compartilhado da animação), HISTORICO.md.
+
+## 15/12/2026, 23h05: site mais enxuto e direto
 
 - Página inicial: no celular, os cards "Por onde seguir" viraram linhas mais curtas (ícone ao lado do texto) e o card inteiro é clicável. A home ficou cerca de 770px mais curta no celular.
 - Página inicial: o topo ficou com um parágrafo só. A frase "A página questiona dogma…" foi pro card "Os posts". "Conhecer a comunidade" não se repete mais: o card diz "Conhecer o Fruto" e a faixa vermelha do fim leva a "Quero entrar".
@@ -13,14 +21,14 @@ O que mudou em cada envio, do mais novo pro mais antigo.
 - Celular: nomes do menu um pouco maiores e mais claros, menos espaço vazio entre as seções, links dentro do texto e do rodapé com área de toque maior, e a barra de baixo some enquanto a pessoa rola pra baixo e volta quando ela rola pra cima.
 - Arquivos: index.html, o-fruto.html, proposta.html, entrar.html, style.css, navegacao.js, HISTORICO.md.
 
-## 16/12/2026, 22h45: Instagram direto no perfil, em destaque no fim do menu
+## 15/12/2026, 22h45: Instagram direto no perfil, em destaque no fim do menu
 
 - O ícone do Instagram virou o último do menu do celular, depois de Privacidade, num círculo vermelho de destaque. Tocar nele abre direto o perfil @convertendocrente no Instagram.
 - A página com a animação do Instagram (instagram.html) saiu do menu, do rodapé e do sitemap.xml. O arquivo continua no repositório, mas ninguém chega mais nele pelo site.
 - No computador, o Instagram virou um ícone redondo vermelho no fim do menu, depois de "Como entrar". O link do rodapé também abre o perfil.
 - Arquivos: index.html, o-fruto.html, conteudos.html, proposta.html, entrar.html, perguntas.html, privacidade.html, instagram.html, 404.html, style.css, sitemap.xml, README.md, HISTORICO.md.
 
-## 16/12/2026: navegação mais clara e novidades à vista
+## 15/12/2026, 22h20: navegação mais clara e novidades à vista
 
 - Página inicial: logo abaixo da frase principal aparece a análise mais recente, com o selo "Novo" (ou "Mais recente", depois de 14 dias). Ela sai sozinha do conteudos.json.
 - Análise nova ganha o selo "Novo" no card de Conteúdos e um pontinho vermelho no ícone Conteúdos do menu, por 14 dias. Nesse período, o botão de baixo da página Conteúdos vira "Ler a análise nova".
