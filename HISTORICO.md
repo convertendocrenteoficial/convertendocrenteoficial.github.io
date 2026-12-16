@@ -2,6 +2,11 @@
 
 O que mudou em cada envio, do mais novo pro mais antigo.
 
+## 16/12/2026, 2h00: ícone do app mais vivo
+
+- O ícone do app (a cruz 3D) ficou mais claro e com cores mais vivas: o vermelho do disco está mais intenso e há um brilho vermelho suave em volta, pra destacar na tela do celular. A imagem é a mesma, com o mesmo 3D.
+- Arquivos: icon-192.png, icon-512.png, apple-touch-icon.png, sw.js, HISTORICO.md.
+
 ## 16/12/2026, 1h55: botão do WhatsApp
 
 - Em todas as páginas aparece um botão verde redondo do WhatsApp no canto de baixo, à direita. Tocar nele abre a conversa com o número +55 61 99398-4088.
