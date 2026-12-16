@@ -1,0 +1,88 @@
+// Service Worker do site (app instalável).
+// Páginas, CSS, JS, conteudos.json e imagens: sempre buscados na internet primeiro (atualização aparece na hora);
+// a cópia guardada só é usada quando a pessoa está sem conexão.
+// Fontes ficam guardadas para abrir rápido e funcionar offline.
+// Vídeos, áudios, PDFs e zips passam direto, sem cache (não atrapalha o play nem o avanço do vídeo).
+// Para forçar a limpeza do cache em todo mundo, troque o número da VERSAO.
+const VERSAO = "v2";
+const CACHE_PAGINAS = "fruto-paginas-" + VERSAO;
+const CACHE_ARQUIVOS = "fruto-arquivos-" + VERSAO;
+
+const ESSENCIAIS = [
+  "/", "/index.html", "/style.css", "/navegacao.js", "/conteudos.json", "/manifest.json",
+  "/marca-128.webp", "/favicon-64.png", "/fruto.svg", "/icon-192.png", "/icon-512.png", "/apple-touch-icon.png",
+  "/bodoni-moda-700.woff2", "/bodoni-moda-400-italic.woff2", "/inter-400.woff2"
+];
+
+self.addEventListener("install", (e) => {
+  e.waitUntil(
+    caches.open(CACHE_PAGINAS)
+      .then((c) => Promise.all(ESSENCIAIS.map((u) => c.add(new Request(u, {cache: "reload"})).catch(() => {}))))
+      .then(() => self.skipWaiting())
+  );
+});
+
+self.addEventListener("activate", (e) => {
+  e.waitUntil(
+    caches.keys()
+      .then((nomes) => Promise.all(nomes.filter((n) => n.startsWith("fruto-") && n !== CACHE_PAGINAS && n !== CACHE_ARQUIVOS).map((n) => caches.delete(n))))
+      .then(() => self.clients.claim())
+  );
+});
+
+const MIDIA = /\.(mp4|webm|mov|mp3|m4a|ogg|wav|pdf|zip|whl)$/i;
+const SEMPRE_NOVO = /\.(html|css|js|json)$/i;
+const FONTE = /\.(woff2?|ttf|otf)$/i;
+const IMAGEM = /\.(webp|png|jpe?g|svg|gif|avif|ico)$/i;
+
+// Internet primeiro; sem conexão, usa a cópia guardada.
+async function redePrimeiro(req, ehPagina, nomeCache = CACHE_PAGINAS, opcoes = {cache: "no-cache"}) {
+  const cache = await caches.open(nomeCache);
+  try {
+    const resp = await fetch(req, opcoes);
+    if (resp.ok) cache.put(req, resp.clone());
+    return resp;
+  } catch (erro) {
+    const guardado = await cache.match(req, {ignoreSearch: true});
+    if (guardado) return guardado;
+    if (ehPagina) {
+      const inicio = await cache.match("/");
+      if (inicio) return inicio;
+    }
+    throw erro;
+  }
+}
+
+// Cópia guardada primeiro (fontes nunca mudam de nome sem mudar de arquivo).
+async function cachePrimeiro(req) {
+  const cache = await caches.open(CACHE_ARQUIVOS);
+  const guardado = await cache.match(req);
+  if (guardado) return guardado;
+  const resp = await fetch(req);
+  if (resp.ok || resp.type === "opaque") cache.put(req, resp.clone());
+  return resp;
+}
+
+self.addEventListener("fetch", (e) => {
+  const req = e.request;
+  if (req.method !== "GET" || req.headers.has("range")) return;
+  const url = new URL(req.url);
+
+  // Fontes do Google usadas pela página da análise.
+  if (url.hostname === "fonts.gstatic.com") { e.respondWith(cachePrimeiro(req)); return; }
+  if (url.hostname === "fonts.googleapis.com") { e.respondWith(redePrimeiro(req, false, CACHE_ARQUIVOS, {})); return; }
+  if (url.origin !== self.location.origin) return;
+
+  const caminho = url.pathname;
+  if (caminho === "/sw.js" || MIDIA.test(caminho)) return;
+
+  if (req.mode === "navigate" || req.destination === "document") {
+    e.respondWith(redePrimeiro(req, true));
+  } else if (SEMPRE_NOVO.test(caminho)) {
+    e.respondWith(redePrimeiro(req, false));
+  } else if (FONTE.test(caminho)) {
+    e.respondWith(cachePrimeiro(req));
+  } else if (IMAGEM.test(caminho)) {
+    e.respondWith(redePrimeiro(req, false, CACHE_ARQUIVOS, {}));
+  }
+});

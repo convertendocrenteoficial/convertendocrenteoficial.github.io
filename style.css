@@ -27,7 +27,7 @@
   --f-texto:"Inter",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
   --f-marca:"Grenze Gotisch","Bodoni Moda",Georgia,serif;
   /* formas e espaços */
-  --raio:14px; --pilula:999px; --gutter:max(5vw,18px);
+  --raio:14px; --pilula:999px; --gutter:max(5vw,18px,env(safe-area-inset-left,0px),env(safe-area-inset-right,0px));
   --sombra:inset 0 1px 0 rgba(255,255,255,.04),0 14px 34px rgba(0,0,0,.35);
   --grao:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='g'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23g)'/%3E%3C/svg%3E");
 }
@@ -70,7 +70,7 @@ h3{font-size:21px;line-height:1.25;margin-bottom:8px}
    ========================================================= */
 
 /* cabeçalho */
-.topo{border-bottom:1px solid var(--linha);background:var(--preto);position:relative;z-index:10}
+.topo{border-bottom:1px solid var(--linha);background:var(--preto);position:relative;z-index:10;padding-top:env(safe-area-inset-top,0px)}
 .topo .wrap{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:64px}
 .marca{display:inline-flex;align-items:center;gap:10px;font:600 23px/1 var(--f-marca);color:var(--texto);text-decoration:none;padding-block:10px}
 .marca img{width:32px;height:32px;flex:none}
