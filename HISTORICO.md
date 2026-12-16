@@ -2,6 +2,14 @@
 
 O que mudou em cada envio, do mais novo pro mais antigo.
 
+## 16/12/2026, 15h10: jogo Sócrates × Trasímaco no lugar da Auditoria Epistêmica
+
+- Na página inicial, o jogo "Auditoria Epistêmica" saiu e entrou o jogo novo "Sócrates × Trasímaco", no mesmo lugar: logo depois da capa com a animação da cruz ("Ver a página no Instagram") e antes de "01 Por que a cruz invertida".
+- O jogo veio do arquivo enviado (jogo-na-inicial.zip), com o título e o texto de apresentação dele como vieram. Só ficou de fora o número "02" em cima do título, porque o jogo agora vem antes da seção 01.
+- O resto da página não mudou: textos, título e descrição da página, botões do WhatsApp e do envelope seguem iguais.
+- Cache do app atualizado (VERSAO v10).
+- Arquivos: index.html, jogo-socrates.js (novo), sw.js, HISTORICO.md.
+
 ## 16/12/2026, 14h40: jogo da Auditoria Epistêmica de volta à página inicial
 
 - O jogo "Auditoria Epistêmica" voltou para a página inicial, no mesmo lugar de antes: logo depois da capa com a animação da cruz ("Ver a página no Instagram") e antes de "01 Por que a cruz invertida".
