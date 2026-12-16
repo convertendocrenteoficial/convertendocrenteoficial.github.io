@@ -518,21 +518,26 @@
     if (!rodando) { rodando = true; requestAnimationFrame(soTinta); }
   };
 
-  // Rega (página A proposta): gotas de água caem de cima sobre a muda e respingam nas folhas.
-  let agua = [];
-  const regar = (onda = 0) => {
-    // a água cai em quatro ondas seguidas, como um regador, não num estouro só
-    if (onda < 3) setTimeout(() => regar(onda + 1), 170);
+  // Água jogada (página A proposta): um jato de água vem de um dos lados, faz um arco no ar,
+  // bate na muda de uma vez só e espirra pelas folhas. Cada toque joga de um lado diferente.
+  let agua = [], ladoAgua = Math.random() < 0.5 ? -1 : 1;
+  const QUADROS_ATE_BATER = 18;   // ~0,3 s: o splash do som e o crescimento da muda acontecem nessa hora
+  const regar = () => {
+    ladoAgua = -ladoAgua;
     const c = centro();
     const tam = c.w / 140;
-    for (let i = 0; i < 20; i++) {
+    const x0 = c.x + ladoAgua * c.w * 0.62, y0 = c.y - c.w * 0.05;
+    for (let i = 0; i < 46; i++) {
+      const r = tam * (0.8 + Math.random() * 1.7);
+      const T = QUADROS_ATE_BATER + Math.round((Math.random() - 0.5) * 5) + (i < 8 ? 2 : 0);
+      const tx = c.x + (Math.random() - 0.5) * c.w * 0.3 - ladoAgua * c.w * 0.04;
+      const ty = c.y + c.w * (-0.16 + Math.random() * 0.26);
+      const sx = x0 + (Math.random() - 0.5) * c.w * 0.06, sy = y0 + (Math.random() - 0.5) * c.w * 0.06;
+      const grav = r * 0.07;
       agua.push({
-        x: c.x + (Math.random() - 0.5) * c.w * 0.5,
-        y: c.y - c.w * (0.38 + Math.random() * 0.7),
-        vx: (Math.random() - 0.5) * tam * 0.6,
-        vy: tam * (1.2 + Math.random() * 1.6),
-        r: tam * (1.1 + Math.random() * 1.5),
-        alvo: c.y + c.w * (-0.18 + Math.random() * 0.36),
+        x: sx, y: sy, r, t: 0, T,
+        vx: (tx - sx) / T,
+        vy: (ty - sy - 0.5 * grav * T * T) / T,
         respingo: false, vida: 1,
       });
     }
@@ -542,7 +547,9 @@
     ctx.save();
     ctx.globalAlpha = Math.max(0, Math.min(1, g.vida));
     ctx.translate(g.x, g.y);
-    const alto = g.respingo ? 1 : Math.min(2.4, 1 + g.vy / (g.r * 4));
+    const vel = Math.hypot(g.vx, g.vy);
+    const alto = g.respingo ? 1 : Math.min(2.6, 1 + vel / (g.r * 4));
+    if (!g.respingo) ctx.rotate(Math.atan2(g.vy, g.vx) - Math.PI / 2);
     ctx.scale(1, alto);
     const gr = ctx.createRadialGradient(-g.r * 0.3, -g.r * 0.35, g.r * 0.05, 0, 0, g.r);
     gr.addColorStop(0, "rgba(255,255,255,.95)");
@@ -559,10 +566,11 @@
       g.x += g.vx; g.y += g.vy;
       if (!g.respingo) {
         g.vy += g.r * 0.07;
-        if (g.y >= g.alvo) {
+        if (++g.t >= g.T) {
+          // bateu na muda: espirra pra cima e pros lados, continuando um pouco na direção do jato
           g.vida = 0;
-          for (let k = 0; k < 3; k++) novas.push({x: g.x, y: g.y, vx: (Math.random() - 0.5) * g.r * 1.4,
-            vy: -g.r * (0.6 + Math.random() * 0.9), r: g.r * 0.4, respingo: true, vida: 0.9});
+          for (let k = 0; k < 4; k++) novas.push({x: g.x, y: g.y, vx: g.vx * 0.35 + (Math.random() - 0.5) * g.r * 1.8,
+            vy: -g.r * (0.5 + Math.random() * 1.1), r: g.r * (0.3 + Math.random() * 0.25), respingo: true, vida: 0.9});
         }
       } else {
         g.vy += g.r * 0.25; g.vida -= 0.04;
@@ -764,7 +772,7 @@
       if (calmo) return;
       ajustarTela();
       regar();
-      setTimeout(crescer, 350);   // a planta reage quando a água chega
+      setTimeout(crescer, 300);   // a planta reage quando a água bate
       return;
     }
     respingo.currentTime = 0;
