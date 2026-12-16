@@ -7,7 +7,8 @@ O que mudou em cada envio, do mais novo pro mais antigo.
 - Privacidade: o som do vídeo de abertura do olho ficou mais alto (estava bem abaixo dos outros sons do site). Só o som mudou. A imagem do vídeo é a mesma, e o som do toque no olho não mudou.
 - A proposta: tocar na muda agora joga água nela. Um jato vem de um dos lados (alternando a cada toque), faz um arco no ar, bate na muda e espirra pelas folhas. A muda continua crescendo um pouco a cada toque.
 - Som novo pra água (proposta-agua.mp3): jato no ar, splash na hora em que a água bate e gotas pingando das folhas. O volume ficou equilibrado com os outros sons de toque (o anterior estava bem mais alto).
-- Arquivos: olho-abertura.mp4, proposta-agua.mp3, index.html, o-fruto.html, conteudos.html, proposta.html, privacidade.html, instagram.html (código compartilhado da animação), HISTORICO.md.
+- A proposta: saiu o ponto vermelho brilhante e a mancha vermelha escura na base do caule da muda (imagem final da abertura).
+- Arquivos: olho-abertura.mp4, proposta-agua.mp3, proposta-final.webp, index.html, o-fruto.html, conteudos.html, proposta.html, privacidade.html, instagram.html (código compartilhado da animação), HISTORICO.md.
 
 ## 15/12/2026, 23h05: site mais enxuto e direto
 
