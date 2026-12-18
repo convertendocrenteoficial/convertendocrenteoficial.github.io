@@ -29,6 +29,126 @@
 <link rel="preload" href="bodoni-moda-400-italic.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="inter-400.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="style.css">
+<style>
+/* Área de Membros, abas de Conteúdos, modal de autenticação e leitor seguro */
+.membros-barra{display:flex;justify-content:center;align-items:center;margin:20px auto 0;min-height:44px}
+.membros-info{margin:0;color:var(--texto-2);font:500 14px/1.4 var(--f-texto)}
+.btn-membros{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:10px 22px;border:1px solid var(--vermelho-claro);border-radius:var(--pilula);background:rgba(148,0,8,.22);color:var(--texto);font:600 14.5px/1.1 var(--f-texto);cursor:pointer;transition:background-color .18s,border-color .18s,transform .12s;-webkit-tap-highlight-color:transparent}
+.btn-membros:hover{background:var(--vermelho);border-color:var(--vermelho);color:#fff}
+.btn-membros:active{transform:scale(.98)}
+.membros-logado{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:10px 14px;padding:8px 10px 8px 16px;border:1px solid var(--linha-2);border-radius:var(--pilula);background:rgba(21,21,21,.9)}
+.membros-id{display:inline-flex;align-items:center;gap:8px;min-width:0}
+.membros-nome{font:600 14px/1.2 var(--f-texto);color:var(--texto);max-width:180px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.role-pill{display:inline-flex;align-items:center;padding:4px 9px;border-radius:var(--pilula);background:rgba(148,0,8,.28);border:1px solid rgba(244,81,92,.45);color:var(--vermelho-claro-2);font:600 11px/1 var(--f-texto);letter-spacing:.07em;text-transform:uppercase}
+.btn-secundario{display:inline-flex;align-items:center;justify-content:center;min-height:36px;padding:0 14px;border:1px solid var(--linha-2);border-radius:var(--pilula);background:transparent;color:var(--texto-2);font:500 13.5px/1 var(--f-texto);cursor:pointer;transition:border-color .18s,color .18s}
+.btn-secundario:hover,.btn-secundario:focus-visible{border-color:var(--texto-2);color:var(--texto)}
+.btn-secundario:disabled{opacity:.5;cursor:wait}
+
+/* Abas da página Conteúdos */
+.abas-wrap{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin-top:20px}
+.aba-btn{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:10px 18px;border:1px solid var(--linha-2);border-radius:var(--pilula);background:rgba(21,21,21,.7);color:var(--texto-2);font:500 14.5px/1.2 var(--f-texto);cursor:pointer;text-align:center;transition:background-color .18s,border-color .18s,color .18s;-webkit-tap-highlight-color:transparent}
+.aba-btn:hover{border-color:var(--vermelho-claro);color:var(--texto)}
+.aba-btn[aria-selected="true"]{background:var(--texto);border-color:var(--texto);color:var(--preto);font-weight:600}
+.aba-btn[hidden],[data-painel][hidden]{display:none}
+.secao-conteudo{padding-top:clamp(28px,5vw,56px)}
+
+/* Botão estilizado como link-seta */
+.btn-link-seta{background:none;border:0;padding:12px 0;cursor:pointer;font-family:var(--f-texto);text-align:left}
+
+/* Cards de acesso restrito / solicitação */
+.trava-card{display:grid;justify-items:center;text-align:center;gap:12px;max-width:34rem;margin:0 auto;padding:30px 24px;border:1px solid var(--linha-2);border-radius:var(--raio);background:linear-gradient(160deg,rgba(148,0,8,.12),var(--grafite-2) 55%);box-shadow:var(--sombra)}
+.trava-marca{display:grid;place-items:center;width:54px;height:54px;border-radius:50%;background:rgba(148,0,8,.22);border:1px solid rgba(244,81,92,.45);color:var(--vermelho-claro)}
+.trava-icone{fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.trava-card h3{margin:0;font-size:clamp(22px,3.2vw,28px)}
+.trava-card p{margin:0;color:var(--texto-2);max-width:44ch}
+.trava-meta{font-size:13.5px;color:var(--texto-2)}
+.trava-acoes{display:flex;flex-wrap:wrap;justify-content:center;gap:10px;margin-top:4px}
+.trava-form{display:grid;gap:12px;width:100%;max-width:24rem;margin-top:6px;text-align:left}
+.trava-campo{display:grid;gap:6px;font:500 14px/1.4 var(--f-texto);color:var(--texto-2)}
+.trava-campo input{width:100%;padding:11px 12px;border:1px solid var(--linha-2);border-radius:10px;background:var(--preto);color:var(--texto);font:400 16px/1.4 var(--f-texto)}
+.trava-campo input:focus-visible{outline:2px solid var(--vermelho-claro);outline-offset:1px}
+.trava-form .botao{width:100%;cursor:pointer}
+.trava-form .botao:disabled{opacity:.6;cursor:wait}
+
+.status-pill{display:inline-flex;align-items:center;padding:5px 12px;border-radius:var(--pilula);font:600 12px/1.2 var(--f-texto);letter-spacing:.05em;text-transform:uppercase;border:1px solid var(--linha-2);color:var(--texto-2);background:var(--preto)}
+.status-pendente{color:#FCD34D;border-color:rgba(245,158,11,.45);background:rgba(245,158,11,.12)}
+.status-aprovada{color:#86EFAC;border-color:rgba(34,197,94,.45);background:rgba(34,197,94,.12)}
+.status-recusada{color:var(--vermelho-claro-2);border-color:rgba(244,81,92,.5);background:rgba(148,0,8,.22)}
+
+/* Painel Admin */
+.admin-topo{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:4px}
+.admin-contagem{margin:0;color:var(--texto-2);font:500 14px/1.4 var(--f-texto)}
+.admin-card-head{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 12px;margin-bottom:12px}
+.admin-card-head h3{margin:0;font-size:21px}
+.admin-dados{display:grid;gap:8px;margin:0 0 14px;padding:12px 0;border-block:1px solid var(--linha)}
+.admin-dados>div{display:grid;gap:2px}
+.admin-dados dt{font:600 11px/1.3 var(--f-texto);letter-spacing:.08em;text-transform:uppercase;color:var(--texto-2)}
+.admin-dados dd{margin:0;color:var(--texto);font:400 15px/1.4 var(--f-texto);word-break:break-word}
+.admin-acoes{display:flex;flex-wrap:wrap;gap:10px}
+.btn-admin{flex:1 1 120px;min-height:44px;padding:10px 16px;border-radius:var(--pilula);font:600 14.5px/1 var(--f-texto);cursor:pointer;border:1px solid transparent;transition:opacity .15s,transform .12s,background-color .18s}
+.btn-admin:active{transform:scale(.98)}
+.btn-admin:disabled{opacity:.5;cursor:wait}
+.btn-aprovar{background:#15803D;color:#fff}
+.btn-aprovar:hover{background:#166534}
+.btn-recusar{background:transparent;border-color:rgba(244,81,92,.55);color:var(--vermelho-claro-2)}
+.btn-recusar:hover{background:rgba(148,0,8,.28);color:#fff}
+
+/* Modal de autenticação */
+.auth-dialog{width:min(94vw,430px);max-height:calc(100dvh - 24px);overflow:auto}
+.auth-dialog[open]{margin:auto}
+body:has(dialog[open]) .topo{view-transition-name:none}
+.auth-box{position:relative;padding:26px 22px 22px}
+.auth-kicker{margin:0 0 4px;font:600 11px/1.3 var(--f-texto);letter-spacing:.1em;text-transform:uppercase;color:var(--vermelho-claro)}
+.auth-tabs{display:grid;grid-template-columns:1fr 1fr;gap:4px;margin:16px 0 14px;padding:3px;border:1px solid var(--linha-2);border-radius:var(--pilula);background:var(--preto)}
+.auth-tabs button{min-height:38px;border:0;border-radius:var(--pilula);background:transparent;color:var(--texto-2);font:600 13.5px/1 var(--f-texto);cursor:pointer}
+.auth-tabs button[aria-selected="true"]{background:var(--texto);color:var(--preto)}
+.auth-tabs[hidden],.auth-oauth[hidden],.auth-aviso-config[hidden],.auth-lgpd[hidden],.auth-link[hidden]{display:none}
+.auth-aviso-config{margin:0 0 12px;padding:10px 12px;border:1px solid rgba(245,158,11,.45);border-radius:10px;background:rgba(245,158,11,.12);color:#FDE68A;font:400 13.5px/1.45 var(--f-texto)}
+.auth-form{padding:0;gap:12px}
+.auth-form label[hidden]{display:none}
+.auth-google{display:inline-flex;align-items:center;justify-content:center;gap:10px;width:100%;min-height:46px;padding:10px 14px;border:1px solid var(--linha-2);border-radius:var(--pilula);background:#fff;color:#111;font:600 14.5px/1 var(--f-texto);cursor:pointer}
+.auth-google:hover{background:#F3F1EF}
+.auth-google:disabled{opacity:.6;cursor:wait}
+.auth-sep{display:flex;align-items:center;gap:10px;margin:12px 0;color:var(--texto-2);font-size:12.5px}
+.auth-sep::before,.auth-sep::after{content:"";flex:1;height:1px;background:var(--linha)}
+.auth-status{margin:0;font:500 13.5px/1.45 var(--f-texto);min-height:0}
+.auth-status:empty{display:none}
+.auth-status[data-tipo="erro"]{color:var(--vermelho-claro-2)}
+.auth-status[data-tipo="ok"]{color:#86EFAC}
+.auth-lgpd{margin:2px 0 0;color:var(--texto-2);font:400 12.5px/1.45 var(--f-texto);text-align:center}
+.auth-lgpd a{color:var(--vermelho-claro)}
+.auth-links{display:flex;justify-content:center;margin-top:2px}
+.auth-link{background:none;border:0;padding:8px 10px;color:var(--texto-2);font:500 13.5px/1.2 var(--f-texto);text-decoration:underline;text-underline-offset:3px;cursor:pointer}
+.auth-link:hover{color:var(--texto)}
+
+/* Leitor seguro (iframe sandbox) */
+.leitor-dialog{width:min(98vw,1080px);height:min(94vh,880px);max-width:none;max-height:none;padding:0;border:1px solid var(--linha-2);border-radius:var(--raio);background:var(--preto);color:var(--texto);overflow:hidden}
+.leitor-dialog[open]{display:flex;flex-direction:column}
+.leitor-dialog::backdrop{background:rgba(0,0,0,.82)}
+.leitor-topo{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 16px;background:var(--grafite);border-bottom:1px solid var(--linha);flex:none}
+.leitor-titulo{margin:0;font:700 clamp(17px,2.4vw,21px)/1.2 var(--f-titulo);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.leitor-fechar{flex:none;min-height:38px;padding:0 16px;border:1px solid var(--linha-2);border-radius:var(--pilula);background:transparent;color:var(--texto);font:600 13.5px/1 var(--f-texto);cursor:pointer}
+.leitor-fechar:hover{border-color:var(--vermelho-claro);color:var(--vermelho-claro)}
+.leitor-corpo{flex:1 1 auto;min-height:0;overflow:auto;background:var(--preto)}
+.leitor-frame{display:block;width:100%;height:100%;border:0;background:#fff}
+.leitor-texto{max-width:42rem;margin:0 auto;padding:28px 20px 44px;font:400 16.5px/1.7 var(--f-texto);color:var(--texto)}
+.leitor-texto p{margin:0 0 1.05em}
+.leitor-msg{margin:0;padding:40px 20px;text-align:center;color:var(--texto-2)}
+.leitor-arquivo{display:grid;justify-items:center;gap:16px;padding:48px 20px;text-align:center;color:var(--texto-2)}
+
+@media (max-width:759px){
+  .topo .wrap{min-height:54px}
+  .marca{font-size:21px;padding-block:8px}
+  .palco{width:clamp(228px,69vw,285px)}
+  .abas-wrap{display:grid;grid-template-columns:1fr;width:100%;max-width:340px;margin:16px auto 0}
+  .aba-btn{width:100%;font-size:14px;padding:10px 14px}
+  .membros-logado{border-radius:16px;padding:10px 12px}
+  .trava-card{padding:24px 18px}
+  .leitor-dialog{width:100vw;height:100dvh;border-radius:0;border:0}
+  .rodape nav{gap:0 16px;max-width:336px;margin:12px auto;font-size:14px}
+  .rodape nav a{padding-block:10px;white-space:nowrap}
+}
+</style>
 </head>
 <body>
 <a class="pular" href="#conteudo">Pular para o conteúdo</a>
@@ -76,44 +196,51 @@
     </div>
     <p class="rotulo">Convertendo Crente</p>
     <h1>Conteúdos</h1>
-    <p class="sub">Análises e materiais de estudo abertos a qualquer pessoa.</p>
-    <nav class="atalhos" aria-label="Seções">
-      <a href="#debates">Análise espelho do debate temático</a>
-      <a href="#leitura">Guia de leitura e fricção</a>
-    </nav>
+    <p class="sub">Guias de estudo e análises dos debates temáticos da comunidade Fruto.</p>
+    <div class="membros-barra" data-membros-barra>
+      <a class="btn-membros" href="#entrar">Área de Membros / Entrar</a>
+    </div>
+    <div class="abas-wrap" role="tablist" aria-label="Áreas de Conteúdos">
+      <button type="button" class="aba-btn" role="tab" id="tab-guias" data-aba="guias" aria-controls="guias" aria-selected="true">Guias</button>
+      <button type="button" class="aba-btn" role="tab" id="tab-debates" data-aba="debates" aria-controls="debates" aria-selected="false">Análises dos Debates Temáticos</button>
+      <button type="button" class="aba-btn" role="tab" id="tab-admin" data-aba="admin" aria-controls="admin" aria-selected="false" hidden>Aprovações (Admin)</button>
+    </div>
   </div>
 </section>
 
-<section class="secao sem-borda wrap" id="debates" aria-labelledby="t-debates">
+<section class="secao sem-borda secao-conteudo wrap" id="guias" role="tabpanel" aria-labelledby="tab-guias" data-painel="guias">
   <div class="cabeca">
     <p class="num">01</p>
-    <h2 id="t-debates">Análise espelho do debate temático</h2>
-    <p>O tema sai da enquete de segunda, a turma da Semente&nbsp;🌱 debate na terça e a análise vem depois, sem o nome de quem participou.</p>
+    <h2 id="t-guias">Guias</h2>
+    <p>Materiais de leitura, estudo e método organizados para membros cadastrados.</p>
   </div>
-  <div class="itens-conteudo" data-serie="debate">
-    <article class="item-conteudo">
-      <p class="tipo">Debate 03 da Semente&nbsp;🌱</p>
-      <h3>Crer e pensar criticamente: a mesma régua para todos?</h3>
-      <p>Uma leitura crítica sobre convicções, evidências e as armadilhas do próprio raciocínio.</p>
-      <p class="como">Dá pra ler direto ou por módulos, testar os cinco critérios da régua, anotar reflexões e fazer um exercício com devolutiva.</p>
-      <p class="meta">8 e 9 de dezembro de 2026 · cerca de 15 min</p>
-      <a class="link-seta" href="analise-debate-03-a-mesma-regua.html">Abrir a análise</a>
-    </article>
+  <div class="itens-conteudo" data-lista-guias>
+    <p class="vazio">Carregando…</p>
   </div>
 </section>
 
-<section class="secao grafite" id="leitura" aria-labelledby="t-leitura">
-  <div class="wrap">
-    <div class="cabeca">
-      <p class="num">02</p>
-      <h2 id="t-leitura">Guia de leitura e fricção</h2>
-      <p>Cada livro escolhido no Clube de Fontes e Leitura ganha um guia, que termina em debate. Aqui ficam as análises desses debates.</p>
-    </div>
-    <div class="itens-conteudo" data-serie="leitura">
-    <p class="vazio">Nenhuma análise liberada aqui ainda.</p>
-    </div>
+<section class="secao sem-borda secao-conteudo wrap" id="debates" role="tabpanel" aria-labelledby="tab-debates" data-painel="debates" hidden>
+  <div class="cabeca">
+    <p class="num">02</p>
+    <h2 id="t-debates">Análises dos Debates Temáticos</h2>
+    <p>Análises espelho dos debates da comunidade, com fontes e exercícios, liberadas para participantes aprovados.</p>
+  </div>
+  <div class="itens-conteudo" data-lista-debates>
+    <p class="vazio">Carregando…</p>
   </div>
 </section>
+
+<section class="secao sem-borda secao-conteudo wrap" id="admin" role="tabpanel" aria-labelledby="tab-admin" data-painel="admin" hidden>
+  <div class="cabeca">
+    <p class="num">Admin</p>
+    <h2 id="t-admin">Aprovações (Admin)</h2>
+    <p>Solicitações de acesso às análises dos debates temáticos.</p>
+  </div>
+  <div class="itens-conteudo" data-lista-admin>
+    <p class="vazio">Carregando…</p>
+  </div>
+</section>
+<noscript><div class="wrap"><p class="vazio">A Área de Membros precisa de JavaScript ligado para funcionar.</p></div></noscript>
 
 <section class="faixa" aria-labelledby="t-faixa">
   <div class="wrap">
@@ -798,31 +925,6 @@
   }
 }
 </script>
-<script>
-{
-  const esc = (t) => String(t ?? "").replace(/[&<>"']/g, (c) => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"}[c]));
-  // Selo "Novo" por 14 dias a partir da data da análise (o mesmo prazo do menu e da página inicial).
-  const novo = (i) => { const d = (Date.now() - new Date(i.data + "T12:00:00").getTime()) / 864e5; return d >= -1 && d <= 14; };
-  const cartao = (i) => `
-    <article class="item-conteudo">
-      <p class="tipo">${novo(i) ? '<span class="selo-novo">Novo</span>' : ""}${esc(i.origem)}</p>
-      <h3>${esc(i.titulo)}</h3>
-      <p>${esc(i.resumo)}</p>${i.como_funciona ? `
-      <p class="como">${esc(i.como_funciona)}</p>` : ""}
-      <p class="meta">${[i.data_texto, i.leitura].filter(Boolean).map(esc).join(" · ")}</p>
-      <a class="link-seta" href="${esc(i.arquivo)}">Abrir a análise</a>
-    </article>`;
-  fetch("conteudos.json", {cache: "no-cache"})
-    .then((r) => r.json())
-    .then((itens) => {
-      itens.sort((a, b) => String(b.data || "").localeCompare(String(a.data || "")));
-      for (const caixa of document.querySelectorAll("[data-serie]")) {
-        const lista = itens.filter((i) => i.serie === caixa.dataset.serie);
-        caixa.innerHTML = lista.length ? lista.map(cartao).join("") : '<p class="vazio">Nenhuma análise liberada aqui ainda.</p>';
-      }
-    })
-    .catch(() => {});
-}
-</script>
+<script type="module" src="js/conteudos-membros.js"></script>
 </body>
 </html>

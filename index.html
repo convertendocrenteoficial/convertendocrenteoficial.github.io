@@ -52,6 +52,87 @@
   .barra-app a:active{color:#f4efe9;transform:scale(.975);transition:transform 90ms ease-out}
   .barra-app svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.4;stroke-linecap:round;stroke-linejoin:round}
 }
+
+/* Ajustes específicos da página inicial: mobile, novidades, dica de scroll e alinhamento */
+.novidade{border-color:rgba(244,81,92,.42);background:linear-gradient(135deg,rgba(148,0,8,.18),rgba(29,29,29,.88))}
+.novidade:hover{border-color:var(--vermelho-claro);background:linear-gradient(135deg,rgba(148,0,8,.28),rgba(29,29,29,.94))}
+.novidade-texto{display:grid;gap:2px;min-width:0}
+.novidade-rotulo{font:600 11px/1.25 var(--f-texto);letter-spacing:.08em;text-transform:uppercase;color:var(--vermelho-claro-2)}
+.novidade-titulo{font:600 14.5px/1.3 var(--f-texto);color:var(--texto)}
+
+/* Dica visual de rolagem vertical na capa */
+.dica-scroll{display:inline-flex;align-items:center;justify-content:center;gap:6px;margin:18px auto 0;padding:8px 14px;border-radius:var(--pilula);color:var(--texto-2);text-decoration:none;font:500 11.5px/1 var(--f-texto);letter-spacing:.1em;text-transform:uppercase;opacity:.82;transition:color .2s,opacity .2s}
+.dica-scroll:hover,.dica-scroll:focus-visible{color:var(--texto);opacity:1}
+.dica-scroll svg{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+@media (prefers-reduced-motion:no-preference){
+  .dica-scroll svg{animation:dica-desce 2s ease-in-out infinite}
+  @keyframes dica-desce{0%,100%{transform:translateY(0)}50%{transform:translateY(4px)}}
+}
+
+/* Destaque do card Conteúdos em "Por onde seguir" */
+.caminhos .porta-destaque{border-color:rgba(244,81,92,.45);background:linear-gradient(160deg,rgba(148,0,8,.16),var(--grafite-2) 55%)}
+.caminhos .porta-destaque:hover{border-color:var(--vermelho-claro)}
+.porta-topo{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-bottom:8px}
+.porta-topo h3{margin:0}
+.porta-topo .selo-novo{margin:0;padding:4px 8px;font-size:10px}
+.porta-topo .selo-novo[hidden]{display:none}
+.porta-recentes{position:relative;z-index:2;list-style:none;margin:10px 0 8px;padding:10px 0 0;border-top:1px solid rgba(255,255,255,.08);display:grid;gap:8px}
+.porta-recentes li{display:block}
+.porta-recentes a{display:grid;gap:2px;padding:8px 10px;border-radius:10px;background:rgba(11,11,11,.48);border:1px solid rgba(255,255,255,.08);color:var(--texto);text-decoration:none;font:500 13.5px/1.35 var(--f-texto);transition:border-color .2s,background-color .2s}
+.porta-recentes a:hover,.porta-recentes a:focus-visible{border-color:var(--vermelho-claro);background:rgba(11,11,11,.72);color:var(--texto)}
+.porta-recentes .rec-meta{font:600 10.5px/1.25 var(--f-texto);letter-spacing:.06em;text-transform:uppercase;color:var(--vermelho-claro-2)}
+.porta-acoes{display:flex;flex-wrap:wrap;align-items:center;gap:4px 14px;margin-top:auto}
+.porta-acoes .link-seta{margin-top:0}
+.porta-membros{position:relative;z-index:2;display:inline-flex;align-items:center;min-height:36px;padding:6px 12px;border:1px solid rgba(244,81,92,.45);border-radius:var(--pilula);background:rgba(148,0,8,.18);color:var(--texto);text-decoration:none;font:600 12.5px/1 var(--f-texto);transition:background-color .18s,border-color .18s}
+.porta-membros:hover,.porta-membros:focus-visible{background:var(--vermelho);border-color:var(--vermelho);color:#fff}
+
+@media (max-width:759px){
+  /* Cabeçalho e trilho mais compactos e alinhados */
+  .topo .wrap{min-height:54px}
+  .marca{font-size:21px;padding-block:8px}
+  .trilho{gap:4px;padding:4px 36px 10px max(var(--gutter),12px);align-items:start}
+  .trilho a{min-width:70px;gap:6px;padding:3px 3px 2px;font-size:11px;letter-spacing:.05em}
+  .trilho svg{width:40px;height:40px;padding:9px}
+  .trilho a.tem-novo::before{top:2px;left:calc(50% + 10px)}
+  .topo::after{right:11px;bottom:50px;width:8px;height:8px;border-color:var(--texto);opacity:calc(var(--seta-trilho) * .85)}
+
+  /* Capa: reduz animação de ~330px para <=285px e enquadra o título acima da dobra */
+  .capa:has(.abertura){padding-top:8px;padding-bottom:24px}
+  .abertura{margin-top:-38px;margin-bottom:0}
+  .palco{width:clamp(228px,69vw,285px);margin-bottom:-48px}
+  .som{min-height:32px;font-size:12.5px}
+  .rotulo{font-size:12px;margin-bottom:6px}
+  h1.frase{font-size:clamp(28px,7.9vw,35px);line-height:1.06;max-width:16ch}
+  .frase span{display:inline}
+  .novidade{width:100%;max-width:340px;margin:12px auto 0;padding:9px 14px;gap:10px;border-radius:16px}
+  .novidade-titulo{font-size:13.5px}
+  .sub{font-size:17.5px;line-height:1.34;margin-top:10px;max-width:30ch}
+  .acoes{margin-top:8px;gap:4px 20px}
+  .acoes .link-seta{padding-block:6px;font-size:15px}
+  .dica-scroll{margin-top:4px;padding:6px 12px;font-size:11px}
+
+  /* Evita sobreposição do card de novidade e do e-mail com os botões flutuantes */
+  .caminhos .porta-destaque .icone{grid-row:1 / span 4}
+  .caminhos .porta-destaque .porta-topo{margin-bottom:4px;gap:6px}
+  .caminhos .porta-destaque .porta-recentes{grid-column:2;margin-top:8px}
+  .caminhos .porta-destaque .porta-acoes{grid-column:2;padding-bottom:10px}
+  .rodape{padding-block:32px 92px}
+  .rodape nav{gap:0 16px;max-width:336px;margin:12px auto;font-size:14px}
+  .rodape nav a{padding-block:10px;white-space:nowrap}
+  .rodape-contato{padding-inline:40px;line-height:1.5}
+  .rodape-contato a{display:inline-block;padding-block:6px;word-break:break-word}
+}
+
+@media (max-width:420px) and (max-height:700px){
+  /* Telas compactas como 375x667 e 390x667: garante título acima da barra e novidade livre dos botões flutuantes */
+  .palco{width:clamp(220px,64vw,250px);margin-bottom:-44px}
+  .abertura{margin-top:-40px}
+  h1.frase{font-size:clamp(27px,7.5vw,31px);max-width:16ch}
+  .novidade{width:auto;max-width:none;margin:10px 58px 0 0;padding:8px 12px}
+  .novidade-selo{padding:4px 8px;font-size:10px}
+  .novidade-titulo{font-size:12.8px;line-height:1.28}
+  .dica-scroll{margin-top:8px}
+}
 </style>
 </head>
 <body>
@@ -103,8 +184,9 @@
     <p class="sub">A gente não quer converter ninguém à descrença. Quer trocar fé cega por fé lúcida.</p>
     <div class="acoes">
       <a class="botao so-largo" href="o-fruto.html">Conhecer a comunidade</a>
-      <a class="link-seta" href="https://www.instagram.com/convertendocrente/">Ver a página no Instagram</a>
+      <a class="link-seta" href="https://www.instagram.com/convertendocrente/" target="_blank" rel="noopener">Ver a página no Instagram</a>
     </div>
+    <a class="dica-scroll" href="#jogo">Role para explorar<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6 9l6 6 6-6"/></svg></a>
   </div>
 </section>
 
@@ -114,7 +196,7 @@
       <h2 id="t-jogo">Sócrates × Trasímaco</h2>
       <p>Um jogo em seis etapas sobre quando a investigação honesta vence a lacração, e quando perde. Tem som 3D: fica melhor com fone.</p>
     </div>
-    <jogo-socrates></jogo-socrates>
+    <jogo-socrates link-comunidade="o-fruto.html"></jogo-socrates>
     <noscript><p class="nota" style="text-align:center">O jogo precisa de JavaScript ligado para funcionar.</p></noscript>
   </div>
 </section>
@@ -145,11 +227,14 @@
       <p>Debate com método, leitura, checagem de fonte e espaço pra quem saiu da religião.</p>
       <a class="link-seta" href="o-fruto.html">Conhecer o Fruto</a>
     </article>
-    <article class="porta">
+    <article class="porta porta-destaque">
       <svg class="icone" viewBox="0 0 64 64" width="56" height="56" aria-hidden="true" focusable="false"><path d="M32 17c-6-4-14-5-24-4v36c10-1 18 0 24 4 6-4 14-5 24-4V13c-10-1-18 0-24 4Z" fill="none" stroke="#F4515C" stroke-width="3.2" stroke-linejoin="round"/><path d="M32 17v36" fill="none" stroke="#F4515C" stroke-width="3.2"/><path d="M14 23c5 0 9 .8 12 2.3M14 31c5 0 9 .8 12 2.3M38 25.3c3-1.5 7-2.3 12-2.3M38 33.3c3-1.5 7-2.3 12-2.3" fill="none" stroke="#F4515C" stroke-width="2.4" stroke-linecap="round"/></svg>
-      <h3>Conteúdos</h3>
-      <p>Análises dos debates, abertas a qualquer pessoa, com fontes e exercícios.</p>
-      <a class="link-seta" href="conteudos.html">Ver os conteúdos</a>
+      <div class="porta-topo"><h3>Conteúdos</h3><span class="selo-novo" data-selo-conteudos>Novo</span></div>
+      <p>Análises dos debates e guias de leitura, abertos a qualquer pessoa, com fontes e exercícios.</p>
+      <ul class="porta-recentes" data-recentes aria-label="Destaques de Conteúdos">
+        <li><a href="analise-debate-03-a-mesma-regua.html"><span class="rec-meta">Análise aberta · Debate 03</span><span>Crer e pensar criticamente: a mesma régua para todos?</span></a></li>
+      </ul>
+      <div class="porta-acoes"><a class="link-seta" href="conteudos.html">Ver todos os conteúdos</a><a class="porta-membros" href="conteudos.html#entrar">Área de Membros / Entrar</a></div>
     </article>
     <article class="porta">
       <img class="icone" src="marca-128.webp" alt="" width="56" height="56">
@@ -161,7 +246,7 @@
       <svg class="icone" viewBox="0 0 64 64" width="56" height="56" aria-hidden="true" focusable="false"><path d="M13 9h38a7 7 0 0 1 7 7v23a7 7 0 0 1-7 7H31L19 56V46h-6a7 7 0 0 1-7-7V16a7 7 0 0 1 7-7Z" fill="none" stroke="#F4515C" stroke-width="3.2" stroke-linejoin="round"/><circle cx="22" cy="27.5" r="3.2" fill="#F4515C"/><circle cx="32" cy="27.5" r="3.2" fill="#F4515C"/><circle cx="42" cy="27.5" r="3.2" fill="#F4515C"/></svg>
       <h3>Os posts</h3>
       <p>Dogma, hipocrisia religiosa e fé misturada com poder político, em meme, carrossel e argumento com fonte, todo dia.</p>
-      <a class="link-seta" href="https://www.instagram.com/convertendocrente/">Seguir no Instagram</a>
+      <a class="link-seta" href="https://www.instagram.com/convertendocrente/" target="_blank" rel="noopener">Seguir no Instagram</a>
     </article>
   </div>
 </section>
@@ -185,11 +270,11 @@
       <a href="entrar.html">Como entrar</a>
       <a href="proposta.html">A proposta</a>
       <a href="perguntas.html">Perguntas</a>
-      <a href="https://www.instagram.com/convertendocrente/" target="_blank" rel="noopener">Instagram</a>
       <a href="privacidade.html">Privacidade</a>
+      <a href="https://www.instagram.com/convertendocrente/" target="_blank" rel="noopener">Instagram</a>
     </nav>
     <button class="instalar-app" type="button" hidden><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 4v11M7.5 10.5 12 15l4.5-4.5M5 19h14"/></svg>Instalar App</button>
-    <p>Contato: <a href="mailto:convertendocrente@gmail.com">convertendocrente@gmail.com</a></p>
+    <p class="rodape-contato">Contato: <a href="mailto:convertendocrente@gmail.com">convertendocrente@gmail.com</a></p>
   </div>
 </footer>
 
@@ -890,6 +975,72 @@
     if (new URLSearchParams(location.search).has("instalar")) {
       history.replaceState(null, "", location.pathname + location.hash);
       if (ehIOS && guia) guia.showModal();
+    }
+  }
+}
+</script>
+<script>
+// Destaques de Conteúdos (sincroniza com conteudos.json) e ajuste mobile do jogo Sócrates × Trasímaco.
+{
+  const lista = document.querySelector("[data-recentes]");
+  const selo = document.querySelector("[data-selo-conteudos]");
+  const DIAS_NOVO = 14;
+  if (lista) {
+    fetch("conteudos.json", {cache: "no-cache"})
+      .then((r) => r.json())
+      .then((itens) => {
+        const recentes = itens
+          .filter((i) => i.arquivo && i.titulo && i.data)
+          .sort((a, b) => String(b.data).localeCompare(String(a.data)))
+          .slice(0, 2);
+        if (!recentes.length) return;
+        const ehNovo = (d) => {
+          const dias = (Date.now() - new Date(d + "T12:00:00").getTime()) / 864e5;
+          return dias >= -1 && dias <= DIAS_NOVO;
+        };
+        const temNovo = recentes.some((i) => ehNovo(i.data));
+        if (selo) selo.hidden = !temNovo;
+        lista.replaceChildren(...recentes.map((item) => {
+          const li = document.createElement("li");
+          const a = document.createElement("a");
+          a.href = item.arquivo;
+          const meta = document.createElement("span");
+          meta.className = "rec-meta";
+          const prefixo = ehNovo(item.data) ? "Novo" : "Recente";
+          meta.textContent = item.origem ? prefixo + " · " + item.origem : prefixo;
+          const titulo = document.createElement("span");
+          titulo.textContent = item.titulo;
+          a.append(meta, titulo);
+          li.append(a);
+          return li;
+        }));
+      })
+      .catch(() => {});
+  }
+
+  // Ajusta o tamanho dos bustos (Sócrates/Trasímaco) em telas estreitas sem alterar jogo-socrates.js.
+  const jogo = document.querySelector("jogo-socrates");
+  if (jogo) {
+    const aplicar = () => {
+      const sr = jogo.shadowRoot;
+      if (!sr || sr.querySelector("#cc-jogo-mobile")) return Boolean(sr);
+      const st = document.createElement("style");
+      st.id = "cc-jogo-mobile";
+      st.textContent = [
+        ".icon-btn{border:1px solid var(--line-2)}",
+        ".btn-c{padding:14px 10px}",
+        "@container stx (max-width:420px){",
+        "  .actor-fig svg,.m3d{max-width:144px}",
+        "  .badge{font-size:9.5px;padding:5px 8px}",
+        "  .net-svg{max-height:260px}",
+        "}"
+      ].join("");
+      sr.append(st);
+      return true;
+    };
+    if (!aplicar()) {
+      const t = setInterval(() => { if (aplicar()) clearInterval(t); }, 250);
+      setTimeout(() => clearInterval(t), 15000);
     }
   }
 }
