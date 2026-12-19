@@ -4,10 +4,10 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Conteúdos · Convertendo Crente</title>
-<meta name="description" content="Análises e materiais de estudo do Convertendo Crente abertos a qualquer pessoa, com fontes e exercícios.">
+<meta name="description" content="Área de Membros do Convertendo Crente: análises dos debates e Guias de Leitura e Fricção das turmas da comunidade Fruto.">
 <link rel="canonical" href="https://convertendocrenteoficial.github.io/conteudos.html">
 <meta property="og:title" content="Conteúdos · Convertendo Crente">
-<meta property="og:description" content="Análises de debate abertas a qualquer pessoa, com fontes e exercícios.">
+<meta property="og:description" content="Análises dos debates e Guias de Leitura e Fricção das turmas da comunidade Fruto.">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://convertendocrenteoficial.github.io/conteudos.html">
 <meta property="og:image" content="https://convertendocrenteoficial.github.io/og-2.jpg">
@@ -31,7 +31,7 @@
 <link rel="stylesheet" href="style.css">
 <style>
 /* Área de Membros, abas de Conteúdos, modal de autenticação e leitor seguro */
-.membros-barra{display:flex;justify-content:center;align-items:center;margin:20px auto 0;min-height:44px}
+.membros-barra{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:10px;margin:20px auto 0;min-height:44px}
 .membros-info{margin:0;color:var(--texto-2);font:500 14px/1.4 var(--f-texto)}
 .btn-membros{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:10px 22px;border:1px solid var(--vermelho-claro);border-radius:var(--pilula);background:rgba(148,0,8,.22);color:var(--texto);font:600 14.5px/1.1 var(--f-texto);cursor:pointer;transition:background-color .18s,border-color .18s,transform .12s;-webkit-tap-highlight-color:transparent}
 .btn-membros:hover{background:var(--vermelho);border-color:var(--vermelho);color:#fff}
@@ -76,7 +76,8 @@
 .status-recusada{color:var(--vermelho-claro-2);border-color:rgba(244,81,92,.5);background:rgba(148,0,8,.22)}
 
 /* Painel Admin */
-.admin-topo{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:4px}
+.admin-topo{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px 12px;margin-bottom:4px}
+.admin-topo .filtro-linha{justify-content:flex-start}
 .admin-contagem{margin:0;color:var(--texto-2);font:500 14px/1.4 var(--f-texto)}
 .admin-card-head{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 12px;margin-bottom:12px}
 .admin-card-head h3{margin:0;font-size:21px}
@@ -135,6 +136,34 @@ body:has(dialog[open]) .topo{view-transition-name:none}
 .leitor-texto p{margin:0 0 1.05em}
 .leitor-msg{margin:0;padding:40px 20px;text-align:center;color:var(--texto-2)}
 .leitor-arquivo{display:grid;justify-items:center;gap:16px;padding:48px 20px;text-align:center;color:var(--texto-2)}
+
+/* Vitrine pública, estados da conta, filtros e guias (Área de Membros por turma) */
+.vitrine-grade{display:grid;gap:16px;max-width:46rem;margin:0 auto 22px}
+@media (min-width:760px){.vitrine-grade{grid-template-columns:1fr 1fr}}
+.vitrine-grade .item-conteudo{padding-bottom:20px}
+.vitrine-grade h3{font-size:22px;margin:0 0 8px}
+.vitrine-acesso .trava-acoes .botao{min-height:48px;padding:12px 28px;font-size:16px;cursor:pointer}
+.btn-criar{min-height:48px;padding:0 22px;font-size:15px}
+.estado-membros{padding-block:clamp(28px,5vw,56px)}
+.estado-membros[hidden],[data-hub][hidden],[data-vitrine][hidden],.trava-editar[hidden]{display:none}
+.trava-editar{width:100%;display:grid;justify-items:center}
+.trava-campo select,.caixa-msg select{width:100%;box-sizing:border-box;padding:11px 12px;border:1px solid var(--linha-2);border-radius:10px;background:var(--preto);color:var(--texto);font:400 16px/1.4 var(--f-texto)}
+.filtros{display:grid;gap:10px;max-width:46rem;margin:0 auto 20px}
+.filtro-linha{display:flex;flex-wrap:wrap;justify-content:center;gap:8px}
+.filtro-chip{min-height:38px;padding:8px 14px;border:1px solid var(--linha-2);border-radius:var(--pilula);background:transparent;color:var(--texto-2);font:500 13.5px/1.2 var(--f-texto);cursor:pointer;-webkit-tap-highlight-color:transparent}
+.filtro-chip:hover{border-color:var(--vermelho-claro);color:var(--texto)}
+.filtro-chip[aria-pressed="true"]{background:rgba(148,0,8,.28);border-color:var(--vermelho-claro);color:var(--texto)}
+.item-autor{font:500 14.5px/1.4 var(--f-texto);color:var(--texto)!important}
+.item-acoes{display:flex;flex-wrap:wrap;align-items:center;gap:0 20px}
+.status-guia{margin:0 0 10px!important;color:var(--texto-2)}
+.leitor-audio{width:min(100%,480px)}
+.auth-senha{position:relative;display:block}
+.auth-senha input{padding-right:84px}
+.auth-ver-senha{position:absolute;top:50%;right:6px;transform:translateY(-50%);min-height:36px;padding:0 10px;border:0;border-radius:8px;background:transparent;color:var(--texto-2);font:600 13px/1 var(--f-texto);cursor:pointer}
+.auth-ver-senha:hover,.auth-ver-senha:focus-visible{color:var(--texto)}
+.auth-nota-app{margin:8px 2px 0;color:var(--texto-2);font:400 12.5px/1.45 var(--f-texto);text-align:center}
+.auth-nota-app-destaque{padding:8px 10px;border:1px solid rgba(245,158,11,.45);border-radius:10px;background:rgba(245,158,11,.1);color:#FDE68A}
+.auth-links{flex-wrap:wrap;gap:0 6px}
 
 @media (max-width:759px){
   .topo .wrap{min-height:54px}
@@ -196,50 +225,81 @@ body:has(dialog[open]) .topo{view-transition-name:none}
     </div>
     <p class="rotulo">Convertendo Crente</p>
     <h1>Conteúdos</h1>
-    <p class="sub">Guias de estudo e análises dos debates temáticos da comunidade Fruto.</p>
+    <p class="sub">Análises dos debates e Guias de Leitura e Fricção das turmas da comunidade Fruto.</p>
     <div class="membros-barra" data-membros-barra>
-      <a class="btn-membros" href="#entrar">Área de Membros / Entrar</a>
+      <a class="btn-membros" href="#entrar">Entrar</a>
     </div>
+  </div>
+</section>
+
+<section class="secao sem-borda secao-conteudo wrap" data-vitrine aria-labelledby="t-vitrine">
+  <div class="cabeca">
+    <p class="num">Área de Membros</p>
+    <h2 id="t-vitrine">O que tem aqui dentro</h2>
+    <p>Material de estudo das turmas da comunidade Fruto. É de graça para quem participa: crie sua conta, escolha sua turma e a gente libera.</p>
+  </div>
+  <div class="vitrine-grade">
+    <article class="item-conteudo">
+      <p class="tipo">Análises</p>
+      <h3>O espelho de cada debate</h3>
+      <p>Sínteses dos Debates Temáticos e das conversas do Clube do Livro, separadas por turma, com fontes e exercícios.</p>
+    </article>
+    <article class="item-conteudo">
+      <p class="tipo">Guias de Leitura e Fricção</p>
+      <h3>Um guia para cada livro</h3>
+      <p>Perguntas que incomodam, capítulo por capítulo, para ler o livro do Clube sem passar pano. Em texto, PDF e, em breve, áudio.</p>
+    </article>
+  </div>
+  <div class="trava-card vitrine-acesso">
+    <div class="trava-marca"><svg class="trava-icone" viewBox="0 0 24 24" width="26" height="26" aria-hidden="true" focusable="false"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3M12 15v2.4"/></svg></div>
+    <h3>Entre para ver os conteúdos</h3>
+    <p>Entre com e-mail e senha, ou peça um link de acesso no e-mail e entre sem senha.</p>
+    <div class="trava-acoes">
+      <button type="button" class="botao" data-abrir-auth="entrar">Entrar</button>
+      <button type="button" class="btn-secundario btn-criar" data-abrir-auth="cadastro">Criar conta</button>
+    </div>
+  </div>
+</section>
+
+<div class="wrap estado-membros" data-estado hidden></div>
+
+<div data-hub hidden>
+  <div class="wrap">
     <div class="abas-wrap" role="tablist" aria-label="Áreas de Conteúdos">
-      <button type="button" class="aba-btn" role="tab" id="tab-guias" data-aba="guias" aria-controls="guias" aria-selected="true">Guias</button>
-      <button type="button" class="aba-btn" role="tab" id="tab-debates" data-aba="debates" aria-controls="debates" aria-selected="false">Análises dos Debates Temáticos</button>
-      <button type="button" class="aba-btn" role="tab" id="tab-admin" data-aba="admin" aria-controls="admin" aria-selected="false" hidden>Aprovações (Admin)</button>
+      <button type="button" class="aba-btn" role="tab" id="tab-analises" data-aba="analises" aria-controls="analises" aria-selected="true">Análises</button>
+      <button type="button" class="aba-btn" role="tab" id="tab-guias" data-aba="guias" aria-controls="guias" aria-selected="false">Guias de Leitura e Fricção</button>
+      <button type="button" class="aba-btn" role="tab" id="tab-admin" data-aba="admin" aria-controls="admin" aria-selected="false" hidden>Aprovações</button>
     </div>
   </div>
-</section>
 
-<section class="secao sem-borda secao-conteudo wrap" id="guias" role="tabpanel" aria-labelledby="tab-guias" data-painel="guias">
-  <div class="cabeca">
-    <p class="num">01</p>
-    <h2 id="t-guias">Guias</h2>
-    <p>Materiais de leitura, estudo e método organizados para membros cadastrados.</p>
-  </div>
-  <div class="itens-conteudo" data-lista-guias>
-    <p class="vazio">Carregando…</p>
-  </div>
-</section>
+  <section class="secao sem-borda secao-conteudo wrap" id="analises" role="tabpanel" aria-labelledby="tab-analises" data-painel="analises">
+    <div class="cabeca">
+      <p class="num">01</p>
+      <h2>Análises</h2>
+      <p>O espelho dos Debates Temáticos e dos encontros do Clube do Livro, por turma.</p>
+    </div>
+    <div class="filtros" data-filtros-analises></div>
+    <div class="itens-conteudo" data-lista-analises></div>
+  </section>
 
-<section class="secao sem-borda secao-conteudo wrap" id="debates" role="tabpanel" aria-labelledby="tab-debates" data-painel="debates" hidden>
-  <div class="cabeca">
-    <p class="num">02</p>
-    <h2 id="t-debates">Análises dos Debates Temáticos</h2>
-    <p>Análises espelho dos debates da comunidade, com fontes e exercícios, liberadas para participantes aprovados.</p>
-  </div>
-  <div class="itens-conteudo" data-lista-debates>
-    <p class="vazio">Carregando…</p>
-  </div>
-</section>
+  <section class="secao sem-borda secao-conteudo wrap" id="guias" role="tabpanel" aria-labelledby="tab-guias" data-painel="guias" hidden>
+    <div class="cabeca">
+      <p class="num">02</p>
+      <h2>Guias de Leitura e Fricção</h2>
+      <p>Um guia para cada livro do Clube, por ciclo.</p>
+    </div>
+    <div class="itens-conteudo" data-lista-guias></div>
+  </section>
 
-<section class="secao sem-borda secao-conteudo wrap" id="admin" role="tabpanel" aria-labelledby="tab-admin" data-painel="admin" hidden>
-  <div class="cabeca">
-    <p class="num">Admin</p>
-    <h2 id="t-admin">Aprovações (Admin)</h2>
-    <p>Solicitações de acesso às análises dos debates temáticos.</p>
-  </div>
-  <div class="itens-conteudo" data-lista-admin>
-    <p class="vazio">Carregando…</p>
-  </div>
-</section>
+  <section class="secao sem-borda secao-conteudo wrap" id="admin" role="tabpanel" aria-labelledby="tab-admin" data-painel="admin" hidden>
+    <div class="cabeca">
+      <p class="num">Admin</p>
+      <h2>Aprovações</h2>
+      <p>Pedidos de acesso por turma.</p>
+    </div>
+    <div class="itens-conteudo" data-lista-admin></div>
+  </section>
+</div>
 <noscript><div class="wrap"><p class="vazio">A Área de Membros precisa de JavaScript ligado para funcionar.</p></div></noscript>
 
 <section class="faixa" aria-labelledby="t-faixa">

@@ -3,8 +3,10 @@
 // a cópia guardada só é usada quando a pessoa está sem conexão.
 // Fontes ficam guardadas para abrir rápido e funcionar offline.
 // Vídeos, áudios, PDFs e zips passam direto, sem cache (não atrapalha o play nem o avanço do vídeo).
+// Área de Membros: chamadas ao Supabase (login, dados, arquivos com link assinado) NUNCA passam pelo cache:
+// vão sempre direto para a internet, para o app instalado não guardar sessão nem conteúdo depois de "Sair".
 // Para forçar a limpeza do cache em todo mundo, troque o número da VERSAO.
-const VERSAO = "v10";
+const VERSAO = "v11";
 const CACHE_PAGINAS = "fruto-paginas-" + VERSAO;
 const CACHE_ARQUIVOS = "fruto-arquivos-" + VERSAO;
 
@@ -63,10 +65,29 @@ async function cachePrimeiro(req) {
   return resp;
 }
 
+// Supabase e qualquer pedido autenticado: só rede, sem cache (network-only).
+const PRIVADO = /(^|\.)supabase\.(co|in)$/i;
+
+// Ao sair da conta, a página pede para apagar qualquer resposta privada que tenha escapado para o cache.
+self.addEventListener("message", (e) => {
+  if (!e.data || e.data.tipo !== "limpar-privado") return;
+  e.waitUntil((async () => {
+    for (const nome of await caches.keys()) {
+      if (!nome.startsWith("fruto-")) continue;
+      const cache = await caches.open(nome);
+      for (const req of await cache.keys()) {
+        const u = new URL(req.url);
+        if (PRIVADO.test(u.hostname) || u.pathname.includes("/storage/v1/") || u.search.includes("token=")) await cache.delete(req);
+      }
+    }
+  })());
+});
+
 self.addEventListener("fetch", (e) => {
   const req = e.request;
   if (req.method !== "GET" || req.headers.has("range")) return;
   const url = new URL(req.url);
+  if (PRIVADO.test(url.hostname) || req.headers.has("authorization")) return;
 
   // Fontes do Google usadas pela página da análise.
   if (url.hostname === "fonts.gstatic.com") { e.respondWith(cachePrimeiro(req)); return; }

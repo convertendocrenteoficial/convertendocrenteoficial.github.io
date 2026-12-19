@@ -536,3 +536,41 @@ a,button,summary,label,[role=button]{touch-action:manipulation}
 .caixa-msg-enviar:disabled{opacity:.6;cursor:wait}
 .caixa-msg-fechar{position:absolute;top:12px;right:12px;width:44px;height:44px;border:0;border-radius:50%;background:transparent;color:var(--texto-2);font:400 28px/1 var(--f-texto);cursor:pointer}
 .caixa-msg-fechar:hover{color:var(--texto)}
+
+/* Indicador de conta no cabeçalho (Área de Membros) */
+.conta{position:relative;flex:none;display:flex;align-items:center;margin-left:auto}
+.conta svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.conta-entrar{display:inline-flex;align-items:center;gap:6px;min-height:38px;padding:0 12px;border:1px solid var(--linha-2);border-radius:var(--pilula);color:var(--texto);text-decoration:none;font:600 13px/1 var(--f-texto);-webkit-tap-highlight-color:transparent}
+.conta-entrar:hover,.conta-entrar:focus-visible{border-color:var(--vermelho-claro);color:var(--texto)}
+.conta-botao{display:inline-flex;align-items:center;gap:8px;min-height:40px;padding:2px;border:0;border-radius:var(--pilula);background:transparent;color:var(--texto);font:600 13.5px/1 var(--f-texto);cursor:pointer;-webkit-tap-highlight-color:transparent}
+.conta-iniciais{display:grid;place-items:center;width:36px;height:36px;border-radius:50%;background:rgba(148,0,8,.32);border:1px solid rgba(244,81,92,.55);color:var(--texto);font:700 13px/1 var(--f-texto);letter-spacing:.03em}
+.conta-nome{display:none;max-width:9em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.conta-menu{position:absolute;top:calc(100% + 8px);right:0;z-index:40;display:grid;min-width:200px;max-width:calc(100vw - 24px);padding:8px;border:1px solid var(--linha-2);border-radius:var(--raio);background:var(--grafite);box-shadow:0 14px 34px rgba(0,0,0,.55)}
+.conta-menu[hidden]{display:none}
+.conta-menu-nome{margin:0;padding:8px 10px 10px;border-bottom:1px solid var(--linha);color:var(--texto-2);font:500 13px/1.3 var(--f-texto);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.conta-menu a,.conta-menu button{display:flex;align-items:center;min-height:44px;padding:0 10px;border:0;border-radius:10px;background:transparent;color:var(--texto);text-align:left;text-decoration:none;font:500 14.5px/1 var(--f-texto);cursor:pointer}
+.conta-menu a:hover,.conta-menu button:hover{background:var(--grafite-2);color:var(--texto)}
+.conta-sair{color:var(--vermelho-claro-2)!important}
+.conta-sair:disabled{opacity:.6;cursor:wait}
+@media (min-width:760px){
+  .conta{margin-left:6px}
+  .conta-entrar span{display:none}
+  .conta-entrar{width:44px;min-height:44px;padding:0;justify-content:center}
+}
+@media (min-width:1100px){
+  .conta-nome{display:inline}
+  .conta-botao{padding-right:10px}
+}
+@media (min-width:760px){ .topo .wrap > .menu{margin-left:auto} }
+@media (min-width:760px) and (max-width:979px){
+  .topo .wrap{gap:10px}
+  .menu{gap:0 10px}
+  .menu .nav-entrar{padding:0 12px}
+  .conta{margin-left:0}
+  .conta-entrar{width:38px;min-height:38px}
+  .conta-iniciais{width:34px;height:34px}
+}
+@media (min-width:760px) and (max-width:859px){
+  .topo .marca{font-size:18px;gap:8px}
+  .menu a{font-size:13.5px}
+}
