@@ -1,16 +1,16 @@
-// Autenticação e detecção de nível de acesso (Supabase) — GitHub Pages estático.
-// Carrega @supabase/supabase-js via CDN oficial com versão fixada.
+// Autenticação da Área de Membros (Supabase) — site estático em https://convertendocrente.com.br
+// Dois caminhos, os dois sem senha:
+//   1) Código de 6 dígitos no e-mail (signInWithOtp -> verifyOtp type "email"). O modelo de e-mail
+//      do Supabase envia só {{ .Token }}, então não dependemos de link clicável.
+//   2) "Continuar com Google" (signInWithOAuth), voltando para a mesma página onde a pessoa estava.
+// Usa SOMENTE a chave pública (publishable/anon). A proteção real dos conteúdos é a RLS no Supabase.
 
-import {
-  SUPABASE_URL,
-  SUPABASE_ANON_KEY,
-  ENABLE_GOOGLE_LOGIN,
-  SITE_URL,
-} from "./supabase-config.js";
+import { SUPABASE_URL, SUPABASE_ANON_KEY, ENABLE_GOOGLE_LOGIN, SITE_URL } from "./supabase-config.js";
 
-const SUPABASE_CDN =
-  "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.1/dist/umd/supabase.min.js";
+const SUPABASE_CDN = "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.1/dist/umd/supabase.min.js";
 const ROLES_VALIDOS = new Set(["membro", "debates", "admin"]);
+const ESPERA_REENVIO = 60; // segundos
+const CHAVE_VOLTAR = "cc-membros-voltar";
 
 const state = {
   loading: true,
@@ -19,7 +19,7 @@ const state = {
   user: null,
   profile: null,
   role: null,
-  isRecovery: false,
+  authError: null, // erro devolvido pelo Google/Supabase no retorno do login
 };
 
 let client = null;
@@ -31,8 +31,7 @@ export function isConfigured() {
     typeof SUPABASE_URL === "string" &&
     SUPABASE_URL.startsWith("https://") &&
     typeof SUPABASE_ANON_KEY === "string" &&
-    SUPABASE_ANON_KEY.trim().length > 20 &&
-    SUPABASE_ANON_KEY.trim() !== "COLE_AQUI_SUA_CHAVE_PUBLICA"
+    SUPABASE_ANON_KEY.trim().length > 20
   );
 }
 
@@ -52,6 +51,10 @@ export function onAuthChange(cb) {
 
 function notify() {
   const snapshot = getState();
+  // Avisa o indicador de conta do cabeçalho (navegacao.js) sem acoplar os arquivos.
+  try {
+    window.dispatchEvent(new CustomEvent("cc-auth", { detail: { user: snapshot.user, profile: snapshot.profile } }));
+  } catch (_) {}
   for (const cb of listeners) {
     try {
       cb(snapshot);
@@ -61,97 +64,92 @@ function notify() {
   }
 }
 
-export function getRedirectUrl(hash = "") {
-  const isLocal =
-    location.hostname === "localhost" || location.hostname === "127.0.0.1";
-  const base = isLocal ? location.origin : SITE_URL.replace(/\/+$/, "");
-  return `${base}/conteudos.html${hash}`;
+// Há sessão guardada neste aparelho? (leitura síncrona, para não piscar a vitrine antes da hora)
+export function temSessaoLocal() {
+  try {
+    for (let i = 0; i < localStorage.length; i++) {
+      const k = localStorage.key(i);
+      if (k && /^sb-.+-auth-token$/.test(k) && localStorage.getItem(k)) return true;
+    }
+  } catch (_) {}
+  return false;
+}
+
+// Volta para a MESMA página onde a pessoa estava, no domínio atual (convertendocrente.com.br,
+// app instalado ou teste local). Precisa estar liberado em Auth → URL Configuration → Redirect URLs.
+export function getRedirectUrl() {
+  const origem = location.origin && location.origin !== "null" ? location.origin : SITE_URL.replace(/\/+$/, "");
+  return origem + location.pathname;
+}
+
+// Navegador interno de apps (WhatsApp, Instagram, Facebook): o Google costuma bloquear login ali.
+export function emNavegadorDeApp() {
+  return /WhatsApp|Instagram|FBAN|FBAV|FB_IAB|Line\/|; wv\)/i.test(navigator.userAgent || "");
 }
 
 export function traduzirErro(err) {
   const raw = String(err?.message || err?.error_description || err || "").trim();
   const msg = raw.toLowerCase();
   if (!raw) return "Ocorreu um erro inesperado. Tente novamente.";
-  if (msg.includes("invalid login credentials"))
-    return "E-mail ou senha incorretos.";
-  if (msg.includes("email not confirmed"))
-    return "Confirme seu e-mail pelo link enviado antes de entrar.";
-  if (msg.includes("user already registered") || msg.includes("already exists"))
-    return "Já existe uma conta cadastrada com este e-mail.";
-  if (msg.includes("password should be at least") || msg.includes("weak password"))
-    return "A senha precisa ter pelo menos 6 caracteres.";
-  if (msg.includes("unable to validate email") || msg.includes("invalid email"))
-    return "Informe um endereço de e-mail válido.";
-  if (
-    msg.includes("rate limit") ||
-    msg.includes("too many requests") ||
-    msg.includes("for security purposes")
-  ) {
-    return "Muitas tentativas em sequência. Aguarde alguns instantes e tente de novo.";
-  }
-  if (msg.includes("new password should be different"))
-    return "A nova senha precisa ser diferente da senha atual.";
-  if (msg.includes("auth session missing"))
-    return "Sua sessão expirou ou o link não é mais válido. Solicite um novo link.";
-  if (msg.includes("network") || msg.includes("failed to fetch"))
+  if (msg.includes("unable to validate email") || msg.includes("invalid email") || msg.includes("email address") && msg.includes("invalid"))
+    return "Esse e-mail não parece válido. Confira se digitou certinho.";
+  if (msg.includes("token has expired") || msg.includes("otp_expired") || (msg.includes("token") && msg.includes("invalid")) || msg.includes("otp") && msg.includes("invalid"))
+    return "Código incorreto ou expirado. Confira os 6 dígitos ou peça um novo código.";
+  const espera = raw.match(/after (\d+) seconds?/i);
+  if (espera) return `Por segurança, aguarde ${espera[1]} segundos antes de pedir outro código.`;
+  if (msg.includes("rate limit") || msg.includes("too many requests") || msg.includes("for security purposes"))
+    return "Muitos envios em sequência. Aguarde alguns minutos e tente de novo.";
+  if (msg.includes("network") || msg.includes("failed to fetch") || msg.includes("load failed") || msg.includes("networkerror"))
     return "Sem conexão no momento. Verifique sua internet e tente novamente.";
-  if (msg.includes("provider is not enabled"))
-    return "Este método de login ainda não está ativado.";
+  if (msg.includes("signups not allowed"))
+    return "Novos cadastros estão fechados no momento. Fale com a administração.";
+  if (msg.includes("provider is not enabled") || msg.includes("unsupported provider"))
+    return "O login com Google ainda não foi ativado. Use o código por e-mail.";
+  if (msg.includes("access_denied") || msg.includes("access denied"))
+    return "O login com Google foi cancelado. Tente de novo ou use o código por e-mail.";
+  if (msg.includes("auth session missing") || msg.includes("refresh token"))
+    return "Sua sessão expirou. Entre de novo.";
   if (msg.includes("permission denied") || msg.includes("row-level security"))
     return "Você não tem permissão para realizar esta ação.";
-  if (msg.includes("pendente") || msg.includes("duplicate key"))
-    return "Já existe uma solicitação registrada para a sua conta.";
-  return "Não foi possível concluir a operação. Tente novamente em instantes.";
+  if (msg.includes("turma indispon"))
+    return "Essa turma não está aceitando novas solicitações agora.";
+  return "Não foi possível concluir agora. Tente novamente em instantes.";
 }
 
 function loadSupabaseScript() {
-  if (window.supabase && typeof window.supabase.createClient === "function") {
-    return Promise.resolve(window.supabase);
-  }
+  if (window.supabase && typeof window.supabase.createClient === "function") return Promise.resolve(window.supabase);
   return new Promise((resolve, reject) => {
+    const falha = () => reject(new Error("Falha ao carregar o SDK do Supabase."));
     const existing = document.querySelector(`script[src="${SUPABASE_CDN}"]`);
     if (existing) {
       existing.addEventListener("load", () => resolve(window.supabase), { once: true });
-      existing.addEventListener(
-        "error",
-        () => reject(new Error("Falha ao carregar o SDK do Supabase.")),
-        { once: true }
-      );
+      existing.addEventListener("error", falha, { once: true });
       return;
     }
     const s = document.createElement("script");
     s.src = SUPABASE_CDN;
     s.async = true;
     s.crossOrigin = "anonymous";
-    s.onload = () => {
-      if (window.supabase && typeof window.supabase.createClient === "function") {
-        resolve(window.supabase);
-      } else {
-        reject(new Error("SDK do Supabase indisponível."));
-      }
-    };
-    s.onerror = () => reject(new Error("Falha ao carregar o SDK do Supabase."));
+    s.onload = () => (window.supabase?.createClient ? resolve(window.supabase) : falha());
+    s.onerror = falha;
     document.head.appendChild(s);
   });
 }
 
-function detectRecoveryFromUrl() {
-  const hash = location.hash || "";
-  const search = location.search || "";
-  return (
-    /(?:^|[#&])type=recovery(?:&|$)/.test(hash) ||
-    /(?:^|[?&])type=recovery(?:&|$)/.test(search)
-  );
+// Erro devolvido no retorno do Google/Supabase: ?error=...&error_description=... (ou no #hash).
+function lerErroDaUrl() {
+  const params = new URLSearchParams(location.search);
+  const hash = new URLSearchParams(location.hash.replace(/^#/, ""));
+  const desc = params.get("error_description") || hash.get("error_description") || params.get("error") || hash.get("error");
+  if (!desc) return null;
+  history.replaceState(null, "", location.pathname);
+  return desc.replace(/\+/g, " ");
 }
 
 async function fetchProfile(user) {
   if (!client || !user) return null;
   try {
-    const { data, error } = await client
-      .from("profiles")
-      .select("*")
-      .eq("id", user.id)
-      .maybeSingle();
+    const { data, error } = await client.from("profiles").select("*").eq("id", user.id).maybeSingle();
     if (error) {
       console.warn("[auth] não foi possível ler public.profiles:", error.message);
       return null;
@@ -164,14 +162,8 @@ async function fetchProfile(user) {
 }
 
 export function getDisplayName(user, profile) {
-  const nome =
-    profile?.nome ||
-    profile?.full_name ||
-    profile?.name ||
-    user?.user_metadata?.nome ||
-    user?.user_metadata?.full_name ||
-    user?.user_metadata?.name ||
-    "";
+  const m = user?.user_metadata || {};
+  const nome = profile?.nome || profile?.full_name || profile?.name || m.nome || m.full_name || m.name || "";
   if (String(nome).trim()) return String(nome).trim();
   if (user?.email) return String(user.email).split("@")[0];
   return "Membro";
@@ -182,77 +174,73 @@ function normalizarRole(profile) {
   return ROLES_VALIDOS.has(raw) ? raw : "membro";
 }
 
-async function applySession(session, event) {
+let ultimoUsuario = undefined;
+async function applySession(session) {
   const user = session?.user || null;
-  state.user = user;
-  if (event === "PASSWORD_RECOVERY") {
-    state.isRecovery = true;
-  } else if (event === "SIGNED_OUT" || event === "USER_UPDATED") {
-    state.isRecovery = false;
+  // Eventos repetidos (TOKEN_REFRESHED, INITIAL_SESSION + getSession) não refazem a consulta de perfil.
+  if (!state.loading && (user?.id || null) === (ultimoUsuario ?? null) && user) {
+    state.user = user;
+    return;
   }
+  ultimoUsuario = user?.id || null;
+  state.user = user;
   if (user) {
     state.profile = await fetchProfile(user);
     state.role = normalizarRole(state.profile);
+    // Volta para a aba/âncora em que a pessoa estava antes de ir ao Google.
+    try {
+      const voltar = sessionStorage.getItem(CHAVE_VOLTAR);
+      if (voltar) {
+        sessionStorage.removeItem(CHAVE_VOLTAR);
+        if (voltar.startsWith("#") && location.hash !== voltar) history.replaceState(null, "", location.pathname + voltar);
+      }
+    } catch (_) {}
   } else {
     state.profile = null;
     state.role = null;
   }
   state.loading = false;
   notify();
-
-  if (state.isRecovery && user) {
-    openAuthModal("nova-senha");
-  }
 }
 
 export async function initAuth() {
   if (initPromise) return initPromise;
   initPromise = (async () => {
-    const recoveryInUrl = detectRecoveryFromUrl();
+    state.authError = lerErroDaUrl();
     if (!isConfigured()) {
-      state.configured = false;
-      state.configError =
-        "A Área de Membros ainda está aguardando a chave pública (SUPABASE_ANON_KEY) em js/supabase-config.js.";
+      state.configError = "A Área de Membros está aguardando a configuração do Supabase.";
       state.loading = false;
       notify();
       return;
     }
-
     try {
       const sdk = await loadSupabaseScript();
       client = sdk.createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
-        auth: {
-          persistSession: true,
-          autoRefreshToken: true,
-          detectSessionInUrl: true,
-        },
+        auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true },
       });
       state.configured = true;
       state.configError = null;
     } catch (err) {
       state.configured = false;
-      state.configError =
-        "Não foi possível carregar o serviço de autenticação. Verifique sua conexão e recarregue a página.";
+      state.configError = "Não foi possível carregar o login. Verifique sua conexão e recarregue a página.";
       state.loading = false;
       notify();
       return;
     }
 
     client.auth.onAuthStateChange((event, session) => {
-      // Evita bloquear o callback interno do Supabase com consultas síncronas.
-      setTimeout(() => {
-        applySession(session, event);
-      }, 0);
+      // setTimeout: não bloqueia o callback interno do Supabase com consultas.
+      setTimeout(() => applySession(session), 0);
     });
 
     try {
       const { data, error } = await client.auth.getSession();
       if (error) {
         console.warn("[auth] erro ao obter sessão:", error.message);
+        state.authError = state.authError || error.message;
       }
-      if (recoveryInUrl) state.isRecovery = true;
-      await applySession(data?.session || null, recoveryInUrl ? "PASSWORD_RECOVERY" : "INITIAL_SESSION");
-    } catch (err) {
+      await applySession(data?.session || null);
+    } catch (_) {
       state.loading = false;
       notify();
     }
@@ -268,104 +256,145 @@ export async function refreshProfile() {
   return state.profile;
 }
 
-export async function signUp({ nome, email, password }) {
-  if (!client) throw new Error(state.configError || "Serviço indisponível.");
-  const cleanName = String(nome || "").trim();
-  const cleanEmail = String(email || "").trim().toLowerCase();
-  if (cleanName.length < 2) throw new Error("Informe seu nome.");
-  if (!cleanEmail || !cleanEmail.includes("@"))
-    throw new Error("Informe um endereço de e-mail válido.");
-  if (!password || password.length < 6)
-    throw new Error("A senha precisa ter pelo menos 6 caracteres.");
-
-  const { data, error } = await client.auth.signUp({
-    email: cleanEmail,
-    password,
-    options: {
-      data: { nome: cleanName, full_name: cleanName },
-      emailRedirectTo: getRedirectUrl(),
-    },
-  });
-  if (error) throw error;
-  return data;
+export function validarEmail(email) {
+  const e = String(email || "").trim().toLowerCase();
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(e)) throw new Error("Esse e-mail não parece válido. Confira se digitou certinho.");
+  return e;
 }
 
-export async function signIn({ email, password }) {
+// Etapa 1: envia o código de 6 dígitos (cria a conta se for o primeiro acesso).
+export async function enviarCodigo(email) {
   if (!client) throw new Error(state.configError || "Serviço indisponível.");
-  const cleanEmail = String(email || "").trim().toLowerCase();
-  if (!cleanEmail || !password)
-    throw new Error("Preencha seu e-mail e sua senha.");
-  const { data, error } = await client.auth.signInWithPassword({
-    email: cleanEmail,
-    password,
-  });
+  const e = validarEmail(email);
+  const { error } = await client.auth.signInWithOtp({ email: e, options: { shouldCreateUser: true } });
   if (error) throw error;
-  return data;
+  return e;
 }
 
-export async function signOut() {
-  if (!client) return;
-  const { error } = await client.auth.signOut();
-  if (error) throw error;
-}
-
-export async function resetPassword(email) {
+// Etapa 2: confere o código.
+export async function verificarCodigo(email, codigo) {
   if (!client) throw new Error(state.configError || "Serviço indisponível.");
-  const cleanEmail = String(email || "").trim().toLowerCase();
-  if (!cleanEmail || !cleanEmail.includes("@"))
-    throw new Error("Informe um endereço de e-mail válido.");
-  const { error } = await client.auth.resetPasswordForEmail(cleanEmail, {
-    redirectTo: getRedirectUrl("#nova-senha"),
-  });
+  const token = String(codigo || "").replace(/\D/g, "");
+  if (token.length !== 6) throw new Error("Digite os 6 dígitos do código que chegou no seu e-mail.");
+  const { data, error } = await client.auth.verifyOtp({ email: validarEmail(email), token, type: "email" });
   if (error) throw error;
-}
-
-export async function updatePassword(newPassword) {
-  if (!client) throw new Error(state.configError || "Serviço indisponível.");
-  if (!newPassword || newPassword.length < 6)
-    throw new Error("A nova senha precisa ter pelo menos 6 caracteres.");
-  const { data, error } = await client.auth.updateUser({ password: newPassword });
-  if (error) throw error;
-  state.isRecovery = false;
-  if (location.hash === "#nova-senha" || location.hash.includes("type=recovery")) {
-    history.replaceState(null, "", location.pathname + location.search);
-  }
-  notify();
   return data;
 }
 
 export async function signInWithGoogle() {
-  if (!ENABLE_GOOGLE_LOGIN) throw new Error("Login com Google desativado.");
+  if (!ENABLE_GOOGLE_LOGIN) throw new Error("provider is not enabled");
   if (!client) throw new Error(state.configError || "Serviço indisponível.");
+  try {
+    if (location.hash && !/^#(entrar|cadastro)$/.test(location.hash)) sessionStorage.setItem(CHAVE_VOLTAR, location.hash);
+  } catch (_) {}
   const { error } = await client.auth.signInWithOAuth({
     provider: "google",
-    options: { redirectTo: getRedirectUrl() },
+    options: { redirectTo: getRedirectUrl(), queryParams: { prompt: "select_account" } },
   });
   if (error) throw error;
 }
 
-/* ===================== MODAL DE AUTENTICAÇÃO ===================== */
+// Sair: encerra a sessão, limpa tudo que é do usuário neste aparelho (memória, storage local,
+// caches do app instalado) e recarrega a página já no estado deslogado.
+export async function signOut({ destino = location.pathname } = {}) {
+  try {
+    if (client) {
+      const { error } = await client.auth.signOut({ scope: "local" });
+      if (error) console.warn("[auth] signOut:", error.message);
+    }
+  } catch (err) {
+    console.warn("[auth] signOut falhou, limpando localmente:", err);
+  }
+  limparDadosLocais();
+  state.user = null;
+  state.profile = null;
+  state.role = null;
+  notify();
+  try {
+    navigator.serviceWorker?.controller?.postMessage({ tipo: "limpar-privado" });
+  } catch (_) {}
+  if (destino) location.replace(destino);
+}
+
+export function limparDadosLocais() {
+  for (const area of [localStorage, sessionStorage]) {
+    try {
+      const chaves = [];
+      for (let i = 0; i < area.length; i++) {
+        const k = area.key(i);
+        if (k && (k.startsWith("sb-") || k.startsWith("cc-membros"))) chaves.push(k);
+      }
+      chaves.forEach((k) => area.removeItem(k));
+    } catch (_) {}
+  }
+}
+
+// Lista pública de turmas ativas (onboarding). Sem a tabela ainda, usa a Turma 1 como padrão.
+const TURMAS_PADRAO = [{ id: null, slug: "turma-1", nome: "Turma 1 — A Semente", aceita_solicitacoes: true }];
+let turmasPromise = null;
+export function listarTurmas({ recarregar = false } = {}) {
+  if (turmasPromise && !recarregar) return turmasPromise;
+  turmasPromise = (async () => {
+    await initAuth();
+    if (!client) return TURMAS_PADRAO;
+    try {
+      const { data, error } = await client
+        .from("turmas")
+        .select("id, slug, nome, descricao, ordem, aceita_solicitacoes")
+        .eq("ativa", true)
+        .order("ordem", { ascending: true });
+      return error || !data?.length ? TURMAS_PADRAO : data;
+    } catch (_) {
+      return TURMAS_PADRAO;
+    }
+  })();
+  return turmasPromise;
+}
+
+export async function preencherSelectTurmas(select, { incluirSemTurma = true, selecionado = "" } = {}) {
+  const turmas = await listarTurmas();
+  const vazio = new Option("Escolha sua turma", "");
+  vazio.disabled = true;
+  const opcoes = [vazio];
+  for (const t of turmas) {
+    if (t.aceita_solicitacoes === false) continue;
+    opcoes.push(new Option(t.nome, t.id == null ? `slug:${t.slug}` : String(t.id)));
+  }
+  if (incluirSemTurma) opcoes.push(new Option("Ainda não estou em turma / Quero solicitar entrada", "nenhuma"));
+  select.replaceChildren(...opcoes);
+  select.value = selecionado && [...select.options].some((o) => o.value === selecionado) ? selecionado : "";
+  if (!select.value) vazio.selected = true;
+}
+
+/* ===================== CAIXA DE LOGIN ===================== */
+// Uma caixa só: serve para entrar e para criar conta (o código cria a conta no primeiro acesso).
+// Nome, turma e WhatsApp são pedidos depois, no passo rápido de onboarding da página Conteúdos.
 
 let modalEl = null;
-let currentMode = "entrar";
+let emailAtual = "";
+let timerReenvio = null;
+
+function segundosRestantes(email) {
+  try {
+    const t = Number(sessionStorage.getItem(`cc-membros-otp-${email}`) || 0);
+    return Math.max(0, Math.ceil((t + ESPERA_REENVIO * 1000 - Date.now()) / 1000));
+  } catch (_) {
+    return 0;
+  }
+}
 
 function ensureModal() {
   if (modalEl) return modalEl;
-
   const dialog = document.createElement("dialog");
   dialog.className = "caixa-msg auth-dialog";
   dialog.id = "auth-dialog";
   dialog.setAttribute("aria-labelledby", "auth-titulo");
-
   dialog.innerHTML = `
     <div class="auth-box">
       <button type="button" class="caixa-msg-fechar" data-auth-fechar aria-label="Fechar">×</button>
       <p class="auth-kicker">Área de Membros</p>
-      <h2 id="auth-titulo">Entrar</h2>
-      <div class="auth-tabs" role="tablist" aria-label="Opções de acesso" data-auth-tabs>
-        <button type="button" role="tab" data-auth-tab="entrar" aria-selected="true">Entrar</button>
-        <button type="button" role="tab" data-auth-tab="cadastro" aria-selected="false">Criar conta</button>
-      </div>
+      <h2 id="auth-titulo">Entrar ou criar conta</h2>
+      <p class="auth-sub">O mesmo caminho serve para quem já tem conta e para quem está chegando. Sem senha.</p>
       <p class="auth-aviso-config" data-auth-config hidden></p>
 
       <div class="auth-oauth" data-auth-oauth hidden>
@@ -375,250 +404,220 @@ function ensureModal() {
           </svg>
           <span>Continuar com Google</span>
         </button>
-        <div class="auth-sep" aria-hidden="true"><span>ou</span></div>
+        <p class="auth-nota-app" data-auth-nota-app>Abriu pelo WhatsApp? Se o Google não deixar entrar, abra este link no Chrome ou no Safari, ou use o código por e-mail aqui embaixo.</p>
+        <div class="auth-sep" aria-hidden="true"><span>ou receba um código no e-mail</span></div>
       </div>
 
-      <form class="caixa-msg-form auth-form" data-auth-form novalidate>
-        <label data-field="nome" hidden>
-          Nome
-          <input name="nome" type="text" autocomplete="name" maxlength="80" required>
-        </label>
-        <label data-field="email">
+      <form class="caixa-msg-form auth-form" data-auth-etapa="email" novalidate>
+        <label>
           E-mail
-          <input name="email" type="email" autocomplete="email" maxlength="160" required>
+          <input name="email" type="email" autocomplete="email" inputmode="email" maxlength="160" required>
         </label>
-        <label data-field="password">
-          <span data-pass-label>Senha</span>
-          <input name="password" type="password" autocomplete="current-password" minlength="6" maxlength="128" required>
+        <p class="caixa-msg-status auth-status" data-auth-status-email role="status" aria-live="polite"></p>
+        <button type="submit" class="caixa-msg-enviar">Enviar código</button>
+      </form>
+
+      <form class="caixa-msg-form auth-form" data-auth-etapa="codigo" novalidate hidden>
+        <p class="auth-enviado">Enviamos um código de 6 dígitos para <strong data-auth-email></strong>. Confira também o spam.</p>
+        <label>
+          Código de 6 dígitos
+          <input name="codigo" class="auth-codigo" type="text" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" maxlength="6" required>
         </label>
-        <label data-field="confirm" hidden>
-          Confirmar nova senha
-          <input name="confirm" type="password" autocomplete="new-password" minlength="6" maxlength="128" required>
-        </label>
-        <p class="caixa-msg-status auth-status" data-auth-status role="status" aria-live="polite"></p>
-        <button type="submit" class="caixa-msg-enviar" data-auth-submit>Entrar</button>
-        <p class="auth-lgpd" data-auth-lgpd hidden>
-          Usamos seu nome e e-mail apenas para gerenciar sua conta e o acesso aos conteúdos, conforme a LGPD. Veja a <a href="privacidade.html">Política de Privacidade</a>.
-        </p>
-        <div class="auth-links" data-auth-links>
-          <button type="button" class="auth-link" data-auth-go="recuperar">Esqueci minha senha</button>
-          <button type="button" class="auth-link" data-auth-go="entrar" hidden>Voltar para entrar</button>
+        <p class="caixa-msg-status auth-status" data-auth-status-codigo role="status" aria-live="polite"></p>
+        <button type="submit" class="caixa-msg-enviar">Entrar</button>
+        <div class="auth-links">
+          <button type="button" class="auth-link" data-auth-reenviar>Reenviar código</button>
+          <button type="button" class="auth-link" data-auth-trocar>Usar outro e-mail</button>
         </div>
       </form>
+
+      <p class="auth-lgpd">Seus dados servem só para liberar e organizar seu acesso por turma (LGPD). <a href="privacidade.html">Privacidade</a>.</p>
     </div>
   `;
-
   document.body.appendChild(dialog);
   modalEl = dialog;
 
-  const form = dialog.querySelector("[data-auth-form]");
-  const statusEl = dialog.querySelector("[data-auth-status]");
-  const submitBtn = dialog.querySelector("[data-auth-submit]");
-  const googleBtn = dialog.querySelector("[data-auth-google]");
+  const q = (s) => dialog.querySelector(s);
+  const formEmail = q('[data-auth-etapa="email"]');
+  const formCodigo = q('[data-auth-etapa="codigo"]');
+  const inEmail = formEmail.elements.email;
+  const inCodigo = formCodigo.elements.codigo;
+  const btReenviar = q("[data-auth-reenviar]");
+  if (emNavegadorDeApp()) q("[data-auth-nota-app]").classList.add("auth-nota-app-destaque");
 
-  const setStatus = (msg, tipo = "info") => {
-    statusEl.textContent = msg || "";
-    statusEl.dataset.tipo = msg ? tipo : "";
+  const status = (qual, msg, tipo = "erro") => {
+    const el = q(qual === "email" ? "[data-auth-status-email]" : "[data-auth-status-codigo]");
+    el.textContent = msg || "";
+    el.dataset.tipo = msg ? tipo : "";
   };
 
-  dialog.querySelector("[data-auth-fechar]").addEventListener("click", () => {
-    closeAuthModal();
-  });
+  const atualizarReenvio = () => {
+    clearInterval(timerReenvio);
+    const tick = () => {
+      const s = segundosRestantes(emailAtual);
+      btReenviar.disabled = s > 0;
+      btReenviar.textContent = s > 0 ? `Reenviar código em ${s}s` : "Reenviar código";
+      if (s <= 0) clearInterval(timerReenvio);
+    };
+    tick();
+    timerReenvio = setInterval(tick, 1000);
+  };
 
+  const irParaCodigo = () => {
+    formEmail.hidden = true;
+    formCodigo.hidden = false;
+    q("[data-auth-email]").textContent = emailAtual;
+    inCodigo.value = "";
+    status("codigo", "");
+    atualizarReenvio();
+    setTimeout(() => inCodigo.focus(), 50);
+  };
+
+  const enviar = async (qual) => {
+    const email = qual === "email" ? inEmail.value : emailAtual;
+    const s = segundosRestantes(String(email).trim().toLowerCase());
+    if (s > 0) {
+      if (qual === "email") {
+        emailAtual = String(email).trim().toLowerCase();
+        irParaCodigo();
+      }
+      return;
+    }
+    emailAtual = await enviarCodigo(email);
+    try {
+      sessionStorage.setItem(`cc-membros-otp-${emailAtual}`, String(Date.now()));
+    } catch (_) {}
+  };
+
+  dialog.querySelector("[data-auth-fechar]").addEventListener("click", () => closeAuthModal());
   dialog.addEventListener("click", (e) => {
     if (e.target === dialog) closeAuthModal();
   });
 
-  dialog.querySelectorAll("[data-auth-tab]").forEach((btn) => {
-    btn.addEventListener("click", () => setModalMode(btn.dataset.authTab));
-  });
-
-  dialog.querySelectorAll("[data-auth-go]").forEach((btn) => {
-    btn.addEventListener("click", () => setModalMode(btn.dataset.authGo));
-  });
-
-  googleBtn.addEventListener("click", async () => {
-    setStatus("");
-    googleBtn.disabled = true;
+  q("[data-auth-google]").addEventListener("click", async (e) => {
+    const bt = e.currentTarget;
+    status("email", "");
+    bt.disabled = true;
     try {
       await signInWithGoogle();
     } catch (err) {
-      setStatus(traduzirErro(err), "erro");
-      googleBtn.disabled = false;
+      status("email", traduzirErro(err));
+      bt.disabled = false;
     }
   });
 
-  form.addEventListener("submit", async (e) => {
+  formEmail.addEventListener("submit", async (e) => {
     e.preventDefault();
-    setStatus("");
-    if (!state.configured) {
-      setStatus(state.configError || "Autenticação indisponível no momento.", "erro");
-      return;
-    }
-
-    const fd = new FormData(form);
-    const nome = String(fd.get("nome") || "");
-    const email = String(fd.get("email") || "");
-    const password = String(fd.get("password") || "");
-    const confirm = String(fd.get("confirm") || "");
-
-    submitBtn.disabled = true;
+    status("email", "");
+    if (!state.configured) return status("email", state.configError || "Login indisponível no momento.");
+    const bt = formEmail.querySelector("button[type=submit]");
+    bt.disabled = true;
+    bt.textContent = "Enviando…";
     try {
-      if (currentMode === "entrar") {
-        await signIn({ email, password });
-        form.reset();
-        closeAuthModal();
-      } else if (currentMode === "cadastro") {
-        const data = await signUp({ nome, email, password });
-        if (data?.user && !data?.session) {
-          setStatus(
-            "Conta criada! Verifique seu e-mail e clique no link de confirmação para entrar.",
-            "ok"
-          );
-          form.reset();
-        } else {
-          form.reset();
-          closeAuthModal();
-        }
-      } else if (currentMode === "recuperar") {
-        await resetPassword(email);
-        setStatus(
-          "Se este e-mail estiver cadastrado, enviamos um link para redefinir sua senha. Confira também a caixa de spam.",
-          "ok"
-        );
-      } else if (currentMode === "nova-senha") {
-        if (password !== confirm) {
-          throw new Error("As duas senhas não conferem.");
-        }
-        await updatePassword(password);
-        setStatus("Senha atualizada com sucesso! Você já pode continuar navegando.", "ok");
-        form.reset();
-        setTimeout(() => closeAuthModal(), 1200);
-      }
+      await enviar("email");
+      irParaCodigo();
     } catch (err) {
-      const msg =
-        err?.message === "As duas senhas não conferem." ||
-        err?.message === "Informe seu nome." ||
-        err?.message === "Preencha seu e-mail e sua senha."
-          ? err.message
-          : traduzirErro(err);
-      setStatus(msg, "erro");
+      status("email", err?.message?.startsWith("Esse e-mail") ? err.message : traduzirErro(err));
     } finally {
-      submitBtn.disabled = false;
+      bt.disabled = false;
+      bt.textContent = "Enviar código";
     }
   });
 
+  // Aceita colar o código inteiro (até com espaço ou traço); com 6 dígitos, confere sozinho.
+  inCodigo.addEventListener("input", () => {
+    const d = inCodigo.value.replace(/\D/g, "").slice(0, 6);
+    if (inCodigo.value !== d) inCodigo.value = d;
+    if (d.length === 6) formCodigo.requestSubmit();
+  });
+
+  let conferindo = false;
+  formCodigo.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    if (conferindo) return;
+    status("codigo", "");
+    const bt = formCodigo.querySelector("button[type=submit]");
+    conferindo = true;
+    bt.disabled = true;
+    bt.textContent = "Conferindo…";
+    try {
+      await verificarCodigo(emailAtual, inCodigo.value);
+      try {
+        sessionStorage.removeItem(`cc-membros-otp-${emailAtual}`);
+      } catch (_) {}
+      closeAuthModal();
+    } catch (err) {
+      status("codigo", err?.message?.startsWith("Digite os 6") ? err.message : traduzirErro(err));
+      inCodigo.select();
+    } finally {
+      conferindo = false;
+      bt.disabled = false;
+      bt.textContent = "Entrar";
+    }
+  });
+
+  btReenviar.addEventListener("click", async () => {
+    status("codigo", "");
+    btReenviar.disabled = true;
+    try {
+      await enviar("codigo");
+      status("codigo", "Enviamos um novo código.", "ok");
+    } catch (err) {
+      status("codigo", traduzirErro(err));
+    }
+    atualizarReenvio();
+  });
+
+  q("[data-auth-trocar]").addEventListener("click", () => {
+    clearInterval(timerReenvio);
+    formCodigo.hidden = true;
+    formEmail.hidden = false;
+    status("email", "");
+    inEmail.focus();
+  });
+
+  dialog.addEventListener("close", () => clearInterval(timerReenvio));
   onAuthChange(() => syncModalState());
   return dialog;
-}
-
-function setModalMode(mode) {
-  const valid = ["entrar", "cadastro", "recuperar", "nova-senha"];
-  currentMode = valid.includes(mode) ? mode : "entrar";
-  const dialog = ensureModal();
-
-  const titulo = dialog.querySelector("#auth-titulo");
-  const tabs = dialog.querySelector("[data-auth-tabs]");
-  const oauth = dialog.querySelector("[data-auth-oauth]");
-  const fNome = dialog.querySelector('[data-field="nome"]');
-  const fEmail = dialog.querySelector('[data-field="email"]');
-  const fPass = dialog.querySelector('[data-field="password"]');
-  const fConfirm = dialog.querySelector('[data-field="confirm"]');
-  const passInput = fPass.querySelector("input");
-  const submitBtn = dialog.querySelector("[data-auth-submit]");
-  const lgpd = dialog.querySelector("[data-auth-lgpd]");
-  const goRec = dialog.querySelector('[data-auth-go="recuperar"]');
-  const goEnt = dialog.querySelector('[data-auth-go="entrar"]');
-  const statusEl = dialog.querySelector("[data-auth-status]");
-
-  statusEl.textContent = "";
-  statusEl.dataset.tipo = "";
-
-  const isAuthTab = currentMode === "entrar" || currentMode === "cadastro";
-  tabs.hidden = !isAuthTab;
-  dialog.querySelectorAll("[data-auth-tab]").forEach((btn) => {
-    btn.setAttribute("aria-selected", String(btn.dataset.authTab === currentMode));
-  });
-
-  oauth.hidden = !(ENABLE_GOOGLE_LOGIN && isAuthTab && state.configured);
-
-  fNome.hidden = currentMode !== "cadastro";
-  fEmail.hidden = currentMode === "nova-senha";
-  fPass.hidden = currentMode === "recuperar";
-  fConfirm.hidden = currentMode !== "nova-senha";
-  lgpd.hidden = currentMode !== "cadastro";
-
-  goRec.hidden = currentMode !== "entrar";
-  goEnt.hidden = currentMode !== "recuperar";
-
-  fNome.querySelector("input").required = !fNome.hidden;
-  fEmail.querySelector("input").required = !fEmail.hidden;
-  passInput.required = !fPass.hidden;
-  fConfirm.querySelector("input").required = !fConfirm.hidden;
-
-  const passLabel = fPass.querySelector("[data-pass-label]");
-  if (currentMode === "entrar") {
-    titulo.textContent = "Entrar";
-    submitBtn.textContent = "Entrar";
-    passInput.autocomplete = "current-password";
-    if (passLabel) passLabel.textContent = "Senha";
-  } else if (currentMode === "cadastro") {
-    titulo.textContent = "Criar conta";
-    submitBtn.textContent = "Criar conta";
-    passInput.autocomplete = "new-password";
-    if (passLabel) passLabel.textContent = "Senha (mínimo 6 caracteres)";
-  } else if (currentMode === "recuperar") {
-    titulo.textContent = "Recuperar senha";
-    submitBtn.textContent = "Enviar link de recuperação";
-  } else if (currentMode === "nova-senha") {
-    titulo.textContent = "Definir nova senha";
-    submitBtn.textContent = "Salvar nova senha";
-    passInput.autocomplete = "new-password";
-    if (passLabel) passLabel.textContent = "Nova senha (mínimo 6 caracteres)";
-  }
-
-  syncModalState();
 }
 
 function syncModalState() {
   if (!modalEl) return;
   const aviso = modalEl.querySelector("[data-auth-config]");
-  const submitBtn = modalEl.querySelector("[data-auth-submit]");
   const oauth = modalEl.querySelector("[data-auth-oauth]");
-  const isAuthTab = currentMode === "entrar" || currentMode === "cadastro";
-
+  const enviarBt = modalEl.querySelector('[data-auth-etapa="email"] button[type=submit]');
   if (!state.loading && !state.configured) {
-    aviso.textContent =
-      state.configError || "Autenticação indisponível no momento.";
+    aviso.textContent = state.configError || "Login indisponível no momento.";
     aviso.hidden = false;
-    submitBtn.disabled = true;
     oauth.hidden = true;
+    enviarBt.disabled = true;
   } else {
     aviso.hidden = true;
-    submitBtn.disabled = state.loading;
-    oauth.hidden = !(ENABLE_GOOGLE_LOGIN && isAuthTab && state.configured);
+    oauth.hidden = !(ENABLE_GOOGLE_LOGIN && state.configured);
+    enviarBt.disabled = state.loading;
   }
 }
 
-export function openAuthModal(mode = "entrar") {
+// mode é aceito por compatibilidade ("entrar"/"cadastro"); a caixa é a mesma.
+export function openAuthModal(_mode = "entrar", { erro = null } = {}) {
   const dialog = ensureModal();
-  setModalMode(mode);
+  syncModalState();
+  const st = dialog.querySelector("[data-auth-status-email]");
+  if (erro) {
+    dialog.querySelector('[data-auth-etapa="codigo"]').hidden = true;
+    dialog.querySelector('[data-auth-etapa="email"]').hidden = false;
+    st.textContent = traduzirErro(erro);
+    st.dataset.tipo = "erro";
+  }
   const abrir = () => {
     if (!dialog.open) dialog.showModal();
   };
   const vt = document.activeViewTransition;
-  if (vt && vt.finished) {
-    vt.finished.catch(() => {}).then(abrir);
-  } else {
-    abrir();
-  }
+  if (vt?.finished) vt.finished.catch(() => {}).then(abrir);
+  else abrir();
 }
 
 export function closeAuthModal() {
-  if (modalEl && modalEl.open) {
-    modalEl.close();
-  }
-  if (location.hash === "#entrar" || location.hash === "#cadastro") {
-    history.replaceState(null, "", location.pathname + location.search);
-  }
+  if (modalEl?.open) modalEl.close();
+  if (location.hash === "#entrar" || location.hash === "#cadastro") history.replaceState(null, "", location.pathname + location.search);
 }

@@ -281,3 +281,83 @@ if (ehInicio) {
     }
   });
 }
+
+// Indicador de conta no cabeçalho (todas as páginas): "Entrar" quando deslogado;
+// iniciais + menu com "Sair" quando logado. Lê só o que o Supabase já guardou neste aparelho,
+// sem carregar o SDK nas páginas abertas. O SDK só é carregado se a pessoa clicar em "Sair".
+{
+  const wrap = document.querySelector(".topo .wrap");
+  if (wrap) {
+    const conta = document.createElement("div");
+    conta.className = "conta";
+    wrap.appendChild(conta);
+
+    const lerUsuario = () => {
+      try {
+        for (let i = 0; i < localStorage.length; i++) {
+          const k = localStorage.key(i);
+          if (k && /^sb-.+-auth-token$/.test(k)) {
+            const v = JSON.parse(localStorage.getItem(k) || "null");
+            const u = v && (v.user || (v.currentSession && v.currentSession.user));
+            if (u && u.id) return u;
+          }
+        }
+      } catch (e) {}
+      return null;
+    };
+    const nomeDe = (u) => {
+      const m = (u && u.user_metadata) || {};
+      return String(m.nome || m.full_name || m.name || (u && u.email ? u.email.split("@")[0] : "") || "Membro").trim();
+    };
+    const iniciais = (nome) => nome.split(/\s+/).filter(Boolean).slice(0, 2).map((p) => p[0]).join("").toUpperCase() || "M";
+    const iconePessoa = '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" focusable="false"><circle cx="12" cy="8.5" r="3.6"/><path d="M5 20c.8-3.6 3.6-5.6 7-5.6s6.2 2 7 5.6"/></svg>';
+
+    const fechar = () => {
+      const b = conta.querySelector(".conta-botao");
+      const m = conta.querySelector(".conta-menu");
+      if (b && m) { b.setAttribute("aria-expanded", "false"); m.hidden = true; }
+    };
+
+    const render = (u) => {
+      if (!u) {
+        conta.innerHTML = '<a class="conta-entrar" href="conteudos.html#entrar" aria-label="Entrar na Área de Membros" title="Entrar na Área de Membros">' + iconePessoa + '<span>Entrar</span></a>';
+        return;
+      }
+      const nome = nomeDe(u);
+      const curto = nome.split(/\s+/)[0].slice(0, 14);
+      conta.innerHTML =
+        '<button type="button" class="conta-botao" aria-expanded="false" aria-haspopup="true"><span class="conta-iniciais" aria-hidden="true"></span><span class="conta-nome"></span></button>' +
+        '<div class="conta-menu" hidden><p class="conta-menu-nome"></p><a href="conteudos.html#analises">Meus conteúdos</a><button type="button" class="conta-sair">Sair</button></div>';
+      conta.querySelector(".conta-iniciais").textContent = iniciais(nome);
+      conta.querySelector(".conta-nome").textContent = curto;
+      conta.querySelector(".conta-menu-nome").textContent = nome;
+      const botao = conta.querySelector(".conta-botao");
+      botao.setAttribute("aria-label", "Sua conta: " + nome);
+      botao.addEventListener("click", (e) => {
+        e.stopPropagation();
+        const menu = conta.querySelector(".conta-menu");
+        const abrir = menu.hidden;
+        menu.hidden = !abrir;
+        botao.setAttribute("aria-expanded", String(abrir));
+      });
+      const sair = conta.querySelector(".conta-sair");
+      sair.addEventListener("click", () => {
+        sair.disabled = true;
+        sair.textContent = "Saindo…";
+        import("/js/auth.js")
+          .then(async (m) => { await m.initAuth(); await m.signOut({destino: location.pathname.endsWith("conteudos.html") ? "conteudos.html" : location.href.split("#")[0]}); })
+          .catch(() => {
+            // Sem conexão: limpa a sessão local mesmo assim.
+            try { Object.keys(localStorage).filter((k) => k.startsWith("sb-")).forEach((k) => localStorage.removeItem(k)); } catch (e) {}
+            location.reload();
+          });
+      });
+    };
+
+    document.addEventListener("click", (e) => { if (!conta.contains(e.target)) fechar(); });
+    document.addEventListener("keydown", (e) => { if (e.key === "Escape") fechar(); });
+    addEventListener("cc-auth", (e) => render(e.detail && e.detail.user));
+    addEventListener("storage", (e) => { if (!e.key || e.key.startsWith("sb-")) render(lerUsuario()); });
+    render(lerUsuario());
+  }
+}
