@@ -122,6 +122,17 @@ create table if not exists public.conteudos_guias (
 alter table public.analises_debates add column if not exists turma_id  bigint references public.turmas(id) on delete set null;
 alter table public.analises_debates add column if not exists categoria text not null default 'debates_tematicos';
 
+-- Linhas antigas podem ter a categoria escrita por extenso (ex.: 'Debates Temáticos', de testes de 18/12).
+-- Antes de criar a regra, converte para os códigos que o site usa: 'debates_tematicos' / 'clube_do_livro'.
+update public.analises_debates
+   set categoria = case
+         when lower(coalesce(categoria::text, '')) like '%clube%'
+           or lower(coalesce(categoria::text, '')) like '%livro%' then 'clube_do_livro'
+         else 'debates_tematicos'
+       end
+ where categoria is null
+    or categoria::text not in ('debates_tematicos', 'clube_do_livro');
+
 do $$ begin
   if not exists (select 1 from pg_constraint where conname = 'analises_debates_categoria_ck') then
     alter table public.analises_debates
@@ -382,7 +393,11 @@ on conflict (user_id, turma_id) do nothing;
 
 -- Pedidos antigos em solicitacoes_debates (se a tabela existir) entram como pendentes na Turma 1.
 do $$ begin
-  if to_regclass('public.solicitacoes_debates') is not null then
+  if to_regclass('public.solicitacoes_debates') is not null
+     and exists (select 1 from information_schema.columns
+                  where table_schema = 'public' and table_name = 'solicitacoes_debates' and column_name = 'user_id')
+     and exists (select 1 from information_schema.columns
+                  where table_schema = 'public' and table_name = 'solicitacoes_debates' and column_name = 'status') then
     execute $q$
       insert into public.turma_membros (user_id, turma_id, status, email)
       select s.user_id, t.id,
