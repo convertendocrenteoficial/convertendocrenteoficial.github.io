@@ -512,6 +512,8 @@ end $$;
 grant select on public.conteudos to anon, authenticated;
 
 -- Debate 03 (YouTube não listado: https://youtu.be/tgAb3CrNE9Q). Áudio e PDF ainda não existem (NULL).
+-- O TEXTO da análise NÃO fica neste repositório público: ele entra pelo arquivo privado
+-- "privado-debate-03.sql" (fora do GitHub), que grava conteudo_json->'html'.
 insert into public.conteudos
   (slug, titulo, tipo, turma, role_minima, is_public_sample, youtube_id, audio_url, pdf_url, conteudo_json, publicado, ordem)
 values
@@ -527,7 +529,6 @@ values
      'data_texto', '8 e 9 de dezembro de 2026',
      'leitura',    'cerca de 15 min',
      'video',      'vídeo de 4 min 30',
-     'pagina',     'analise-debate-03-a-mesma-regua.html',
      'capitulos',  jsonb_build_array(
         jsonb_build_object('t', 0,   'rotulo', 'Parte 1 · Contexto, Caminhos e Raio X'),
         jsonb_build_object('t', 90,  'rotulo', 'Parte 2 · Checagens e Produtos'),
@@ -537,6 +538,6 @@ on conflict (slug) do update
    set youtube_id    = excluded.youtube_id,
        audio_url     = excluded.audio_url,
        pdf_url       = excluded.pdf_url,
-       conteudo_json = public.conteudos.conteudo_json || excluded.conteudo_json,
+       conteudo_json = (public.conteudos.conteudo_json - 'pagina') || excluded.conteudo_json,  -- mantém o 'html' gravado pelo SQL privado
        updated_at    = now();
 
