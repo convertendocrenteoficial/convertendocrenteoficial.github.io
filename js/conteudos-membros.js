@@ -1,7 +1,9 @@
-// Lógica da página Conteúdos: Área de Membros, Guias, Análises dos Debates Temáticos e Aprovações (Admin).
-// Toda renderização de dados vindos do Supabase usa textContent (evitando XSS).
-// Documentos HTML interativos são isolados em <iframe sandbox="allow-scripts"> via srcdoc (sem allow-same-origin)
-// ou via Signed URL quando vierem de storage_path.
+// Página Conteúdos: vitrine pública + Área de Membros por turma (Análises, Guias de Leitura e Fricção, Aprovações).
+// Toda renderização de dados vindos do Supabase usa textContent (evita XSS).
+// Documentos HTML ficam isolados em <iframe sandbox="allow-scripts"> (sem allow-same-origin),
+// e arquivos do Storage privado são abertos por Signed URL de curta duração.
+// A proteção REAL é a RLS no Supabase (ver supabase/2026-12-19-area-membros-turmas.sql);
+// este arquivo só organiza a experiência.
 
 import { STORAGE_BUCKET } from "./supabase-config.js";
 import {
@@ -12,29 +14,37 @@ import {
   getDisplayName,
   openAuthModal,
   signOut,
-  refreshProfile,
   traduzirErro,
+  listarTurmas,
+  preencherSelectTurmas,
 } from "./auth.js";
 
-const ROLE_LABEL = {
-  membro: "Membro",
-  debates: "Debates",
-  admin: "Admin",
+const CATEGORIAS = {
+  debates_tematicos: "Debates Temáticos",
+  clube_do_livro: "Clube do Livro",
 };
+const ROLE_LABEL = { membro: "Membro", debates: "Membro", admin: "Admin" };
 
-const elFaixaAuth = document.querySelector("[data-membros-barra]");
-const elTabGuias = document.querySelector('[data-aba="guias"]');
-const elTabDebates = document.querySelector('[data-aba="debates"]');
-const elTabAdmin = document.querySelector('[data-aba="admin"]');
-const elSecGuias = document.querySelector('[data-painel="guias"]');
-const elSecDebates = document.querySelector('[data-painel="debates"]');
-const elSecAdmin = document.querySelector('[data-painel="admin"]');
-const elBoxGuias = document.querySelector("[data-lista-guias]");
-const elBoxDebates = document.querySelector("[data-lista-debates]");
-const elBoxAdmin = document.querySelector("[data-lista-admin]");
+const $ = (sel) => document.querySelector(sel);
+const elBarra = $("[data-membros-barra]");
+const elVitrine = $("[data-vitrine]");
+const elEstado = $("[data-estado]");
+const elHub = $("[data-hub]");
+const elTabAdmin = $('[data-aba="admin"]');
+const elFiltros = $("[data-filtros-analises]");
+const elListaAnalises = $("[data-lista-analises]");
+const elListaGuias = $("[data-lista-guias]");
+const elListaAdmin = $("[data-lista-admin]");
 
-let abaAtiva = "guias";
+let abaAtiva = "analises";
+let acesso = null; // { turmas, minhas, liberadas:Set<id>, autorizado, semTabela }
+let analisesCache = [];
+let filtroTurma = "todas";
+let filtroCategoria = "todas";
+let filtroAdmin = "pendente";
 let leitorEl = null;
+
+/* ===================== UTILITÁRIOS ===================== */
 
 function el(tag, attrs = {}, ...children) {
   const node = document.createElement(tag);
@@ -43,41 +53,30 @@ function el(tag, attrs = {}, ...children) {
     if (k === "class") node.className = v;
     else if (k === "text") node.textContent = v;
     else if (k === "hidden") node.hidden = Boolean(v);
-    else if (k.startsWith("on") && typeof v === "function") {
-      node.addEventListener(k.slice(2).toLowerCase(), v);
-    } else {
-      node.setAttribute(k, String(v));
-    }
+    else if (k.startsWith("on") && typeof v === "function") node.addEventListener(k.slice(2).toLowerCase(), v);
+    else node.setAttribute(k, String(v));
   }
-  for (const child of children) {
-    if (child === null || child === undefined || child === false) continue;
-    node.append(typeof child === "string" ? document.createTextNode(child) : child);
+  for (const c of children) {
+    if (c === null || c === undefined || c === false) continue;
+    node.append(typeof c === "string" ? document.createTextNode(c) : c);
   }
   return node;
 }
 
 function iconeCadeado() {
-  const svgNS = "http://www.w3.org/2000/svg";
-  const svg = document.createElementNS(svgNS, "svg");
-  svg.setAttribute("viewBox", "0 0 24 24");
-  svg.setAttribute("width", "26");
-  svg.setAttribute("height", "26");
-  svg.setAttribute("aria-hidden", "true");
-  svg.setAttribute("focusable", "false");
-  svg.setAttribute("class", "trava-icone");
-
-  const rect = document.createElementNS(svgNS, "rect");
-  rect.setAttribute("x", "5");
-  rect.setAttribute("y", "11");
-  rect.setAttribute("width", "14");
-  rect.setAttribute("height", "10");
-  rect.setAttribute("rx", "2");
-
-  const path = document.createElementNS(svgNS, "path");
+  const ns = "http://www.w3.org/2000/svg";
+  const svg = document.createElementNS(ns, "svg");
+  for (const [k, v] of Object.entries({ viewBox: "0 0 24 24", width: "26", height: "26", "aria-hidden": "true", focusable: "false", class: "trava-icone" })) svg.setAttribute(k, v);
+  const rect = document.createElementNS(ns, "rect");
+  for (const [k, v] of Object.entries({ x: "5", y: "11", width: "14", height: "10", rx: "2" })) rect.setAttribute(k, v);
+  const path = document.createElementNS(ns, "path");
   path.setAttribute("d", "M8 11V8a4 4 0 0 1 8 0v3M12 15v2.4");
-
   svg.append(rect, path);
   return svg;
+}
+
+function vazio(texto) {
+  return el("p", { class: "vazio", text: texto });
 }
 
 function formatarData(valor) {
@@ -88,94 +87,66 @@ function formatarData(valor) {
   return d.toLocaleDateString("pt-BR", { day: "2-digit", month: "short", year: "numeric" });
 }
 
+function ehTabelaAusente(err) {
+  const m = String(err?.message || "").toLowerCase();
+  return err?.code === "42P01" || err?.code === "PGRST205" || m.includes("does not exist") || m.includes("could not find the table");
+}
+
+function nomeTurma(id) {
+  const t = acesso?.turmas?.find((x) => String(x.id) === String(id));
+  return t ? t.nome : "";
+}
+
 function extrairHtml(item) {
-  const candidatos = [
-    item.conteudo_html,
-    item.html,
-    item.documento_html,
-    item.corpo_html,
-  ];
-  for (const c of candidatos) {
-    if (typeof c === "string" && c.trim().length > 0) return c;
+  for (const c of [item.conteudo_html, item.html, item.documento_html, item.corpo_html]) {
+    if (typeof c === "string" && c.trim()) return c;
   }
-  if (
-    typeof item.conteudo === "string" &&
-    /^\s*(<!doctype\s+html|<html[\s>])/i.test(item.conteudo)
-  ) {
-    return item.conteudo;
-  }
+  if (typeof item.conteudo === "string" && /^\s*(<!doctype\s+html|<html[\s>])/i.test(item.conteudo)) return item.conteudo;
   return null;
 }
 
 function extrairTextoSimples(item) {
-  const candidatos = [item.conteudo, item.texto, item.corpo];
-  for (const c of candidatos) {
-    if (
-      typeof c === "string" &&
-      c.trim().length > 0 &&
-      !/^\s*(<!doctype\s+html|<html[\s>])/i.test(c)
-    ) {
-      return c.trim();
-    }
+  for (const c of [item.conteudo, item.texto, item.corpo]) {
+    if (typeof c === "string" && c.trim() && !/^\s*(<!doctype\s+html|<html[\s>])/i.test(c)) return c.trim();
   }
   return null;
 }
 
-function resolverStorage(item) {
-  const raw = String(item.storage_path || "").trim();
+function resolverStorage(raw, bucketExplicito) {
+  raw = String(raw || "").trim();
   if (!raw) return null;
-  if (item.storage_bucket) {
-    return { bucket: String(item.storage_bucket).trim(), path: raw.replace(/^\/+/, "") };
-  }
+  if (bucketExplicito) return { bucket: String(bucketExplicito).trim(), path: raw.replace(/^\/+/, "") };
   const colon = raw.indexOf(":");
   if (colon > 0 && !raw.includes("://")) {
-    return {
-      bucket: raw.slice(0, colon).trim(),
-      path: raw.slice(colon + 1).replace(/^\/+/, ""),
-    };
+    return { bucket: raw.slice(0, colon).trim(), path: raw.slice(colon + 1).replace(/^\/+/, "") };
   }
   return { bucket: STORAGE_BUCKET, path: raw.replace(/^\/+/, "") };
 }
 
-function normalizarStatus(raw) {
-  const s = String(raw || "").trim().toLowerCase();
-  if (s.startsWith("pend")) return "pendente";
-  if (s.startsWith("aprov")) return "aprovada";
-  if (s.startsWith("recus") || s.startsWith("rejeit") || s.startsWith("negad")) {
-    return "recusada";
-  }
-  return s || "pendente";
+async function urlAssinada(storage, segundos = 600) {
+  const client = getClient();
+  if (!client) throw new Error("Serviço indisponível no momento.");
+  const { data, error } = await client.storage.from(storage.bucket).createSignedUrl(storage.path, segundos);
+  if (error || !data?.signedUrl) throw error || new Error("Arquivo indisponível.");
+  return data.signedUrl;
 }
 
-function labelStatus(status) {
-  if (status === "pendente") return "Solicitação pendente";
-  if (status === "aprovada") return "Solicitação aprovada";
-  if (status === "recusada") return "Solicitação recusada";
-  return status;
+function linkSeguro(url) {
+  return /^https:\/\//i.test(String(url || "").trim()) ? String(url).trim() : null;
 }
 
 /* ===================== LEITOR SEGURO ===================== */
 
 function ensureLeitor() {
   if (leitorEl) return leitorEl;
-  const dialog = document.createElement("dialog");
-  dialog.className = "leitor-dialog";
-  dialog.setAttribute("aria-labelledby", "leitor-titulo");
-
+  const dialog = el("dialog", { class: "leitor-dialog", "aria-labelledby": "leitor-titulo" });
   const topo = el(
     "div",
     { class: "leitor-topo" },
     el("h2", { id: "leitor-titulo", class: "leitor-titulo", text: "" }),
-    el("button", {
-      type: "button",
-      class: "leitor-fechar",
-      "aria-label": "Fechar leitura",
-      text: "Fechar",
-      onClick: fecharLeitor,
-    })
+    el("button", { type: "button", class: "leitor-fechar", "aria-label": "Fechar leitura", text: "Fechar", onClick: fecharLeitor })
   );
-  const corpo = el("div", { class: "leitor-corpo", "data-leitor-corpo": "" });
-  dialog.append(topo, corpo);
+  dialog.append(topo, el("div", { class: "leitor-corpo", "data-leitor-corpo": "" }));
   dialog.addEventListener("close", limparLeitor);
   document.body.appendChild(dialog);
   leitorEl = dialog;
@@ -183,675 +154,602 @@ function ensureLeitor() {
 }
 
 function limparLeitor() {
-  if (!leitorEl) return;
-  const corpo = leitorEl.querySelector("[data-leitor-corpo]");
-  if (corpo) corpo.replaceChildren();
+  leitorEl?.querySelector("[data-leitor-corpo]")?.replaceChildren();
 }
 
 function fecharLeitor() {
-  if (leitorEl && leitorEl.open) leitorEl.close();
+  if (leitorEl?.open) leitorEl.close();
   limparLeitor();
 }
 
-async function abrirItemSeguro(item) {
+function iframeIsolado(titulo, { src, srcdoc }) {
+  const f = document.createElement("iframe");
+  f.className = "leitor-frame";
+  f.setAttribute("sandbox", "allow-scripts allow-popups");
+  f.setAttribute("referrerpolicy", "no-referrer");
+  f.setAttribute("title", titulo);
+  if (srcdoc) f.srcdoc = srcdoc;
+  else f.src = src;
+  return f;
+}
+
+// tipo: "principal" (HTML/texto/arquivo do item), "pdf" ou "audio"
+async function abrirItem(item, tipo = "principal") {
   const dialog = ensureLeitor();
-  const tituloEl = dialog.querySelector("#leitor-titulo");
   const corpo = dialog.querySelector("[data-leitor-corpo]");
-  const titulo = String(item.titulo || item.title || "Conteúdo").trim();
-  tituloEl.textContent = titulo;
+  const titulo = String(item.titulo || item.livro || "Conteúdo").trim();
+  dialog.querySelector("#leitor-titulo").textContent = titulo;
   corpo.replaceChildren(el("p", { class: "leitor-msg", text: "Carregando conteúdo…" }));
   if (!dialog.open) dialog.showModal();
 
-  const html = extrairHtml(item);
-  if (html) {
-    // Isola a sessão do Supabase: sem allow-same-origin.
-    const iframe = document.createElement("iframe");
-    iframe.className = "leitor-frame";
-    iframe.setAttribute("sandbox", "allow-scripts");
-    iframe.setAttribute("referrerpolicy", "no-referrer");
-    iframe.setAttribute("title", titulo);
-    iframe.srcdoc = html;
-    corpo.replaceChildren(iframe);
-    return;
-  }
-
-  const storage = resolverStorage(item);
-  if (storage) {
-    const client = getClient();
-    if (!client) {
-      corpo.replaceChildren(
-        el("p", { class: "leitor-msg", text: "Serviço indisponível no momento." })
-      );
-      return;
-    }
-    try {
-      const { data, error } = await client.storage
-        .from(storage.bucket)
-        .createSignedUrl(storage.path, 300);
-      if (error || !data?.signedUrl) throw error || new Error("URL indisponível.");
-
-      const url = data.signedUrl;
-      const ehHtml = /\.html?(\?|$)/i.test(storage.path);
-      if (ehHtml) {
-        const iframe = document.createElement("iframe");
-        iframe.className = "leitor-frame";
-        iframe.setAttribute("sandbox", "allow-scripts");
-        iframe.setAttribute("referrerpolicy", "no-referrer");
-        iframe.setAttribute("title", titulo);
-        iframe.src = url;
-        corpo.replaceChildren(iframe);
+  try {
+    if (tipo === "pdf" || tipo === "audio") {
+      const url = await urlAssinada(resolverStorage(tipo === "pdf" ? item.pdf_path : item.audio_path, item.storage_bucket));
+      if (tipo === "audio") {
+        corpo.replaceChildren(
+          el("div", { class: "leitor-arquivo" }, el("audio", { controls: "", preload: "metadata", src: url, class: "leitor-audio" }))
+        );
       } else {
-        const link = el("a", {
-          class: "botao",
-          href: url,
-          target: "_blank",
-          rel: "noopener noreferrer",
-          text: "Abrir arquivo em nova aba",
-        });
         corpo.replaceChildren(
           el(
             "div",
             { class: "leitor-arquivo" },
-            el("p", {
-              text: "O link temporário de acesso foi gerado (válido por 5 minutos).",
-            }),
-            link
+            el("p", { text: "O PDF está pronto. O link é pessoal e vale por 10 minutos." }),
+            el("a", { class: "botao", href: url, target: "_blank", rel: "noopener noreferrer", text: "Abrir o PDF" })
           )
         );
       }
       return;
-    } catch (err) {
-      corpo.replaceChildren(
-        el("p", { class: "leitor-msg", text: traduzirErro(err) })
-      );
+    }
+
+    const html = extrairHtml(item);
+    if (html) {
+      corpo.replaceChildren(iframeIsolado(titulo, { srcdoc: html }));
       return;
     }
-  }
 
-  const texto = extrairTextoSimples(item) || String(item.resumo || item.descricao || "").trim();
-  if (texto) {
-    const wrap = el("article", { class: "leitor-texto" });
-    for (const bloco of texto.split(/\n{2,}/)) {
-      const limpo = bloco.trim();
-      if (limpo) wrap.append(el("p", { text: limpo }));
-    }
-    corpo.replaceChildren(wrap);
-  } else {
-    corpo.replaceChildren(
-      el("p", { class: "leitor-msg", text: "Este item ainda não possui conteúdo completo." })
-    );
-  }
-}
-
-/* ===================== CARTÕES E BLOCOS ===================== */
-
-function renderCardLogin({ titulo, descricao }) {
-  const { configured, configError } = getState();
-  const botoes = [];
-  if (configured) {
-    botoes.push(
-      el("button", {
-        type: "button",
-        class: "botao",
-        text: "Entrar ou criar conta",
-        onClick: () => openAuthModal("entrar"),
-      })
-    );
-  }
-  return el(
-    "div",
-    { class: "trava-card" },
-    el("div", { class: "trava-marca" }, iconeCadeado()),
-    el("h3", { text: titulo }),
-    el("p", { text: configured ? descricao : configError || descricao }),
-    botoes.length ? el("div", { class: "trava-acoes" }, ...botoes) : null
-  );
-}
-
-function renderCardItem(item, rotuloBotao) {
-  const titulo = String(item.titulo || item.title || "Sem título").trim();
-  const resumo = String(item.resumo || item.descricao || item.description || "").trim();
-  const categoria = String(
-    item.origem || item.categoria || item.subtitulo || item.serie || ""
-  ).trim();
-  const metaPartes = [
-    item.data_texto || formatarData(item.data || item.publicado_em || item.created_at),
-    item.leitura || item.duracao,
-  ].filter(Boolean);
-
-  const temLeitura = Boolean(
-    extrairHtml(item) || resolverStorage(item) || extrairTextoSimples(item)
-  );
-
-  const card = el("article", { class: "item-conteudo" });
-  if (categoria) card.append(el("p", { class: "tipo", text: categoria }));
-  card.append(el("h3", { text: titulo }));
-  if (resumo) card.append(el("p", { text: resumo }));
-  if (metaPartes.length) {
-    card.append(el("p", { class: "meta", text: metaPartes.join(" · ") }));
-  }
-  if (temLeitura) {
-    card.append(
-      el("button", {
-        type: "button",
-        class: "link-seta btn-link-seta",
-        text: rotuloBotao,
-        onClick: () => abrirItemSeguro(item),
-      })
-    );
-  }
-  return card;
-}
-
-/* ===================== CARREGAMENTO DAS ABAS ===================== */
-
-async function carregarGuias(st) {
-  if (!elBoxGuias) return;
-  if (st.loading) {
-    elBoxGuias.replaceChildren(el("p", { class: "vazio", text: "Verificando acesso…" }));
-    return;
-  }
-  if (!st.user) {
-    elBoxGuias.replaceChildren(
-      renderCardLogin({
-        titulo: "Guias exclusivos para membros",
-        descricao:
-          "Entre na sua conta ou faça um cadastro gratuito para acessar os guias de leitura e estudo.",
-      })
-    );
-    return;
-  }
-
-  elBoxGuias.replaceChildren(el("p", { class: "vazio", text: "Carregando guias…" }));
-  const client = getClient();
-  try {
-    const { data, error } = await client
-      .from("conteudos_guias")
-      .select("*")
-      .order("ordem", { ascending: true });
-    if (error) throw error;
-    if (!data || !data.length) {
-      elBoxGuias.replaceChildren(
-        el("p", { class: "vazio", text: "Nenhum guia liberado aqui ainda." })
-      );
+    const storage = resolverStorage(item.storage_path, item.storage_bucket);
+    if (storage) {
+      const url = await urlAssinada(storage);
+      if (/\.html?$/i.test(storage.path)) {
+        // Busca o HTML e injeta via srcdoc: o Storage serve HTML como texto puro por segurança.
+        const resp = await fetch(url, { cache: "no-store" });
+        if (!resp.ok) throw new Error("Arquivo indisponível.");
+        corpo.replaceChildren(iframeIsolado(titulo, { srcdoc: await resp.text() }));
+      } else {
+        corpo.replaceChildren(
+          el(
+            "div",
+            { class: "leitor-arquivo" },
+            el("p", { text: "O arquivo está pronto. O link é pessoal e vale por 10 minutos." }),
+            el("a", { class: "botao", href: url, target: "_blank", rel: "noopener noreferrer", text: "Abrir o arquivo" })
+          )
+        );
+      }
       return;
     }
-    elBoxGuias.replaceChildren(...data.map((item) => renderCardItem(item, "Abrir guia")));
+
+    const texto = extrairTextoSimples(item) || String(item.resumo || "").trim();
+    if (texto) {
+      const wrap = el("article", { class: "leitor-texto" });
+      for (const bloco of texto.split(/\n{2,}/)) if (bloco.trim()) wrap.append(el("p", { text: bloco.trim() }));
+      corpo.replaceChildren(wrap);
+    } else {
+      corpo.replaceChildren(el("p", { class: "leitor-msg", text: "Este item ainda não tem conteúdo completo." }));
+    }
   } catch (err) {
-    elBoxGuias.replaceChildren(
-      el("p", { class: "vazio", text: traduzirErro(err) })
-    );
+    corpo.replaceChildren(el("p", { class: "leitor-msg", text: traduzirErro(err) }));
   }
 }
 
-async function buscarMinhaSolicitacao(user) {
+/* ===================== ACESSO (turmas do usuário) ===================== */
+
+async function carregarAcesso(st) {
   const client = getClient();
-  try {
-    const { data, error } = await client
-      .from("solicitacoes_debates")
-      .select("*")
-      .eq("user_id", user.id)
-      .order("created_at", { ascending: false })
-      .limit(1)
-      .maybeSingle();
-    if (!error) return data || null;
-  } catch (_) {}
+  const turmas = await listarTurmas({ recarregar: true });
+  const res = { turmas, minhas: [], liberadas: new Set(), autorizado: false, semTabela: false };
 
-  // Fallback caso a RLS filtre automaticamente pelo usuário autenticado sem expor user_id.
-  try {
-    const { data } = await client
-      .from("solicitacoes_debates")
-      .select("*")
-      .order("created_at", { ascending: false })
-      .limit(1)
-      .maybeSingle();
-    return data || null;
-  } catch (_) {
-    return null;
+  const buscar = () =>
+    client.from("turma_membros").select("id, turma_id, status, nome, whatsapp, created_at").eq("user_id", st.user.id).order("created_at", { ascending: false });
+
+  let { data, error } = await buscar();
+  if (error) {
+    if (ehTabelaAusente(error)) res.semTabela = true;
+    else console.warn("[membros] turma_membros:", error.message);
+    data = [];
   }
+
+  // Primeiro login depois do cadastro: conclui o pedido da turma escolhida no formulário.
+  const meta = st.user.user_metadata || {};
+  const chaveAuto = `cc-membros-autopedido-${st.user.id}`;
+  if (!res.semTabela && !data.length && meta.turma_id && !localStorage.getItem(chaveAuto)) {
+    localStorage.setItem(chaveAuto, "1");
+    const { error: e2 } = await client.rpc("cc_solicitar_turma", {
+      p_turma_id: Number(meta.turma_id),
+      p_nome: meta.nome || meta.full_name || null,
+      p_whatsapp: meta.whatsapp || null,
+    });
+    if (!e2) ({ data } = await buscar());
+  }
+
+  res.minhas = data || [];
+  for (const m of res.minhas) if (m.status === "aprovada") res.liberadas.add(String(m.turma_id));
+  if (st.role === "admin") turmas.forEach((t) => t.id != null && res.liberadas.add(String(t.id)));
+  if (st.role === "debates") {
+    const t1 = turmas.find((t) => t.slug === "turma-1");
+    if (t1?.id != null) res.liberadas.add(String(t1.id));
+  }
+  res.autorizado = st.role === "admin" || st.role === "debates" || res.liberadas.size > 0;
+  return res;
 }
 
-function renderCardSolicitacao(solicitacao) {
-  const card = el("div", { class: "trava-card" });
-  card.append(el("div", { class: "trava-marca" }, iconeCadeado()));
-  card.append(el("h3", { text: "Acesso restrito aos Debates Temáticos" }));
+/* ===================== CARTÕES DE ESTADO ===================== */
 
-  if (solicitacao) {
-    const status = normalizarStatus(solicitacao.status);
-    card.append(
-      el("p", {
-        class: `status-pill status-${status}`,
-        text: labelStatus(status),
-      })
-    );
-    if (status === "pendente") {
-      card.append(
-        el("p", {
-          text: "Sua solicitação foi registrada e está aguardando análise da administração.",
-        })
-      );
-    } else if (status === "recusada") {
-      card.append(
-        el("p", {
-          text: "Sua solicitação de acesso aos Debates foi recusada. Se achar que houve engano, fale com a administração.",
-        })
-      );
-    } else if (status === "aprovada") {
-      card.append(
-        el("p", {
-          text: "Sua solicitação foi aprovada! Atualize seu acesso para liberar as análises.",
-        })
-      );
-      card.append(
-        el(
-          "div",
-          { class: "trava-acoes" },
-          el("button", {
-            type: "button",
-            class: "botao",
-            text: "Atualizar acesso",
-            onClick: () => refreshProfile(),
-          })
-        )
-      );
-    }
-    const ident = String(solicitacao.identificacao || "").trim();
-    if (ident) {
-      card.append(
-        el("p", {
-          class: "trava-meta",
-          text: `Identificação enviada: ${ident}`,
-        })
-      );
-    }
-    return card;
-  }
+function cardTrava(titulo, ...filhos) {
+  return el("div", { class: "trava-card" }, el("div", { class: "trava-marca" }, iconeCadeado()), el("h3", { text: titulo }), ...filhos);
+}
 
-  card.append(
-    el("p", {
-      text: "As análises dos debates temáticos são liberadas para quem participa da comunidade Fruto. Peça liberação abaixo.",
-    })
+function botaoSair() {
+  const b = el("button", { type: "button", class: "btn-secundario", text: "Sair" });
+  b.addEventListener("click", async () => {
+    b.disabled = true;
+    await signOut();
+  });
+  return b;
+}
+
+function linksAbertos() {
+  return el(
+    "p",
+    { class: "trava-meta" },
+    "Enquanto isso, o resto do site continua aberto: ",
+    el("a", { href: "o-fruto.html", text: "conhecer o Fruto" }),
+    " · ",
+    el("a", { href: "entrar.html", text: "como entrar" }),
+    "."
   );
+}
 
-  const input = el("input", {
-    type: "text",
-    name: "identificacao",
-    maxlength: "120",
-    placeholder: "Ex.: João (ou @/apelido no grupo)",
-    autocomplete: "off",
-  });
-  const label = el(
-    "label",
-    { class: "trava-campo" },
-    "Seu nome ou identificação no WhatsApp (opcional)",
-    input
+// Formulário curto de turma (+ WhatsApp). Usado no 1º acesso pelo Google, em "trocar turma" e após recusa.
+function formTurma({ st, atual = null, rotulo = "Pedir acesso" }) {
+  const meta = st.user?.user_metadata || {};
+  const select = el("select", { name: "turma", required: "" });
+  const inNome = el("input", { type: "text", name: "nome", maxlength: "80", autocomplete: "nickname", value: atual?.nome || getDisplayName(st.user, st.profile) });
+  const inWpp = el("input", { type: "tel", name: "whatsapp", maxlength: "20", inputmode: "tel", autocomplete: "tel", placeholder: "(61) 99999-9999", value: atual?.whatsapp || st.profile?.whatsapp || meta.whatsapp || "" });
+  const msg = el("p", { class: "auth-status", role: "status", "aria-live": "polite" });
+  const btn = el("button", { type: "submit", class: "botao", text: rotulo });
+  const form = el(
+    "form",
+    { class: "trava-form" },
+    el("label", { class: "trava-campo" }, "Turma", select),
+    el("label", { class: "trava-campo" }, "Nome ou apelido (como aparece no grupo)", inNome),
+    el("label", { class: "trava-campo" }, "WhatsApp com DDD (opcional)", inWpp),
+    msg,
+    btn,
+    el("p", { class: "auth-lgpd", text: "Seus dados servem só para liberar e organizar seu acesso por turma (LGPD)." })
   );
-  const msgEl = el("p", {
-    class: "auth-status",
-    role: "status",
-    "aria-live": "polite",
-  });
-  const btn = el("button", {
-    type: "submit",
-    class: "botao",
-    text: "Solicitar acesso aos Debates",
-  });
+  preencherSelectTurmas(select, { selecionado: atual ? String(atual.turma_id) : "" });
 
-  const form = el("form", { class: "trava-form" }, label, msgEl, btn);
   form.addEventListener("submit", async (e) => {
     e.preventDefault();
-    msgEl.textContent = "";
-    msgEl.dataset.tipo = "";
+    msg.textContent = "";
+    msg.dataset.tipo = "";
+    const valor = select.value;
+    if (!valor) {
+      msg.textContent = "Escolha sua turma.";
+      msg.dataset.tipo = "erro";
+      return;
+    }
+    if (valor === "nenhuma") {
+      msg.replaceChildren("Sem problema! Para participar de uma turma, veja ", el("a", { href: "entrar.html", text: "como entrar na comunidade" }), ". Depois é só voltar aqui e escolher a turma.");
+      msg.dataset.tipo = "ok";
+      return;
+    }
+    const wpp = inWpp.value.replace(/\D/g, "");
+    if (wpp && (wpp.length < 10 || wpp.length > 13)) {
+      msg.textContent = "Informe o WhatsApp com DDD (só números).";
+      msg.dataset.tipo = "erro";
+      return;
+    }
+    if (!/^\d+$/.test(valor)) {
+      msg.textContent = "A Área de Membros está sendo preparada. Tente de novo em breve.";
+      msg.dataset.tipo = "erro";
+      return;
+    }
     btn.disabled = true;
     try {
       const client = getClient();
-      const ident = input.value.trim();
-      const { error } = await client.rpc("solicitar_acesso_debates", {
-        p_identificacao: ident || null,
-      });
+      if (atual && atual.status === "pendente" && String(atual.turma_id) !== valor) {
+        await client.rpc("cc_cancelar_solicitacao", { p_turma_id: Number(atual.turma_id) });
+      }
+      const { error } = await client.rpc("cc_solicitar_turma", { p_turma_id: Number(valor), p_nome: inNome.value.trim() || null, p_whatsapp: wpp || null });
       if (error) throw error;
-      await carregarDebates(getState());
+      await atualizarTudo(getState(), { forcar: true });
     } catch (err) {
-      msgEl.textContent = traduzirErro(err);
-      msgEl.dataset.tipo = "erro";
+      msg.textContent = traduzirErro(err);
+      msg.dataset.tipo = "erro";
       btn.disabled = false;
     }
   });
+  return form;
+}
 
-  card.append(form);
+function renderEstadoNaoAutorizado(st) {
+  if (acesso.semTabela) {
+    return cardTrava(
+      "A Área de Membros está sendo preparada",
+      el("p", { text: "Sua conta já está criada. Assim que a área for liberada, os conteúdos aparecem aqui." }),
+      linksAbertos()
+    );
+  }
+
+  const pendente = acesso.minhas.find((m) => m.status === "pendente");
+  const recusada = acesso.minhas.find((m) => m.status === "recusada");
+
+  if (pendente) {
+    const turma = nomeTurma(pendente.turma_id) || "sua turma";
+    const areaForm = el("div", { class: "trava-editar", hidden: true });
+    const btnEditar = el("button", {
+      type: "button",
+      class: "btn-secundario",
+      text: "Trocar turma ou editar dados",
+      onClick: () => {
+        areaForm.hidden = !areaForm.hidden;
+        if (!areaForm.childElementCount) areaForm.append(formTurma({ st, atual: pendente, rotulo: "Salvar" }));
+      },
+    });
+    return cardTrava(
+      "Conta criada!",
+      el("p", { class: "status-pill status-pendente", text: "Aguardando liberação" }),
+      el("p", { text: `Seu acesso à ${turma} está aguardando liberação. Assim que a administração confirmar, as Análises e os Guias aparecem aqui.` }),
+      el(
+        "div",
+        { class: "trava-acoes" },
+        el("button", { type: "button", class: "btn-secundario", text: "Atualizar", onClick: () => atualizarTudo(getState(), { forcar: true }) }),
+        btnEditar
+      ),
+      areaForm,
+      linksAbertos()
+    );
+  }
+
+  if (recusada) {
+    return cardTrava(
+      "Acesso não liberado",
+      el("p", { class: "status-pill status-recusada", text: "Pedido recusado" }),
+      el("p", { text: `Seu pedido para a ${nomeTurma(recusada.turma_id) || "turma"} não foi aprovado. Se achar que houve engano, fale com a administração ou peça de novo.` }),
+      formTurma({ st, atual: recusada, rotulo: "Pedir de novo" }),
+      linksAbertos()
+    );
+  }
+
+  // Sem pedido (1º acesso pelo Google, link mágico ou "ainda não estou em turma").
+  return cardTrava(
+    "Falta só um passo",
+    el("p", { text: "Escolha sua turma para pedir acesso às Análises e aos Guias de Leitura e Fricção." }),
+    formTurma({ st }),
+    linksAbertos()
+  );
+}
+
+/* ===================== ANÁLISES ===================== */
+
+function chip(texto, ativo, onClick) {
+  return el("button", { type: "button", class: "filtro-chip", "aria-pressed": String(ativo), text: texto, onClick });
+}
+
+function renderFiltros() {
+  if (!elFiltros) return;
+  const turmasLib = acesso.turmas.filter((t) => acesso.liberadas.has(String(t.id)));
+  const linhaTurma = el("div", { class: "filtro-linha", role: "group", "aria-label": "Filtrar por turma" });
+  if (turmasLib.length > 1) linhaTurma.append(chip("Todas as turmas", filtroTurma === "todas", () => setFiltro("turma", "todas")));
+  for (const t of turmasLib) {
+    linhaTurma.append(chip(t.nome, filtroTurma === String(t.id) || turmasLib.length === 1, () => setFiltro("turma", String(t.id))));
+  }
+  const linhaCat = el(
+    "div",
+    { class: "filtro-linha", role: "group", "aria-label": "Filtrar por categoria" },
+    chip("Tudo", filtroCategoria === "todas", () => setFiltro("cat", "todas")),
+    chip(CATEGORIAS.debates_tematicos, filtroCategoria === "debates_tematicos", () => setFiltro("cat", "debates_tematicos")),
+    chip(CATEGORIAS.clube_do_livro, filtroCategoria === "clube_do_livro", () => setFiltro("cat", "clube_do_livro"))
+  );
+  elFiltros.replaceChildren(...(turmasLib.length ? [linhaTurma] : []), linhaCat);
+}
+
+function setFiltro(tipo, valor) {
+  if (tipo === "turma") filtroTurma = valor;
+  else filtroCategoria = valor;
+  renderFiltros();
+  renderAnalises();
+}
+
+function cardConteudo({ rotulo, titulo, subtitulo, resumo, meta, status, acoes }) {
+  const card = el("article", { class: "item-conteudo" });
+  if (rotulo) card.append(el("p", { class: "tipo", text: rotulo }));
+  card.append(el("h3", { text: titulo }));
+  if (subtitulo) card.append(el("p", { class: "item-autor", text: subtitulo }));
+  if (status) card.append(el("p", { class: "status-pill status-guia", text: status }));
+  if (resumo) card.append(el("p", { text: resumo }));
+  if (meta) card.append(el("p", { class: "meta", text: meta }));
+  if (acoes.length) card.append(el("div", { class: "item-acoes" }, ...acoes));
   return card;
 }
 
-async function consultarAnalisesDebates() {
-  const client = getClient();
-  let res = await client
-    .from("analises_debates")
-    .select("*")
-    .order("ordem", { ascending: true });
-  if (!res.error) return res.data || [];
-
-  res = await client
-    .from("analises_debates")
-    .select("*")
-    .order("created_at", { ascending: false });
-  if (!res.error) return res.data || [];
-
-  res = await client.from("analises_debates").select("*");
-  if (res.error) throw res.error;
-  return res.data || [];
+function botaoAbrir(texto, item, tipo) {
+  return el("button", { type: "button", class: "link-seta btn-link-seta", text: texto, onClick: () => abrirItem(item, tipo) });
 }
 
-async function carregarDebates(st) {
-  if (!elBoxDebates) return;
-  if (st.loading) {
-    elBoxDebates.replaceChildren(el("p", { class: "vazio", text: "Verificando acesso…" }));
-    return;
-  }
-  if (!st.user) {
-    elBoxDebates.replaceChildren(
-      renderCardLogin({
-        titulo: "Entre para ver as Análises dos Debates",
-        descricao:
-          "Faça login ou crie sua conta para consultar ou solicitar acesso às análises dos debates temáticos.",
-      })
-    );
-    return;
-  }
-
-  if (st.role === "membro") {
-    elBoxDebates.replaceChildren(
-      el("p", { class: "vazio", text: "Verificando sua solicitação…" })
-    );
-    const solicitacao = await buscarMinhaSolicitacao(st.user);
-    elBoxDebates.replaceChildren(renderCardSolicitacao(solicitacao));
-    return;
-  }
-
-  elBoxDebates.replaceChildren(el("p", { class: "vazio", text: "Carregando análises…" }));
-  try {
-    const data = await consultarAnalisesDebates();
-    if (!data.length) {
-      elBoxDebates.replaceChildren(
-        el("p", { class: "vazio", text: "Nenhuma análise liberada aqui ainda." })
-      );
-      return;
-    }
-    elBoxDebates.replaceChildren(
-      ...data.map((item) => renderCardItem(item, "Abrir análise"))
-    );
-  } catch (err) {
-    elBoxDebates.replaceChildren(
-      el("p", { class: "vazio", text: traduzirErro(err) })
-    );
-  }
-}
-
-async function carregarAdmin(st) {
-  if (!elBoxAdmin || st.role !== "admin") return;
-  elBoxAdmin.replaceChildren(el("p", { class: "vazio", text: "Carregando solicitações…" }));
-  const client = getClient();
-  try {
-    const { data, error } = await client
-      .from("solicitacoes_debates")
-      .select("*")
-      .order("created_at", { ascending: false });
-    if (error) throw error;
-
-    const rows = data || [];
-    if (!rows.length) {
-      elBoxAdmin.replaceChildren(
-        el("p", { class: "vazio", text: "Nenhuma solicitação registrada até o momento." })
-      );
-      return;
-    }
-
-    // Completa nome/e-mail a partir de public.profiles quando não vierem diretamente na linha.
-    const faltandoIds = [
-      ...new Set(
-        rows
-          .filter((r) => r.user_id && !(r.nome && r.email))
-          .map((r) => r.user_id)
-      ),
-    ];
-    const perfisPorId = new Map();
-    if (faltandoIds.length) {
-      const { data: perfis } = await client
-        .from("profiles")
-        .select("*")
-        .in("id", faltandoIds);
-      for (const p of perfis || []) perfisPorId.set(p.id, p);
-    }
-
-    const toolbar = el(
-      "div",
-      { class: "admin-topo" },
-      el("p", {
-        class: "admin-contagem",
-        text: `${rows.length} ${rows.length === 1 ? "solicitação" : "solicitações"}`,
-      }),
-      el("button", {
-        type: "button",
-        class: "btn-secundario",
-        text: "Atualizar lista",
-        onClick: () => carregarAdmin(getState()),
-      })
-    );
-
-    const cards = rows.map((row) => {
-      const perfil = perfisPorId.get(row.user_id);
-      const nome = String(
-        row.nome || perfil?.nome || perfil?.full_name || "Sem nome informado"
-      ).trim();
-      const email = String(row.email || perfil?.email || "—").trim();
-      const ident = String(row.identificacao || "").trim() || "Não informada";
-      const status = normalizarStatus(row.status);
-      const dataFmt = formatarData(row.created_at);
-
-      const statusMsg = el("p", {
-        class: "auth-status",
-        role: "status",
-        "aria-live": "polite",
-      });
-
-      const decidir = async (decisao, botoes) => {
-        statusMsg.textContent = "";
-        statusMsg.dataset.tipo = "";
-        botoes.forEach((b) => (b.disabled = true));
-        try {
-          const { error: rpcErr } = await client.rpc("decidir_solicitacao_debates", {
-            p_solicitacao_id: row.id,
-            p_decisao: decisao,
-          });
-          if (rpcErr) throw rpcErr;
-          await carregarAdmin(getState());
-        } catch (err) {
-          statusMsg.textContent = traduzirErro(err);
-          statusMsg.dataset.tipo = "erro";
-          botoes.forEach((b) => (b.disabled = false));
-        }
-      };
-
-      const btnAprovar = el("button", {
-        type: "button",
-        class: "btn-admin btn-aprovar",
-        text: "Aprovar",
-      });
-      const btnRecusar = el("button", {
-        type: "button",
-        class: "btn-admin btn-recusar",
-        text: "Recusar",
-      });
-      btnAprovar.addEventListener("click", () => decidir("aprovada", [btnAprovar, btnRecusar]));
-      btnRecusar.addEventListener("click", () => decidir("recusada", [btnAprovar, btnRecusar]));
-
-      const info = el(
-        "dl",
-        { class: "admin-dados" },
-        el("div", {}, el("dt", { text: "E-mail" }), el("dd", { text: email })),
-        el("div", {}, el("dt", { text: "Identificação" }), el("dd", { text: ident })),
-        dataFmt ? el("div", {}, el("dt", { text: "Enviada em" }), el("dd", { text: dataFmt })) : null
-      );
-
-      const card = el(
-        "article",
-        { class: "item-conteudo admin-card" },
-        el(
-          "div",
-          { class: "admin-card-head" },
-          el("h3", { text: nome }),
-          el("span", {
-            class: `status-pill status-${status}`,
-            text:
-              status === "pendente"
-                ? "Pendente"
-                : status === "aprovada"
-                ? "Aprovada"
-                : "Recusada",
-          })
-        ),
-        info
-      );
-
-      if (status === "pendente") {
-        card.append(el("div", { class: "admin-acoes" }, btnAprovar, btnRecusar));
-      }
-      card.append(statusMsg);
-      return card;
-    });
-
-    elBoxAdmin.replaceChildren(toolbar, ...cards);
-  } catch (err) {
-    elBoxAdmin.replaceChildren(
-      el("p", { class: "vazio", text: traduzirErro(err) })
-    );
-  }
-}
-
-/* ===================== BARRA DE STATUS E ABAS ===================== */
-
-function renderBarraAuth(st) {
-  if (!elFaixaAuth) return;
-  if (st.loading) {
-    elFaixaAuth.replaceChildren(
-      el("p", { class: "membros-info", text: "Verificando sua sessão…" })
-    );
-    return;
-  }
-
-  if (!st.user) {
-    const btnEntrar = el("button", {
-      type: "button",
-      class: "btn-membros",
-      text: "Área de Membros / Entrar",
-      onClick: () => openAuthModal("entrar"),
-    });
-    elFaixaAuth.replaceChildren(btnEntrar);
-    return;
-  }
-
-  const nome = getDisplayName(st.user, st.profile);
-  const roleLabel = ROLE_LABEL[st.role] || "Membro";
-  const btnSair = el("button", {
-    type: "button",
-    class: "btn-secundario",
-    text: "Sair",
-    onClick: async () => {
-      btnSair.disabled = true;
-      try {
-        await signOut();
-      } catch (err) {
-        btnSair.disabled = false;
-        alert(traduzirErro(err));
-      }
-    },
+function renderAnalises() {
+  if (!elListaAnalises) return;
+  const lista = analisesCache.filter((a) => {
+    if (filtroTurma !== "todas" && a.turma_id != null && String(a.turma_id) !== filtroTurma) return false;
+    const cat = a.categoria || "debates_tematicos";
+    return filtroCategoria === "todas" || cat === filtroCategoria;
   });
+  if (!lista.length) {
+    elListaAnalises.replaceChildren(vazio("Nenhuma análise por aqui ainda. Assim que sair a próxima, ela aparece nesta lista."));
+    return;
+  }
+  elListaAnalises.replaceChildren(
+    ...lista.map((a) => {
+      const partesRotulo = [CATEGORIAS[a.categoria || "debates_tematicos"], nomeTurma(a.turma_id)].filter(Boolean);
+      const temLeitura = extrairHtml(a) || a.storage_path || extrairTextoSimples(a);
+      return cardConteudo({
+        rotulo: partesRotulo.join(" · "),
+        titulo: String(a.titulo || "Sem título"),
+        subtitulo: a.origem || "",
+        resumo: a.resumo || a.descricao || "",
+        meta: [a.data_texto || formatarData(a.data || a.created_at), a.leitura].filter(Boolean).join(" · "),
+        acoes: temLeitura ? [botaoAbrir("Abrir análise", a, "principal")] : [],
+      });
+    })
+  );
+}
 
-  elFaixaAuth.replaceChildren(
+async function carregarAnalises() {
+  if (!elListaAnalises) return;
+  elListaAnalises.replaceChildren(vazio("Carregando análises…"));
+  const client = getClient();
+  let res = await client.from("analises_debates").select("*").order("ordem", { ascending: true });
+  if (res.error) res = await client.from("analises_debates").select("*");
+  if (res.error) {
+    elListaAnalises.replaceChildren(vazio(traduzirErro(res.error)));
+    return;
+  }
+  analisesCache = (res.data || []).filter((a) => a.publicado !== false);
+  const libs = [...acesso.liberadas];
+  if (libs.length === 1) filtroTurma = libs[0];
+  renderFiltros();
+  renderAnalises();
+}
+
+/* ===================== GUIAS DE LEITURA E FRICÇÃO ===================== */
+
+async function carregarGuias() {
+  if (!elListaGuias) return;
+  elListaGuias.replaceChildren(vazio("Carregando guias…"));
+  const client = getClient();
+  let res = await client.from("conteudos_guias").select("*").order("ordem", { ascending: true });
+  if (res.error) res = await client.from("conteudos_guias").select("*");
+  if (res.error) {
+    elListaGuias.replaceChildren(vazio(traduzirErro(res.error)));
+    return;
+  }
+  const guias = (res.data || []).filter((g) => g.publicado !== false);
+  if (!guias.length) {
+    elListaGuias.replaceChildren(vazio("Os guias do Clube do Livro aparecem aqui assim que cada ciclo começar."));
+    return;
+  }
+  elListaGuias.replaceChildren(
+    ...guias.map((g) => {
+      const acoes = [];
+      if (extrairHtml(g) || g.storage_path || extrairTextoSimples(g)) acoes.push(botaoAbrir("Ler o guia", g, "principal"));
+      if (g.pdf_path) acoes.push(botaoAbrir("PDF", g, "pdf"));
+      if (g.audio_path) acoes.push(botaoAbrir("Ouvir áudio", g, "audio"));
+      const link = linkSeguro(g.link_url);
+      if (link) acoes.push(el("a", { class: "link-seta", href: link, target: "_blank", rel: "noopener noreferrer", text: "Abrir link" }));
+      const titulo = g.livro ? String(g.livro) : String(g.titulo || "Guia");
+      return cardConteudo({
+        rotulo: [g.ciclo, nomeTurma(g.turma_id)].filter(Boolean).join(" · ") || "Clube do Livro",
+        titulo,
+        subtitulo: [g.autor, g.livro && g.titulo && g.titulo !== g.livro ? g.titulo : ""].filter(Boolean).join(" · "),
+        status: g.status || "",
+        resumo: g.resumo || g.descricao || "",
+        meta: "",
+        acoes,
+      });
+    })
+  );
+}
+
+/* ===================== APROVAÇÕES (ADMIN) ===================== */
+
+async function carregarAdmin() {
+  if (!elListaAdmin) return;
+  elListaAdmin.replaceChildren(vazio("Carregando solicitações…"));
+  const client = getClient();
+  const { data, error } = await client.from("turma_membros").select("*").order("created_at", { ascending: false });
+  if (error) {
+    elListaAdmin.replaceChildren(vazio(ehTabelaAusente(error) ? "Rode o SQL da Área de Membros no Supabase para ativar as aprovações por turma." : traduzirErro(error)));
+    return;
+  }
+  const todas = data || [];
+  const linhas = filtroAdmin === "todas" ? todas : todas.filter((r) => r.status === filtroAdmin);
+  const nPend = todas.filter((r) => r.status === "pendente").length;
+
+  const topo = el(
+    "div",
+    { class: "admin-topo" },
+    el(
+      "div",
+      { class: "filtro-linha", role: "group", "aria-label": "Filtrar solicitações" },
+      chip(`Pendentes (${nPend})`, filtroAdmin === "pendente", () => ((filtroAdmin = "pendente"), carregarAdmin())),
+      chip("Aprovadas", filtroAdmin === "aprovada", () => ((filtroAdmin = "aprovada"), carregarAdmin())),
+      chip("Todas", filtroAdmin === "todas", () => ((filtroAdmin = "todas"), carregarAdmin()))
+    ),
+    el("button", { type: "button", class: "btn-secundario", text: "Atualizar", onClick: carregarAdmin })
+  );
+
+  if (!linhas.length) {
+    elListaAdmin.replaceChildren(topo, vazio("Nada por aqui."));
+    return;
+  }
+
+  const cards = linhas.map((row) => {
+    const msg = el("p", { class: "auth-status", role: "status", "aria-live": "polite" });
+    const decidir = async (decisao, botoes) => {
+      msg.textContent = "";
+      botoes.forEach((b) => (b.disabled = true));
+      const { error: e } = await client.rpc("cc_decidir_turma", { p_membro_id: row.id, p_decisao: decisao });
+      if (e) {
+        msg.textContent = traduzirErro(e);
+        msg.dataset.tipo = "erro";
+        botoes.forEach((b) => (b.disabled = false));
+      } else carregarAdmin();
+    };
+    const acoes = el("div", { class: "admin-acoes" });
+    if (row.status !== "aprovada") {
+      const ap = el("button", { type: "button", class: "btn-admin btn-aprovar", text: "Aprovar" });
+      const re = el("button", { type: "button", class: "btn-admin btn-recusar", text: "Recusar", hidden: row.status === "recusada" });
+      ap.addEventListener("click", () => decidir("aprovada", [ap, re]));
+      re.addEventListener("click", () => decidir("recusada", [ap, re]));
+      acoes.append(ap, re);
+    } else {
+      const rv = el("button", { type: "button", class: "btn-admin btn-recusar", text: "Revogar acesso" });
+      rv.addEventListener("click", () => decidir("recusada", [rv]));
+      acoes.append(rv);
+    }
+    const rotuloStatus = { pendente: "Pendente", aprovada: "Aprovada", recusada: "Recusada" }[row.status] || row.status;
+    const dados = [
+      ["Turma", nomeTurma(row.turma_id) || `#${row.turma_id}`],
+      ["E-mail", row.email || "—"],
+      ["WhatsApp", row.whatsapp || "Não informado"],
+      ["Pedido em", formatarData(row.created_at)],
+    ];
+    return el(
+      "article",
+      { class: "item-conteudo admin-card" },
+      el("div", { class: "admin-card-head" }, el("h3", { text: row.nome || "Sem nome informado" }), el("span", { class: `status-pill status-${row.status}`, text: rotuloStatus })),
+      el("dl", { class: "admin-dados" }, ...dados.map(([k, v]) => el("div", {}, el("dt", { text: k }), el("dd", { text: v })))),
+      acoes,
+      msg
+    );
+  });
+  elListaAdmin.replaceChildren(topo, ...cards);
+}
+
+/* ===================== BARRA DE CONTA, ABAS E ESTADOS ===================== */
+
+function renderBarra(st) {
+  if (!elBarra) return;
+  if (st.loading) {
+    elBarra.replaceChildren(el("p", { class: "membros-info", text: "Verificando sua sessão…" }));
+    return;
+  }
+  if (!st.user) {
+    elBarra.replaceChildren(
+      el("button", { type: "button", class: "btn-membros", text: "Entrar", onClick: () => openAuthModal("entrar") }),
+      el("button", { type: "button", class: "btn-secundario", text: "Criar conta", onClick: () => openAuthModal("cadastro") })
+    );
+    return;
+  }
+  elBarra.replaceChildren(
     el(
       "div",
       { class: "membros-logado" },
-      el(
-        "div",
-        { class: "membros-id" },
-        el("span", { class: "membros-nome", text: nome }),
-        el("span", { class: "role-pill", text: roleLabel })
-      ),
-      btnSair
+      el("div", { class: "membros-id" }, el("span", { class: "membros-nome", text: getDisplayName(st.user, st.profile) }), el("span", { class: "role-pill", text: ROLE_LABEL[st.role] || "Membro" })),
+      botaoSair()
     )
   );
 }
 
 function selecionarAba(nome, { atualizarHash = true } = {}) {
-  const st = getState();
-  const alvo =
-    nome === "admin" && st.role === "admin"
-      ? "admin"
-      : nome === "debates"
-      ? "debates"
-      : "guias";
+  const ehAdmin = getState().role === "admin";
+  const alvo = nome === "admin" && ehAdmin ? "admin" : nome === "guias" ? "guias" : "analises";
   abaAtiva = alvo;
-
-  const mapa = [
-    ["guias", elTabGuias, elSecGuias],
-    ["debates", elTabDebates, elSecDebates],
-    ["admin", elTabAdmin, elSecAdmin],
-  ];
-  for (const [id, tab, sec] of mapa) {
-    const ativo = id === alvo;
-    if (tab) tab.setAttribute("aria-selected", String(ativo));
-    if (sec) sec.hidden = !ativo;
-  }
-
-  if (atualizarHash && location.hash !== `#${alvo}`) {
-    history.replaceState(null, "", `#${alvo}`);
-  }
+  document.querySelectorAll("[data-aba]").forEach((tab) => tab.setAttribute("aria-selected", String(tab.dataset.aba === alvo)));
+  document.querySelectorAll("[data-painel]").forEach((sec) => (sec.hidden = sec.dataset.painel !== alvo));
+  if (atualizarHash && location.hash !== `#${alvo}`) history.replaceState(null, "", `#${alvo}`);
+  if (alvo === "admin") carregarAdmin();
 }
 
-function sincronizarHashInicial() {
+function lerHash() {
   const h = (location.hash || "").toLowerCase();
-  if (h === "#debates") selecionarAba("debates", { atualizarHash: false });
-  else if (h === "#admin") selecionarAba("admin", { atualizarHash: false });
-  else if (h === "#guias" || h === "#leitura") {
-    selecionarAba("guias", { atualizarHash: false });
-  } else {
-    selecionarAba(abaAtiva, { atualizarHash: false });
-  }
-
+  if (h === "#guias" || h === "#leitura") abaAtiva = "guias";
+  else if (h === "#admin") abaAtiva = "admin";
+  else if (h === "#analises" || h === "#debates") abaAtiva = "analises";
   if (h === "#entrar") openAuthModal("entrar");
   else if (h === "#cadastro") openAuthModal("cadastro");
   else if (h === "#nova-senha" && getState().user) openAuthModal("nova-senha");
 }
 
-/* ===================== INICIALIZAÇÃO ===================== */
-
-[elTabGuias, elTabDebates, elTabAdmin].forEach((tab) => {
-  if (!tab) return;
-  tab.addEventListener("click", () => selecionarAba(tab.dataset.aba));
-});
-
-addEventListener("hashchange", sincronizarHashInicial);
-
-let ultimoEstadoChave = null;
-
-onAuthChange((st) => {
-  renderBarraAuth(st);
-  const ehAdmin = st.role === "admin";
-  if (elTabAdmin) elTabAdmin.hidden = !ehAdmin;
-  if (!ehAdmin && abaAtiva === "admin") {
-    selecionarAba("guias", { atualizarHash: false });
-  } else {
-    selecionarAba(abaAtiva, { atualizarHash: false });
+function mostrar({ vitrine = false, estado = null, hub = false }) {
+  if (elVitrine) elVitrine.hidden = !vitrine;
+  if (elEstado) {
+    elEstado.hidden = !estado;
+    elEstado.replaceChildren(...(estado ? [estado] : []));
   }
+  if (elHub) elHub.hidden = !hub;
+}
+
+let ultimaChave = null;
+async function atualizarTudo(st, { forcar = false } = {}) {
+  renderBarra(st);
+  if (elTabAdmin) elTabAdmin.hidden = st.role !== "admin";
 
   const chave = `${st.loading}|${st.configured}|${st.user?.id || ""}|${st.role || ""}`;
-  if (chave === ultimoEstadoChave) return;
-  ultimoEstadoChave = chave;
+  if (!forcar && chave === ultimaChave) return;
+  ultimaChave = chave;
 
-  carregarGuias(st);
-  carregarDebates(st);
-  if (ehAdmin) carregarAdmin(st);
+  if (st.loading) {
+    mostrar({ vitrine: true });
+    return;
+  }
+  if (!st.configured) {
+    mostrar({ vitrine: true, estado: cardTrava("Área de Membros indisponível", el("p", { text: st.configError || "Tente de novo em instantes." })) });
+    return;
+  }
+  if (!st.user) {
+    acesso = null;
+    analisesCache = [];
+    mostrar({ vitrine: true });
+    return;
+  }
+
+  mostrar({ estado: vazio("Verificando seu acesso…") });
+  try {
+    acesso = await carregarAcesso(st);
+  } catch (err) {
+    mostrar({ estado: cardTrava("Não deu para verificar seu acesso", el("p", { text: traduzirErro(err) }), el("div", { class: "trava-acoes" }, botaoSair())) });
+    return;
+  }
+
+  if (!acesso.autorizado) {
+    mostrar({ estado: renderEstadoNaoAutorizado(st) });
+    return;
+  }
+
+  mostrar({ hub: true });
+  selecionarAba(abaAtiva, { atualizarHash: false });
+  carregarAnalises();
+  carregarGuias();
+}
+
+/* ===================== INICIALIZAÇÃO ===================== */
+
+document.querySelectorAll("[data-aba]").forEach((tab) => tab.addEventListener("click", () => selecionarAba(tab.dataset.aba)));
+document.querySelectorAll("[data-abrir-auth]").forEach((b) => b.addEventListener("click", () => openAuthModal(b.dataset.abrirAuth || "entrar")));
+addEventListener("hashchange", () => {
+  lerHash();
+  if (elHub && !elHub.hidden) selecionarAba(abaAtiva, { atualizarHash: false });
 });
 
+lerHash();
+onAuthChange((st) => {
+  atualizarTudo(st);
+});
 initAuth().then(() => {
-  sincronizarHashInicial();
+  const h = (location.hash || "").toLowerCase();
+  if (h === "#nova-senha" && getState().user) openAuthModal("nova-senha");
 });
+
