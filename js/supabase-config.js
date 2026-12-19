@@ -6,11 +6,11 @@
 export const SUPABASE_URL = "https://paerpofwmlgeiqjwltmf.supabase.co";
 export const SUPABASE_ANON_KEY = "sb_publishable_KUjxAXD0MYkKl4d_g-Em6lg__DJkQUGe";
 
-// Exibir botão "Continuar com Google" somente após habilitar o provedor OAuth no Supabase.
-export const ENABLE_GOOGLE_LOGIN = false;
+// Botão "Continuar com Google". O Client ID/Secret fica SÓ no painel do Supabase (Auth → Providers → Google), nunca aqui.
+export const ENABLE_GOOGLE_LOGIN = true;
 
 // Bucket padrão do Supabase Storage usado quando storage_path não informar o bucket.
 export const STORAGE_BUCKET = "conteudos";
 
 // Domínio público usado como destino de confirmação de e-mail, OAuth e recuperação de senha.
-export const SITE_URL = "https://convertendocrenteoficial.github.io";
+export const SITE_URL = "https://convertendocrente.com.br";

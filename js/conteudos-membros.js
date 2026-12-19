@@ -17,7 +17,9 @@ import {
   traduzirErro,
   listarTurmas,
   preencherSelectTurmas,
+  temSessaoLocal,
 } from "./auth.js";
+import { montarMidia } from "./molde-midia.js";
 
 const CATEGORIAS = {
   debates_tematicos: "Debates Temáticos",
@@ -362,11 +364,15 @@ function formTurma({ st, atual = null, rotulo = "Pedir acesso" }) {
       if (atual && atual.status === "pendente" && String(atual.turma_id) !== valor) {
         await client.rpc("cc_cancelar_solicitacao", { p_turma_id: Number(atual.turma_id) });
       }
-      const { error } = await client.rpc("cc_solicitar_turma", { p_turma_id: Number(valor), p_nome: inNome.value.trim() || null, p_whatsapp: wpp || null });
+      const nome = inNome.value.trim();
+      if (nome.length < 2) throw new Error("Informe seu nome ou apelido.");
+      const { error } = await client.rpc("cc_solicitar_turma", { p_turma_id: Number(valor), p_nome: nome, p_whatsapp: wpp || null });
       if (error) throw error;
+      // Guarda o nome também na conta, para o cabeçalho mostrar as iniciais certas.
+      await client.auth.updateUser({ data: { nome } }).catch(() => {});
       await atualizarTudo(getState(), { forcar: true });
     } catch (err) {
-      msg.textContent = traduzirErro(err);
+      msg.textContent = err?.message === "Informe seu nome ou apelido." ? err.message : traduzirErro(err);
       msg.dataset.tipo = "erro";
       btn.disabled = false;
     }
@@ -463,10 +469,11 @@ function setFiltro(tipo, valor) {
   renderAnalises();
 }
 
-function cardConteudo({ rotulo, titulo, subtitulo, resumo, meta, status, acoes }) {
+function cardConteudo({ rotulo, titulo, subtitulo, resumo, meta, status, acoes, midia = null }) {
   const card = el("article", { class: "item-conteudo" });
   if (rotulo) card.append(el("p", { class: "tipo", text: rotulo }));
   card.append(el("h3", { text: titulo }));
+  if (midia) card.append(el("div", { class: "item-midia" }, midia));
   if (subtitulo) card.append(el("p", { class: "item-autor", text: subtitulo }));
   if (status) card.append(el("p", { class: "status-pill status-guia", text: status }));
   if (resumo) card.append(el("p", { text: resumo }));
@@ -493,17 +500,71 @@ function renderAnalises() {
   elListaAnalises.replaceChildren(
     ...lista.map((a) => {
       const partesRotulo = [CATEGORIAS[a.categoria || "debates_tematicos"], nomeTurma(a.turma_id)].filter(Boolean);
-      const temLeitura = extrairHtml(a) || a.storage_path || extrairTextoSimples(a);
       return cardConteudo({
         rotulo: partesRotulo.join(" · "),
         titulo: String(a.titulo || "Sem título"),
         subtitulo: a.origem || "",
         resumo: a.resumo || a.descricao || "",
         meta: [a.data_texto || formatarData(a.data || a.created_at), a.leitura].filter(Boolean).join(" · "),
-        acoes: temLeitura ? [botaoAbrir("Abrir análise", a, "principal")] : [],
+        midia: midiaDe(a),
+        acoes: acoesLeitura(a, "Ler a análise"),
       });
     })
   );
+}
+
+/* ===================== TABELA ÚNICA "conteudos" (molde reutilizável) ===================== */
+
+let conteudosPromise = null;
+function buscarConteudos() {
+  if (conteudosPromise) return conteudosPromise;
+  conteudosPromise = (async () => {
+    const { data, error } = await getClient().from("conteudos").select("*").eq("publicado", true).order("ordem", { ascending: true });
+    if (error) {
+      if (!ehTabelaAusente(error)) console.warn("[membros] conteudos:", error.message);
+      return [];
+    }
+    return (data || []).map(normalizarConteudo);
+  })();
+  return conteudosPromise;
+}
+
+// Converte uma linha de public.conteudos para o mesmo formato das tabelas antigas.
+function normalizarConteudo(c) {
+  const j = c.conteudo_json && typeof c.conteudo_json === "object" ? c.conteudo_json : {};
+  const turma = acesso?.turmas?.find((t) => t.slug === c.turma);
+  return {
+    ...j,
+    id: `c-${c.id}`,
+    slug: c.slug,
+    tipo: c.tipo,
+    titulo: c.titulo,
+    turma_id: turma?.id ?? null,
+    categoria: j.categoria || "debates_tematicos",
+    youtube_id: c.youtube_id,
+    audio_url: c.audio_url,
+    pdf_url: c.pdf_url,
+    conteudo_html: j.html || null,
+    conteudo: j.texto || null,
+    publicado: c.publicado,
+  };
+}
+
+function midiaDe(item) {
+  if (!item.youtube_id && !item.audio_url && !item.pdf_url) return null;
+  return montarMidia({ youtube_id: item.youtube_id, audio_url: item.audio_url, pdf_url: item.pdf_url, titulo: item.titulo });
+}
+
+function paginaSegura(p) {
+  const s = String(p || "").trim();
+  return /^[a-z0-9][a-z0-9-]*\.html$/i.test(s) ? s : null;
+}
+
+function acoesLeitura(item, rotulo) {
+  const pagina = paginaSegura(item.pagina);
+  if (pagina) return [el("a", { class: "link-seta", href: pagina, text: rotulo })];
+  if (extrairHtml(item) || item.storage_path || extrairTextoSimples(item)) return [botaoAbrir(rotulo, item, "principal")];
+  return [];
 }
 
 async function carregarAnalises() {
@@ -512,11 +573,15 @@ async function carregarAnalises() {
   const client = getClient();
   let res = await client.from("analises_debates").select("*").order("ordem", { ascending: true });
   if (res.error) res = await client.from("analises_debates").select("*");
-  if (res.error) {
+  const novos = (await buscarConteudos()).filter((c) => c.tipo === "analise_debate");
+  if (res.error && !novos.length) {
     elListaAnalises.replaceChildren(vazio(traduzirErro(res.error)));
     return;
   }
-  analisesCache = (res.data || []).filter((a) => a.publicado !== false);
+  const antigos = res.error ? [] : (res.data || []).filter((a) => a.publicado !== false);
+  // Se o mesmo título existir nas duas tabelas, fica a versão nova (com mídia).
+  const titulosNovos = new Set(novos.map((n) => n.titulo));
+  analisesCache = [...novos, ...antigos.filter((a) => !titulosNovos.has(a.titulo))];
   const libs = [...acesso.liberadas];
   if (libs.length === 1) filtroTurma = libs[0];
   renderFiltros();
@@ -531,19 +596,19 @@ async function carregarGuias() {
   const client = getClient();
   let res = await client.from("conteudos_guias").select("*").order("ordem", { ascending: true });
   if (res.error) res = await client.from("conteudos_guias").select("*");
-  if (res.error) {
+  const novos = (await buscarConteudos()).filter((c) => c.tipo === "guia_leitura_ficcao");
+  if (res.error && !novos.length) {
     elListaGuias.replaceChildren(vazio(traduzirErro(res.error)));
     return;
   }
-  const guias = (res.data || []).filter((g) => g.publicado !== false);
+  const guias = [...novos, ...(res.error ? [] : (res.data || []).filter((g) => g.publicado !== false))];
   if (!guias.length) {
     elListaGuias.replaceChildren(vazio("Os guias do Clube do Livro aparecem aqui assim que cada ciclo começar."));
     return;
   }
   elListaGuias.replaceChildren(
     ...guias.map((g) => {
-      const acoes = [];
-      if (extrairHtml(g) || g.storage_path || extrairTextoSimples(g)) acoes.push(botaoAbrir("Ler o guia", g, "principal"));
+      const acoes = acoesLeitura(g, "Ler o guia");
       if (g.pdf_path) acoes.push(botaoAbrir("PDF", g, "pdf"));
       if (g.audio_path) acoes.push(botaoAbrir("Ouvir áudio", g, "audio"));
       const link = linkSeguro(g.link_url);
@@ -556,6 +621,7 @@ async function carregarGuias() {
         status: g.status || "",
         resumo: g.resumo || g.descricao || "",
         meta: "",
+        midia: midiaDe(g),
         acoes,
       });
     })
@@ -648,8 +714,7 @@ function renderBarra(st) {
   }
   if (!st.user) {
     elBarra.replaceChildren(
-      el("button", { type: "button", class: "btn-membros", text: "Entrar", onClick: () => openAuthModal("entrar") }),
-      el("button", { type: "button", class: "btn-secundario", text: "Criar conta", onClick: () => openAuthModal("cadastro") })
+      el("button", { type: "button", class: "btn-membros", text: "Entrar ou criar conta", onClick: () => openAuthModal("entrar") })
     );
     return;
   }
@@ -680,7 +745,6 @@ function lerHash() {
   else if (h === "#analises" || h === "#debates") abaAtiva = "analises";
   if (h === "#entrar") openAuthModal("entrar");
   else if (h === "#cadastro") openAuthModal("cadastro");
-  else if (h === "#nova-senha" && getState().user) openAuthModal("nova-senha");
 }
 
 function mostrar({ vitrine = false, estado = null, hub = false }) {
@@ -702,7 +766,9 @@ async function atualizarTudo(st, { forcar = false } = {}) {
   ultimaChave = chave;
 
   if (st.loading) {
-    mostrar({ vitrine: true });
+    // Com sessão guardada no aparelho, não mostra a vitrine de "Entrar" só para escondê-la logo depois.
+    if (temSessaoLocal()) mostrar({ estado: vazio("Verificando seu acesso…") });
+    else mostrar({ vitrine: true });
     return;
   }
   if (!st.configured) {
@@ -719,6 +785,7 @@ async function atualizarTudo(st, { forcar = false } = {}) {
   mostrar({ estado: vazio("Verificando seu acesso…") });
   try {
     acesso = await carregarAcesso(st);
+    conteudosPromise = null;
   } catch (err) {
     mostrar({ estado: cardTrava("Não deu para verificar seu acesso", el("p", { text: traduzirErro(err) }), el("div", { class: "trava-acoes" }, botaoSair())) });
     return;
@@ -749,7 +816,8 @@ onAuthChange((st) => {
   atualizarTudo(st);
 });
 initAuth().then(() => {
-  const h = (location.hash || "").toLowerCase();
-  if (h === "#nova-senha" && getState().user) openAuthModal("nova-senha");
+  // Erro no retorno do Google (cancelado, provedor desligado etc.): reabre a caixa com a explicação.
+  const { authError, user } = getState();
+  if (authError && !user) openAuthModal("entrar", { erro: authError });
 });
 

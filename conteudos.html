@@ -5,12 +5,12 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Conteúdos · Convertendo Crente</title>
 <meta name="description" content="Área de Membros do Convertendo Crente: análises dos debates e Guias de Leitura e Fricção das turmas da comunidade Fruto.">
-<link rel="canonical" href="https://convertendocrenteoficial.github.io/conteudos.html">
+<link rel="canonical" href="https://convertendocrente.com.br/conteudos.html">
 <meta property="og:title" content="Conteúdos · Convertendo Crente">
 <meta property="og:description" content="Análises dos debates e Guias de Leitura e Fricção das turmas da comunidade Fruto.">
 <meta property="og:type" content="website">
-<meta property="og:url" content="https://convertendocrenteoficial.github.io/conteudos.html">
-<meta property="og:image" content="https://convertendocrenteoficial.github.io/og-2.jpg">
+<meta property="og:url" content="https://convertendocrente.com.br/conteudos.html">
+<meta property="og:image" content="https://convertendocrente.com.br/og-2.jpg">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta property="og:image:alt" content="Logo do Convertendo Crente e a frase: fé sem questionamento não é fé, é condicionamento">
@@ -100,10 +100,7 @@
 body:has(dialog[open]) .topo{view-transition-name:none}
 .auth-box{position:relative;padding:26px 22px 22px}
 .auth-kicker{margin:0 0 4px;font:600 11px/1.3 var(--f-texto);letter-spacing:.1em;text-transform:uppercase;color:var(--vermelho-claro)}
-.auth-tabs{display:grid;grid-template-columns:1fr 1fr;gap:4px;margin:16px 0 14px;padding:3px;border:1px solid var(--linha-2);border-radius:var(--pilula);background:var(--preto)}
-.auth-tabs button{min-height:38px;border:0;border-radius:var(--pilula);background:transparent;color:var(--texto-2);font:600 13.5px/1 var(--f-texto);cursor:pointer}
-.auth-tabs button[aria-selected="true"]{background:var(--texto);color:var(--preto)}
-.auth-tabs[hidden],.auth-oauth[hidden],.auth-aviso-config[hidden],.auth-lgpd[hidden],.auth-link[hidden]{display:none}
+.auth-oauth[hidden],.auth-aviso-config[hidden],.auth-lgpd[hidden],.auth-link[hidden]{display:none}
 .auth-aviso-config{margin:0 0 12px;padding:10px 12px;border:1px solid rgba(245,158,11,.45);border-radius:10px;background:rgba(245,158,11,.12);color:#FDE68A;font:400 13.5px/1.45 var(--f-texto)}
 .auth-form{padding:0;gap:12px}
 .auth-form label[hidden]{display:none}
@@ -143,7 +140,6 @@ body:has(dialog[open]) .topo{view-transition-name:none}
 .vitrine-grade .item-conteudo{padding-bottom:20px}
 .vitrine-grade h3{font-size:22px;margin:0 0 8px}
 .vitrine-acesso .trava-acoes .botao{min-height:48px;padding:12px 28px;font-size:16px;cursor:pointer}
-.btn-criar{min-height:48px;padding:0 22px;font-size:15px}
 .estado-membros{padding-block:clamp(28px,5vw,56px)}
 .estado-membros[hidden],[data-hub][hidden],[data-vitrine][hidden],.trava-editar[hidden]{display:none}
 .trava-editar{width:100%;display:grid;justify-items:center}
@@ -157,13 +153,16 @@ body:has(dialog[open]) .topo{view-transition-name:none}
 .item-acoes{display:flex;flex-wrap:wrap;align-items:center;gap:0 20px}
 .status-guia{margin:0 0 10px!important;color:var(--texto-2)}
 .leitor-audio{width:min(100%,480px)}
-.auth-senha{position:relative;display:block}
-.auth-senha input{padding-right:84px}
-.auth-ver-senha{position:absolute;top:50%;right:6px;transform:translateY(-50%);min-height:36px;padding:0 10px;border:0;border-radius:8px;background:transparent;color:var(--texto-2);font:600 13px/1 var(--f-texto);cursor:pointer}
-.auth-ver-senha:hover,.auth-ver-senha:focus-visible{color:var(--texto)}
 .auth-nota-app{margin:8px 2px 0;color:var(--texto-2);font:400 12.5px/1.45 var(--f-texto);text-align:center}
 .auth-nota-app-destaque{padding:8px 10px;border:1px solid rgba(245,158,11,.45);border-radius:10px;background:rgba(245,158,11,.1);color:#FDE68A}
 .auth-links{flex-wrap:wrap;gap:0 6px}
+.auth-sub{margin:6px 0 14px;color:var(--texto-2);font:400 14px/1.45 var(--f-texto)}
+.auth-enviado{margin:0;color:var(--texto-2);font:400 14px/1.5 var(--f-texto);word-break:break-word}
+.auth-enviado strong{color:var(--texto)}
+.auth-codigo{font:600 26px/1.2 var(--f-texto)!important;letter-spacing:.42em;text-align:center;padding:12px 8px 12px calc(8px + .42em)!important}
+.auth-form[hidden]{display:none}
+.auth-link:disabled{opacity:.6;cursor:default;text-decoration:none}
+.item-midia{margin:4px 0 14px}
 
 @media (max-width:759px){
   .topo .wrap{min-height:54px}
@@ -227,7 +226,7 @@ body:has(dialog[open]) .topo{view-transition-name:none}
     <h1>Conteúdos</h1>
     <p class="sub">Análises dos debates e Guias de Leitura e Fricção das turmas da comunidade Fruto.</p>
     <div class="membros-barra" data-membros-barra>
-      <a class="btn-membros" href="#entrar">Entrar</a>
+      <a class="btn-membros" href="#entrar">Entrar ou criar conta</a>
     </div>
   </div>
 </section>
@@ -253,10 +252,9 @@ body:has(dialog[open]) .topo{view-transition-name:none}
   <div class="trava-card vitrine-acesso">
     <div class="trava-marca"><svg class="trava-icone" viewBox="0 0 24 24" width="26" height="26" aria-hidden="true" focusable="false"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3M12 15v2.4"/></svg></div>
     <h3>Entre para ver os conteúdos</h3>
-    <p>Entre com e-mail e senha, ou peça um link de acesso no e-mail e entre sem senha.</p>
+    <p>Entre com sua conta Google ou com um código de 6 dígitos enviado ao seu e-mail. Sem senha para decorar.</p>
     <div class="trava-acoes">
-      <button type="button" class="botao" data-abrir-auth="entrar">Entrar</button>
-      <button type="button" class="btn-secundario btn-criar" data-abrir-auth="cadastro">Criar conta</button>
+      <button type="button" class="botao" data-abrir-auth="entrar">Entrar ou criar conta</button>
     </div>
   </div>
 </section>

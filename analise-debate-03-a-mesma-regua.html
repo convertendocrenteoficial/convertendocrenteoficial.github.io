@@ -42,7 +42,8 @@ strong{font-weight:650}
 .vd h2{font:500 clamp(26px,3.4vw,34px)/1.15 var(--serif);margin:0 0 8px;color:var(--ink)}
 .vd-s{color:var(--mute);margin:0 0 18px;max-width:62ch}
 .vd-box{border-radius:16px;overflow:hidden;border:1px solid var(--line);background:#111113;box-shadow:0 18px 40px var(--sh2)}
-.vd video{display:block;width:100%;height:auto;aspect-ratio:16/9;background:#111113}
+.vd-box .mm-video{border-radius:0}
+.vd[hidden],.vd-cta[hidden]{display:none}
 .vd-caps{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
 .vd-caps button{flex:1 1 230px;text-align:left;min-height:44px;padding:10px 14px;border-radius:12px;border:1px solid var(--line);background:var(--paper);color:var(--ink);font:500 15px/1.35 var(--sans)}
 .vd-caps button b{color:var(--amber);margin-right:8px;font-variant-numeric:tabular-nums}
@@ -310,12 +311,12 @@ label:has(.vh:focus-visible){outline:3px solid var(--amber);outline-offset:2px}
 <link rel="icon" href="favicon-64.png" type="image/png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <meta name="description" content="Uma leitura crítica sobre convicções, evidências e as armadilhas do próprio raciocínio.">
-<link rel="canonical" href="https://convertendocrenteoficial.github.io/analise-debate-03-a-mesma-regua.html">
+<link rel="canonical" href="https://convertendocrente.com.br/analise-debate-03-a-mesma-regua.html">
 <meta property="og:title" content="Crer e pensar criticamente: a mesma régua para todos?">
 <meta property="og:description" content="Uma leitura crítica sobre convicções, evidências e as armadilhas do próprio raciocínio.">
 <meta property="og:type" content="article">
-<meta property="og:url" content="https://convertendocrenteoficial.github.io/analise-debate-03-a-mesma-regua.html">
-<meta property="og:image" content="https://convertendocrenteoficial.github.io/og-2.jpg">
+<meta property="og:url" content="https://convertendocrente.com.br/analise-debate-03-a-mesma-regua.html">
+<meta property="og:image" content="https://convertendocrente.com.br/og-2.jpg">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta property="og:site_name" content="Convertendo Crente">
@@ -375,37 +376,29 @@ label:has(.vh:focus-visible){outline:3px solid var(--amber);outline-offset:2px}
 <p class="left read" id="left" aria-live="polite"></p>
 
 <!-- vídeo -->
-<section class="vd" id="video" aria-labelledby="vd-t">
+<section class="vd" id="video" aria-labelledby="vd-t" data-molde-bloco>
  <p class="vd-k">Versão em vídeo · 4&nbsp;min&nbsp;30</p>
  <h2 id="vd-t">Assista antes de ler</h2>
  <p class="vd-s">O relatório resumido e narrado, em três partes. A leitura completa vem logo abaixo, com a régua interativa e o exercício.</p>
- <div class="vd-box">
-  <video id="vd-v" controls playsinline preload="none" poster="video-debate-03-capa.webp" width="1920" height="1080">
-   <source src="video-debate-03-a-mesma-regua.mp4" type="video/mp4">
-   Seu navegador não conseguiu carregar o vídeo.
-  </video>
- </div>
+ <!-- Molde de mídia: slots vazios não aparecem. Vídeo no YouTube (não listado), sem arquivo pesado no repositório. -->
+ <div class="vd-box" data-molde-midia data-youtube-id="tgAb3CrNE9Q" data-audio-url="" data-pdf-url="" data-titulo="Crer e pensar criticamente: a mesma régua para todos?"></div>
  <div class="vd-caps" role="group" aria-label="Partes do vídeo">
   <button type="button" data-t="0"><b>0:00</b>Parte 1 · Contexto, Caminhos e Raio X</button>
   <button type="button" data-t="90"><b>1:30</b>Parte 2 · Checagens e Produtos</button>
   <button type="button" data-t="180"><b>3:00</b>Parte 3 · Espelho, Exercício e Síntese</button>
  </div>
 </section>
-<script>
-{
-  const v = document.getElementById("vd-v");
-  const bts = [...document.querySelectorAll(".vd-caps button")];
-  const ir = (t) => { v.currentTime = t; v.play().catch(() => {}); };
-  bts.forEach((b) => b.addEventListener("click", () => {
-    const t = Number(b.dataset.t);
-    if (v.readyState < 1) { v.addEventListener("loadedmetadata", () => ir(t), {once: true}); v.load(); } else ir(t);
-  }));
-  v.addEventListener("timeupdate", () => {
-    const i = v.currentTime >= 180 ? 2 : v.currentTime >= 90 ? 1 : 0;
-    bts.forEach((b, k) => b.setAttribute("aria-current", String(k === i && !v.paused)));
-  });
-  v.addEventListener("pause", () => bts.forEach((b) => b.setAttribute("aria-current", "false")));
-}
+<script type="module">
+import { iniciarMoldes } from "./js/molde-midia.js";
+const [alvo] = iniciarMoldes();
+const cta = document.querySelector(".vd-cta");
+if (!alvo && cta) cta.hidden = true;
+// Partes do vídeo: abre o player do YouTube já no minuto escolhido.
+document.querySelectorAll(".vd-caps button").forEach((b, _, todos) => b.addEventListener("click", () => {
+  if (!alvo) return;
+  alvo.mmTocar(Number(b.dataset.t) || 0);
+  todos.forEach((x) => x.setAttribute("aria-current", String(x === b)));
+}));
 </script>
 
 <!-- 1 -->

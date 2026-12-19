@@ -1,0 +1,17 @@
+# Arquivos pesados ficam FORA do repositório (vídeo no YouTube, áudio no Cloudflare R2, PDF no Drive/bucket).
+# Atenção: isto não afeta arquivos que já estão no Git (as aberturas animadas e sons das páginas continuam).
+# Para adicionar de propósito uma nova abertura curta, use: git add -f arquivo.mp4
+*.mp4
+*.mov
+*.mkv
+*.webm
+*.wav
+*.mp3
+*.m4a
+*.pdf
+*.epub
+*.zip
+
+# Sistema / editor
+.DS_Store
+Thumbs.db
