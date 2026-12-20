@@ -2,6 +2,13 @@
 
 O que mudou em cada envio, do mais novo pro mais antigo.
 
+## 20/12/2026: Feed na pupila do olho rola junto com a página
+
+- Na abertura da página Privacidade, o feed do celular refletido na pupila agora rola junto com a página: quando a pessoa desce com o dedo (celular) ou com a roda do mouse (PC), os posts sobem dentro do olho, sincronizados.
+- Feito na própria foto do olho (mesmos posts, mesmo reflexo, em loop), então o olho, a profundidade 3D e o vermelho do toque continuam iguais. Nenhum texto mudou.
+- Cache do app atualizado (VERSAO v47).
+- Arquivos: privacidade.html, sw.js, HISTORICO.md.
+
 ## 20/12/2026: Cabeçalho do computador sem sobreposição
 
 - No computador, o nome "Convertendo Crente" encolhia e ficava por cima de "Conteúdos", principalmente em telas grandes (1366 a 1920) e com a conta aberta; o botão do Instagram ficava oval e os espaços do menu, desiguais.

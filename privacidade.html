@@ -288,12 +288,24 @@
     // No olho, três camadas de vermelho entram por cima da foto conforme a irritação (veias, depois o branco em volta delas, depois tudo).
     const camadas = (abertura.dataset.vermelho || "").split(" ").filter(Boolean);
     const comVermelho = camadas.length === 3;
-    const misturar = comVermelho ? "cor=mix(cor,texture2D(v1,c),clamp(nivel*3.,0.,1.));cor=mix(cor,texture2D(v2,c),clamp(nivel*3.-1.,0.,1.));cor=mix(cor,texture2D(v3,c),clamp(nivel*3.-2.,0.,1.));" : "";
-    const fs = `precision mediump float;varying vec2 uv;uniform sampler2D foto,prof${comVermelho ? ",v1,v2,v3" : ""};uniform vec2 incl;uniform vec2 px;uniform float forca${comVermelho ? ",nivel" : ""};
+    const misturar = comVermelho ? "cor=mix(cor,texture2D(v1,cf),clamp(nivel*3.,0.,1.));cor=mix(cor,texture2D(v2,cf),clamp(nivel*3.-1.,0.,1.));cor=mix(cor,texture2D(v3,cf),clamp(nivel*3.-2.,0.,1.));" : "";
+    // No olho, o feed do celular refletido na pupila rola junto com a página: dentro da faixa do feed,
+    // a foto é lida mais abaixo (em loop de dois posts), então os posts sobem quando a pessoa desce a página.
+    // Medidas em pixels da foto de 1120 px: faixa do feed x 514-600, y 516-624; posts se repetem a cada 78 px a partir de 528; botão redondo em (590,613).
+    const comFeed = modo === "olho";
+    const feed = comFeed ? `uniform float rolar;
+      vec2 noFeed(vec2 c){
+        vec2 q=c*1120.;
+        if(q.x<514.||q.x>600.||q.y<516.||q.y>624.||distance(q,vec2(590.,613.))<10.) return c;
+        return vec2(c.x,(528.+mod(q.y-528.+rolar,78.))/1120.);
+      }` : "";
+    const fs = `${comFeed ? "#ifdef GL_FRAGMENT_PRECISION_HIGH\nprecision highp float;\n#else\nprecision mediump float;\n#endif\n" : "precision mediump float;"}varying vec2 uv;uniform sampler2D foto,prof${comVermelho ? ",v1,v2,v3" : ""};uniform vec2 incl;uniform vec2 px;uniform float forca${comVermelho ? ",nivel" : ""};
+      ${feed}
       void main(){
         vec2 c=uv; float d;
         for(int i=0;i<4;i++){ d=texture2D(prof,c).r; c=uv-incl*(d-.45)*forca; }
-        vec4 cor=texture2D(foto,c);
+        vec2 cf=${comFeed ? "noFeed(c)" : "c"};
+        vec4 cor=texture2D(foto,cf);
         ${misturar}
         float dx=texture2D(prof,c+vec2(px.x,0.)).r-texture2D(prof,c-vec2(px.x,0.)).r;
         float dy=texture2D(prof,c+vec2(0.,px.y)).r-texture2D(prof,c-vec2(0.,px.y)).r;
@@ -325,6 +337,7 @@
       gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
       gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, img);
     };
+    const uRolar = comFeed ? gl.getUniformLocation(prog, "rolar") : null;
     const uIncl = gl.getUniformLocation(prog, "incl"), uPx = gl.getUniformLocation(prog, "px");
     const foto = new Image(), prof = new Image();
     const vermelhas = comVermelho ? camadas.map(() => new Image()) : [];
@@ -347,6 +360,8 @@
           if (tela3d.width !== w) { tela3d.width = w; tela3d.height = w; gl.viewport(0, 0, w, w); }
           gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT);
           gl.uniform2f(uIncl, ix, iy);
+          // Uma tela inteira de rolagem da página = cerca de uma tela do celular refletido (130 px da foto).
+          if (uRolar) gl.uniform1f(uRolar, (scrollY || 0) / (innerHeight || 800) * 130);
           gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
         },
         nivel: (n) => { if (uNivel) gl.uniform1f(uNivel, n); },
