@@ -28,6 +28,8 @@ Antes de cada atualização, confira se nada disso entrou.
 | instagram.html | Página antiga do Instagram, com a animação. Saiu do menu em 15/12/2026: o ícone do Instagram agora abre direto o perfil @convertendocrente |
 | perguntas.html | Perguntas frequentes (o endereço perguntas.html#debate já abre a pergunta certa) |
 | privacidade.html | Privacidade e aviso de 18+ |
+| anamnese.html | Área de Membros: Anamnese Interativa do Ciclo 1 (4 etapas). Spec em docs/spec-anamnese-perfil.md |
+| meu-perfil.html | Área de Membros: "Meu Perfil", o dossiê personalizado de cada membro |
 | 404.html | Página que aparece quando alguém digita um endereço que não existe |
 
 ## Outros arquivos

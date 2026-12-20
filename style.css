@@ -550,6 +550,13 @@ a,button,summary,label,[role=button]{touch-action:manipulation}
 .conta-menu-nome{margin:0;padding:8px 10px 10px;border-bottom:1px solid var(--linha);color:var(--texto-2);font:500 13px/1.3 var(--f-texto);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .conta-menu a,.conta-menu button{display:flex;align-items:center;min-height:44px;padding:0 10px;border:0;border-radius:10px;background:transparent;color:var(--texto);text-align:left;text-decoration:none;font:500 14.5px/1 var(--f-texto);cursor:pointer}
 .conta-menu a:hover,.conta-menu button:hover{background:var(--grafite-2);color:var(--texto)}
+.conta-iniciais{overflow:hidden}
+.conta-iniciais img{width:100%;height:100%;border-radius:50%;object-fit:cover}
+.conta-botao{position:relative}
+.conta-turma{position:absolute;left:24px;bottom:-2px;min-width:18px;padding:2px 4px;border:1px solid var(--preto);border-radius:var(--pilula);background:var(--vermelho);color:#fff;font:700 9px/1 var(--f-texto);letter-spacing:.02em;text-align:center}
+.conta-turma[hidden]{display:none}
+.conta-perfil{display:inline-flex;align-items:center;min-height:34px;margin-right:8px;padding:0 11px;border:1px solid rgba(244,81,92,.55);border-radius:var(--pilula);background:rgba(148,0,8,.22);color:var(--texto);text-decoration:none;font:600 12.5px/1 var(--f-texto);white-space:nowrap;-webkit-tap-highlight-color:transparent}
+.conta-perfil:hover,.conta-perfil:focus-visible,.conta-perfil[aria-current]{background:var(--vermelho);border-color:var(--vermelho);color:#fff}
 .conta-sair{color:var(--vermelho-claro-2)!important}
 .conta-sair:disabled{opacity:.6;cursor:wait}
 @media (min-width:760px){
