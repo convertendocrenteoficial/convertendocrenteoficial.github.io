@@ -2,6 +2,15 @@
 
 O que mudou em cada envio, do mais novo pro mais antigo.
 
+## 20/12/2026: Conteúdos em blocos por turma e análise sempre no modo escuro
+
+- Aba Análises: as análises dos Debates Temáticos, do Clube do Livro e dos Guias de Leitura e Fricção agora aparecem juntas num bloco para cada turma (ex.: "Turma 1 — A Semente"). Os filtros por turma saíram; ficaram os filtros por tipo (Tudo, Debates Temáticos, Clube do Livro, Guias de Leitura e Fricção).
+- Aba Guias de Leitura e Fricção: fica como bloco próprio das leituras de cerca de 40 minutos com audiobook; cada card mostra a duração e "com audiobook" quando tem áudio.
+- Ao clicar em "Ler a análise", o conteúdo abre sempre no modo escuro (noturno).
+- Textos novos de apresentação das duas abas (aguardando revisão).
+- Cache do app atualizado (VERSAO v15).
+- Arquivos: conteudos.html, js/conteudos-membros.js, sw.js, HISTORICO.md.
+
 ## 16/12/2026, 15h10: jogo Sócrates × Trasímaco no lugar da Auditoria Epistêmica
 
 - Na página inicial, o jogo "Auditoria Epistêmica" saiu e entrou o jogo novo "Sócrates × Trasímaco", no mesmo lugar: logo depois da capa com a animação da cruz ("Ver a página no Instagram") e antes de "01 Por que a cruz invertida".
