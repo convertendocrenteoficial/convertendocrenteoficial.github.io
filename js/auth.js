@@ -87,10 +87,30 @@ export function emNavegadorDeApp() {
   return /WhatsApp|Instagram|FBAN|FBAV|FB_IAB|Line\/|; wv\)/i.test(navigator.userAgent || "");
 }
 
-export function traduzirErro(err) {
+// Detalhe técnico real (status HTTP + mensagem do Supabase), para diagnosticar sem abrir o console.
+export function detalheErro(err) {
+  const status = err?.status || err?.statusCode || "";
+  const codigo = err?.code || err?.error_code || "";
+  const raw = String(err?.message || err?.error_description || err || "").trim();
+  const partes = [status ? `HTTP ${status}` : "", codigo && codigo !== raw ? String(codigo) : "", raw].filter(Boolean);
+  return partes.length ? `Detalhe: ${partes.join(" · ")}` : "";
+}
+
+export function traduzirErro(err, { comDetalhe = false } = {}) {
+  const base = traduzirErroBase(err);
+  const det = comDetalhe ? detalheErro(err) : "";
+  return det ? `${base} (${det})` : base;
+}
+
+function traduzirErroBase(err) {
   const raw = String(err?.message || err?.error_description || err || "").trim();
   const msg = raw.toLowerCase();
+  const status = Number(err?.status || err?.statusCode || 0);
   if (!raw) return "Ocorreu um erro inesperado. Tente novamente.";
+  if (msg.includes("invalid api key") || msg.includes("no api key") || msg.includes("unregistered api key") || msg.includes("legacy api keys are disabled"))
+    return "A chave pública do Supabase configurada no site foi recusada.";
+  if (status === 401 && !msg.includes("token"))
+    return "O Supabase recusou o pedido (não autorizado).";
   if (msg.includes("unable to validate email") || msg.includes("invalid email") || msg.includes("email address") && msg.includes("invalid"))
     return "Esse e-mail não parece válido. Confira se digitou certinho.";
   if (msg.includes("token has expired") || msg.includes("otp_expired") || (msg.includes("token") && msg.includes("invalid")) || msg.includes("otp") && msg.includes("invalid"))
@@ -113,7 +133,7 @@ export function traduzirErro(err) {
     return "Você não tem permissão para realizar esta ação.";
   if (msg.includes("turma indispon"))
     return "Essa turma não está aceitando novas solicitações agora.";
-  return "Não foi possível concluir agora. Tente novamente em instantes.";
+  return "Não foi possível concluir agora.";
 }
 
 function loadSupabaseScript() {
@@ -237,7 +257,7 @@ export async function initAuth() {
       const { data, error } = await client.auth.getSession();
       if (error) {
         console.warn("[auth] erro ao obter sessão:", error.message);
-        state.authError = state.authError || error.message;
+        state.authError = state.authError || error;
       }
       await applySession(data?.session || null);
     } catch (_) {
@@ -501,7 +521,7 @@ function ensureModal() {
     try {
       await signInWithGoogle();
     } catch (err) {
-      status("email", traduzirErro(err));
+      status("email", traduzirErro(err, { comDetalhe: true }));
       bt.disabled = false;
     }
   });
@@ -517,7 +537,7 @@ function ensureModal() {
       await enviar("email");
       irParaCodigo();
     } catch (err) {
-      status("email", err?.message?.startsWith("Esse e-mail") ? err.message : traduzirErro(err));
+      status("email", err?.message?.startsWith("Esse e-mail") ? err.message : traduzirErro(err, { comDetalhe: true }));
     } finally {
       bt.disabled = false;
       bt.textContent = "Enviar código";
@@ -547,7 +567,7 @@ function ensureModal() {
       } catch (_) {}
       closeAuthModal();
     } catch (err) {
-      status("codigo", err?.message?.startsWith("Digite os 6") ? err.message : traduzirErro(err));
+      status("codigo", err?.message?.startsWith("Digite os 6") ? err.message : traduzirErro(err, { comDetalhe: true }));
       inCodigo.select();
     } finally {
       conferindo = false;
@@ -563,7 +583,7 @@ function ensureModal() {
       await enviar("codigo");
       status("codigo", "Enviamos um novo código.", "ok");
     } catch (err) {
-      status("codigo", traduzirErro(err));
+      status("codigo", traduzirErro(err, { comDetalhe: true }));
     }
     atualizarReenvio();
   });
@@ -606,7 +626,7 @@ export function openAuthModal(_mode = "entrar", { erro = null } = {}) {
   if (erro) {
     dialog.querySelector('[data-auth-etapa="codigo"]').hidden = true;
     dialog.querySelector('[data-auth-etapa="email"]').hidden = false;
-    st.textContent = traduzirErro(erro);
+    st.textContent = traduzirErro(erro, { comDetalhe: true });
     st.dataset.tipo = "erro";
   }
   const abrir = () => {
