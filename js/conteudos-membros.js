@@ -211,15 +211,31 @@ function guardarTema(tema) {
     localStorage.setItem(CHAVE_TEMA, tema);
   } catch {}
 }
+let trocaTema = 0;
 function aplicarTemaLeitor(tema, { avisarFrame = true } = {}) {
   const papel = tema === "papel";
-  leitorEl?.classList.toggle("leitor-papel", papel);
   const bt = leitorEl?.querySelector("[data-leitor-tema]");
   if (bt) {
     bt.setAttribute("aria-pressed", String(papel));
     bt.textContent = papel ? "Modo Escuro" : "Modo Papel";
   }
-  if (avisarFrame && ponte?.frame?.contentWindow) ponte.frame.contentWindow.postMessage({ cc: "site", tipo: "tema", tema }, "*");
+  const frame = avisarFrame ? ponte?.frame : null;
+  const trocar = () => {
+    leitorEl?.classList.toggle("leitor-papel", papel);
+    if (frame?.contentWindow) frame.contentWindow.postMessage({ cc: "site", tipo: "tema", tema }, "*");
+  };
+  clearTimeout(trocaTema);
+  // Com o documento aberto, ele some por um instante, troca de tema escondido e volta: sem clarão.
+  if (!frame || !leitorEl || matchMedia("(prefers-reduced-motion: reduce)").matches) {
+    leitorEl?.classList.remove("leitor-trocando");
+    trocar();
+    return;
+  }
+  leitorEl.classList.add("leitor-trocando");
+  trocaTema = setTimeout(() => {
+    trocar();
+    trocaTema = setTimeout(() => leitorEl?.classList.remove("leitor-trocando"), 90);
+  }, 180);
 }
 
 /* ---------- Ponte segura leitor ⇄ site (Caderno de Fricção) ----------

@@ -289,6 +289,21 @@ if (ehInicio) {
   });
 }
 
+// Sessão guardada pelo Supabase neste aparelho (sem carregar o SDK): usada pela conta e pelo modo app.
+function ccLerUsuario() {
+  try {
+    for (let i = 0; i < localStorage.length; i++) {
+      const k = localStorage.key(i);
+      if (k && /^sb-.+-auth-token$/.test(k)) {
+        const v = JSON.parse(localStorage.getItem(k) || "null");
+        const u = v && (v.user || (v.currentSession && v.currentSession.user));
+        if (u && u.id) return u;
+      }
+    }
+  } catch (e) {}
+  return null;
+}
+
 // Indicador de conta no cabeçalho (todas as páginas): "Entrar" quando deslogado;
 // iniciais + menu com "Sair" quando logado. Lê só o que o Supabase já guardou neste aparelho,
 // sem carregar o SDK nas páginas abertas. O SDK só é carregado se a pessoa clicar em "Sair".
@@ -299,19 +314,7 @@ if (ehInicio) {
     conta.className = "conta";
     wrap.appendChild(conta);
 
-    const lerUsuario = () => {
-      try {
-        for (let i = 0; i < localStorage.length; i++) {
-          const k = localStorage.key(i);
-          if (k && /^sb-.+-auth-token$/.test(k)) {
-            const v = JSON.parse(localStorage.getItem(k) || "null");
-            const u = v && (v.user || (v.currentSession && v.currentSession.user));
-            if (u && u.id) return u;
-          }
-        }
-      } catch (e) {}
-      return null;
-    };
+    const lerUsuario = ccLerUsuario;
     const nomeDe = (u) => {
       const m = (u && u.user_metadata) || {};
       return String(m.nome || m.full_name || m.name || (u && u.email ? u.email.split("@")[0] : "") || "Membro").trim();
@@ -394,5 +397,114 @@ if (ehInicio) {
     addEventListener("storage", (e) => { if (!e.key || e.key.startsWith("sb-") || e.key === "cc-membros-perfil") render(lerUsuario()); });
     addEventListener("cc-perfil", () => render(lerUsuario()));
     render(lerUsuario());
+  }
+}
+
+// Área de Membros em modo app (20/12/2026).
+// - anamnese.html: modo imersivo (body.app-imersivo), sem o menu público, para foco total na avaliação.
+// - conteudos.html e meu-perfil.html com a pessoa logada (body.app-membro): no celular, uma barra de abas
+//   fixa embaixo (Acervo, Caderno, Régua, Perfil) no lugar do menu de ícones; no computador (>=900px),
+//   a mesma barra vira um trilho lateral à esquerda e o cabeçalho fica enxuto.
+// O menu de ícones (.trilho) continua no HTML: só fica escondido, e o arraste lateral segue lendo a ordem dele.
+// Deslogado, Conteúdos continua com a vitrine e a navegação pública de sempre.
+{
+  const caminho = location.pathname;
+  const corpo = document.body;
+  const noPerfil = /\/meu-perfil\.html$/.test(caminho);
+  const nosConteudos = /\/conteudos\.html$/.test(caminho);
+  if (/\/anamnese\.html$/.test(caminho)) corpo.classList.add("app-imersivo");
+
+  if (corpo && (noPerfil || nosConteudos)) {
+    const calmo = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const svg = (d) => '<svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" focusable="false">' + d + "</svg>";
+    const DESTINOS = [
+      {id: "acervo", rotulo: "Acervo", href: "conteudos.html#analises",
+        icone: svg('<path d="M5 4.5h4v15H5zM10 4.5h4v15h-4z"/><path d="m15.2 5.4 3.8-1 3 14.6-3.8 1z"/>')},
+      {id: "caderno", rotulo: "Caderno", href: "meu-perfil.html#cofre", alvo: () => document.querySelector(".pf-cofre"),
+        icone: svg('<path d="M6 3.5h11a1.5 1.5 0 0 1 1.5 1.5v14a1.5 1.5 0 0 1-1.5 1.5H6z"/><path d="M6 3.5v17M9.5 8h5.5M9.5 11.5h5.5"/>')},
+      {id: "regua", rotulo: "Régua", href: "meu-perfil.html#regua", alvo: () => { const r = document.querySelector(".pf-regua"); return r && (r.closest(".pf-card") || r); },
+        icone: svg('<rect x="2.5" y="8" width="19" height="8" rx="1.5"/><path d="M6.5 8v3.5M10.5 8v2.2M14.5 8v3.5M18.5 8v2.2"/>')},
+      {id: "perfil", rotulo: "Perfil", href: "meu-perfil.html#lente", alvo: () => document.querySelector(".pf-lente"),
+        icone: svg('<circle cx="12" cy="8.5" r="3.6"/><path d="M5 20c.8-3.6 3.6-5.6 7-5.6s6.2 2 7 5.6"/>')}
+    ];
+    const DO_HASH = {"#cofre": "caderno", "#regua": "regua", "#lente": "perfil"};
+    const ativo = () => (nosConteudos ? "acervo" : DO_HASH[location.hash] || "perfil");
+    let nav = null, titulo = null, observador = null;
+
+    const marcar = () => {
+      if (!nav) return;
+      const id = ativo();
+      nav.querySelectorAll("a").forEach((a) => {
+        if (a.dataset.destino === id) a.setAttribute("aria-current", "page");
+        else a.removeAttribute("aria-current");
+      });
+    };
+
+    // No Meu Perfil o dossiê é montado depois (js/meu-perfil.js): espera o card aparecer e rola até ele.
+    const irPara = (destino) => {
+      if (!noPerfil || !destino || !destino.alvo) return;
+      if (observador) { observador.disconnect(); observador = null; }
+      const rolar = (el) => el.scrollIntoView({behavior: calmo() ? "auto" : "smooth", block: "start"});
+      const el = destino.alvo();
+      if (el) { rolar(el); return; }
+      const raiz = document.querySelector("[data-perfil]") || document.body;
+      observador = new MutationObserver(() => {
+        const achado = destino.alvo();
+        if (!achado) return;
+        observador.disconnect(); observador = null;
+        requestAnimationFrame(() => rolar(achado));
+      });
+      observador.observe(raiz, {childList: true, subtree: true});
+      setTimeout(() => { if (observador) { observador.disconnect(); observador = null; } }, 12000);
+    };
+
+    const montar = () => {
+      nav = document.createElement("nav");
+      nav.className = "app-tabs";
+      nav.setAttribute("aria-label", "Área de Membros");
+      nav.innerHTML = DESTINOS.map((d) => '<a href="' + d.href + '" data-destino="' + d.id + '">' + d.icone + "<span>" + d.rotulo + "</span></a>").join("");
+      nav.addEventListener("click", (e) => {
+        const a = e.target.closest("a[data-destino]");
+        if (!a) return;
+        const destino = DESTINOS.find((d) => d.id === a.dataset.destino);
+        // Destino na mesma página do Meu Perfil: rola até o card sem recarregar.
+        if (noPerfil && destino.alvo) {
+          e.preventDefault();
+          history.replaceState(null, "", "#" + destino.href.split("#")[1]);
+          marcar();
+          irPara(destino);
+        }
+      });
+      corpo.appendChild(nav);
+
+      // Cabeçalho enxuto do computador: título da seção e controle de som ao lado da conta.
+      const wrap = document.querySelector(".topo .wrap");
+      if (wrap) {
+        titulo = document.createElement("p");
+        titulo.className = "app-titulo";
+        titulo.textContent = nosConteudos ? "Acervo" : "Meu Perfil";
+        const marca = wrap.querySelector(".marca");
+        if (marca) marca.after(titulo); else wrap.prepend(titulo);
+        import("/js/sons.js").then((m) => {
+          const b = m.botaoSom();
+          b.classList.add("app-som");
+          const conta = wrap.querySelector(".conta");
+          if (conta) wrap.insertBefore(b, conta); else wrap.appendChild(b);
+        }).catch(() => {});
+      }
+      marcar();
+    };
+
+    const ligar = (logado) => {
+      corpo.classList.toggle("app-membro", logado);
+      if (logado && !nav) montar();
+      if (nav) nav.hidden = !logado;
+    };
+
+    ligar(Boolean(ccLerUsuario()));
+    addEventListener("cc-auth", (e) => ligar(Boolean(e.detail && e.detail.user)));
+    addEventListener("storage", (e) => { if (!e.key || e.key.startsWith("sb-")) ligar(Boolean(ccLerUsuario())); });
+    addEventListener("hashchange", marcar);
+    if (noPerfil && DO_HASH[location.hash]) irPara(DESTINOS.find((d) => d.id === DO_HASH[location.hash]));
   }
 }
