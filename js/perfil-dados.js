@@ -492,7 +492,10 @@ export const LENTES = [
     criterio_gatilho: "Hábito firme de dizer o que faria revisar uma convicção (item 9); suficiência bem calibrada.",
     treina: "Dizer de antemão o que faria você mudar de ideia.",
     frase_card: "Se nada no mundo te faria mudar de ideia, você não tem um argumento — tem um álibi.",
-    pergunta_contraponto: "Onde você pode estar exigindo certeza demais num tema em que suspender o juízo por enquanto seria mais honesto?" },
+    pergunta_contraponto: "Onde você pode estar exigindo certeza demais num tema em que suspender o juízo por enquanto seria mais honesto?",
+    // Vídeo enviado pelo vivek: "Ouvir a frase dele" e o fim da anamnese.
+    video: "assets/popper/frase-card.mp4",
+    video_capa: "assets/popper/frase-card-capa.webp" },
   { slug: "tomas-de-aquino", nome: "Tomás de Aquino", subtitulo: "Advogado da Melhor Objeção", contraponto_slug: "nietzsche",
     criterio_gatilho: "Hábito firme de reconstruir a melhor versão do argumento contrário (item 7).",
     treina: "Defender a tese do outro melhor do que ele antes de discordar.",
