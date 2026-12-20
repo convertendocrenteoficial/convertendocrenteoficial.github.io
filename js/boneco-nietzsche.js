@@ -1,8 +1,9 @@
 // Nietzsche em pé, animado (Meu Perfil e fim da anamnese).
 // Boneco em camadas recortadas do retrato (assets/nietzsche): fundo, corpo, cabeça e queixo.
 // Parado ele respira, balança, olha para os lados e pisca; a boca acompanha a voz gravada pelo vivek.
-// Ao toque: um dos 5 gemidos e uma das 5 falas, sorteados (nunca o mesmo duas vezes seguidas).
-// Áudio por Web Audio (para a boca seguir o volume); respeita o botão de som (cc-som).
+// Ao toque: reage onde levou a cutucada (cabeça, olho, corpo, pé), dá um dos 5 gemidos e fala uma das 5 frases,
+// sorteados (nunca o mesmo duas vezes seguidas).
+// Respeita o botão de som (cc-som).
 
 import { somLigado } from "./sons.js";
 import { calmo } from "./perfil-dados.js";
@@ -13,27 +14,60 @@ const GEMIDOS = [1, 2, 3, 4, 5].map((n) => `${BASE}gemido-${n}.mp3`);
 const FRASES = [1, 2, 3, 4, 5].map((n) => `${BASE}frase-${n}.mp3`);
 const FRASE_CARD = `${BASE}frase-card.mp3`;
 
+// Áudio: um único <audio> reaproveitado (destravado no toque, toca mesmo com o iPhone no silencioso,
+// e pode emendar o gemido e a frase sem novo toque). A boca segue o volume calculado do próprio arquivo.
+let player = null;
 let ctx = null;
-const buffers = new Map();
+const envelopes = new Map(); // url -> Float32Array de volume a cada 1/60 s
+const QUADROS = 60;
 
-function audio() {
+function tocador() {
+  if (player) return player;
+  try {
+    // Safari 16.4+: trata o som como mídia (não é calado pela chave de silencioso).
+    if (navigator.audioSession) navigator.audioSession.type = "playback";
+  } catch (_) {}
+  player = new Audio();
+  player.preload = "auto";
+  player.setAttribute("playsinline", "");
+  return player;
+}
+
+function contexto() {
   if (ctx) return ctx;
   const AC = window.AudioContext || window.webkitAudioContext;
-  if (!AC) return null;
-  ctx = new AC();
+  ctx = AC ? new AC() : null;
   return ctx;
 }
 
-async function carregar(url) {
-  if (buffers.has(url)) return buffers.get(url);
+// Lê o arquivo uma vez e guarda a curva de volume para mexer a boca.
+function envelope(url) {
+  if (envelopes.has(url)) return envelopes.get(url);
   const p = fetch(url)
     .then((r) => {
       if (!r.ok) throw new Error(String(r.status));
       return r.arrayBuffer();
     })
-    .then((b) => new Promise((ok, erro) => audio().decodeAudioData(b, ok, erro)));
-  buffers.set(url, p);
-  p.catch(() => buffers.delete(url));
+    .then((b) => new Promise((ok, erro) => contexto().decodeAudioData(b, ok, erro)))
+    .then((buf) => {
+      const d = buf.getChannelData(0);
+      const passo = Math.floor(buf.sampleRate / QUADROS);
+      const n = Math.ceil(d.length / passo);
+      const out = new Float32Array(n);
+      let max = 0.0001;
+      for (let i = 0; i < n; i++) {
+        let s = 0;
+        const ini = i * passo;
+        const fim = Math.min(d.length, ini + passo);
+        for (let j = ini; j < fim; j++) s += d[j] * d[j];
+        out[i] = Math.sqrt(s / Math.max(1, fim - ini));
+        if (out[i] > max) max = out[i];
+      }
+      for (let i = 0; i < n; i++) out[i] = Math.min(1, Math.max(0, (out[i] / max - 0.12) * 1.4));
+      return out;
+    });
+  envelopes.set(url, p);
+  p.catch(() => envelopes.delete(url));
   return p;
 }
 
@@ -68,7 +102,7 @@ export function criarBoneco(lente, { grande = false } = {}) {
   const palpebras = el("span", "nz-palpebras", { "aria-hidden": "true" });
   palpebras.append(el("i", "nz-palp nz-palp-e"), el("i", "nz-palp nz-palp-d"));
   cabeca.append(img("cabeca"), img("queixo"), palpebras);
-  respira.append(img("corpo"), cabeca);
+  respira.append(img("pernas"), img("corpo"), cabeca);
   rig.append(respira);
   palco.append(img("fundo"), brilho, rig, el("span", "nz-dor", { "aria-hidden": "true" }));
 
@@ -101,56 +135,61 @@ export function criarBoneco(lente, { grande = false } = {}) {
     });
   }
 
-  // Boca: segue o volume da voz.
-  let fonte = null;
+  // Boca: segue a curva de volume do arquivo que está tocando.
   let raf = 0;
   const pararBoca = () => {
     cancelAnimationFrame(raf);
     palco.style.setProperty("--boca", "0");
     palco.classList.remove("nz-falando");
   };
-
-  function tocarBuffer(buf) {
-    const c = audio();
-    return new Promise((fim) => {
-      const src = c.createBufferSource();
-      src.buffer = buf;
-      const an = c.createAnalyser();
-      an.fftSize = 1024;
-      const g = c.createGain();
-      g.gain.value = 1;
-      src.connect(an).connect(g).connect(c.destination);
-      const dados = new Uint8Array(an.fftSize);
-      let suave = 0;
-      const passo = () => {
-        an.getByteTimeDomainData(dados);
-        let s = 0;
-        for (let i = 0; i < dados.length; i++) {
-          const v = (dados[i] - 128) / 128;
-          s += v * v;
-        }
-        const rms = Math.sqrt(s / dados.length);
-        const alvo = Math.min(1, Math.max(0, (rms - 0.02) * 6));
-        suave += (alvo - suave) * 0.45;
-        palco.style.setProperty("--boca", suave.toFixed(3));
-        raf = requestAnimationFrame(passo);
-      };
-      src.onended = () => {
-        pararBoca();
-        fim();
-      };
-      fonte = src;
-      palco.classList.add("nz-falando");
-      src.start();
+  function animarBoca(url) {
+    cancelAnimationFrame(raf);
+    palco.classList.add("nz-falando");
+    let curva = null;
+    envelope(url).then((c) => (curva = c), () => {});
+    const a = tocador();
+    let suave = 0;
+    const passo = () => {
+      let alvo = 0;
+      if (curva) alvo = curva[Math.min(curva.length - 1, Math.floor(a.currentTime * QUADROS))] || 0;
+      else if (!a.paused) alvo = 0.35 + 0.35 * Math.sin(a.currentTime * 22);
+      suave += (alvo - suave) * 0.5;
+      palco.style.setProperty("--boca", suave.toFixed(3));
       raf = requestAnimationFrame(passo);
-    });
+    };
+    raf = requestAnimationFrame(passo);
+  }
+
+  // Toca uma lista de arquivos em sequência no mesmo <audio>. Precisa começar dentro do toque.
+  let vez = 0;
+  function tocarLista(urls) {
+    const minha = ++vez;
+    const a = tocador();
+    let i = 0;
+    const proximo = () => {
+      if (minha !== vez) return;
+      if (i >= urls.length) {
+        pararBoca();
+        return;
+      }
+      const url = urls[i++];
+      a.onended = () => setTimeout(proximo, 120);
+      a.onerror = () => setTimeout(proximo, 0);
+      a.src = url;
+      animarBoca(url);
+      const p = a.play();
+      if (p && p.catch) p.catch(() => pararBoca());
+    };
+    proximo();
   }
 
   function calar() {
-    try {
-      fonte?.stop();
-    } catch (_) {}
-    fonte = null;
+    vez++;
+    const a = player;
+    if (a) {
+      a.onended = null;
+      a.pause();
+    }
     pararBoca();
   }
 
@@ -167,56 +206,55 @@ export function criarBoneco(lente, { grande = false } = {}) {
     balaoT = setTimeout(() => (balao.hidden = true), 10000);
   }
 
-  function doer() {
-    if (calmo()) return;
-    palco.classList.remove("nz-ai");
-    void palco.offsetWidth;
-    palco.classList.add("nz-ai");
-  }
-
-  // Sequência: [gemido opcional] e depois a fala. Cada nova chamada interrompe a anterior.
-  let vez = 0;
-  async function sequencia(urls, texto) {
-    const minha = ++vez;
+  function sequencia(urls, texto) {
     calar();
     mostrar(texto);
     if (!somLigado()) return;
-    const c = audio();
-    if (!c) return;
-    if (c.state === "suspended") c.resume().catch(() => {});
-    for (const u of urls) {
-      let buf;
-      try {
-        buf = await carregar(u);
-      } catch (_) {
-        return;
-      }
-      if (minha !== vez) return;
-      await tocarBuffer(buf);
-      if (minha !== vez) return;
-      await new Promise((r) => setTimeout(r, 120));
-    }
+    tocarLista(urls);
+  }
+
+  // Onde foi a cutucada (em % do quadro do retrato 1200×1600).
+  function zona(e) {
+    const r = palco.getBoundingClientRect();
+    if (!r.width) return "corpo";
+    const x = ((e.clientX - r.left) / r.width) * 100;
+    const y = ((e.clientY - r.top) / r.height) * 100;
+    const perto = (cx, cy) => Math.abs(x - cx) < 3.6 && Math.abs(y - cy) < 2.6;
+    if (perto(47, 26.8)) return "olho-e";
+    if (perto(56.8, 26.8)) return "olho-d";
+    if (x > 33 && x < 65 && y > 7 && y < 40.5) return "cabeca";
+    if (x > 33 && x < 66 && y >= 71 && y < 88) return "pe";
+    if (x > 18 && x < 80 && y >= 40.5 && y < 71) return "corpo";
+    return null; // fundo
   }
 
   let ultGemido = -1;
   let ultFala = -1;
-  palco.addEventListener("click", () => {
-    audio()?.resume?.().catch(() => {});
-    doer();
+  let reacaoT = null;
+  palco.addEventListener("click", (e) => {
+    // Teclado (Enter/Espaço) não tem posição: reage no corpo.
+    const z = e.detail === 0 ? "corpo" : zona(e);
+    if (!z) return;
+    if (!calmo()) {
+      palco.classList.remove("nz-ai", "nz-z-cabeca", "nz-z-corpo", "nz-z-pe", "nz-z-olho-e", "nz-z-olho-d");
+      void palco.offsetWidth;
+      palco.classList.add("nz-ai", `nz-z-${z}`);
+      clearTimeout(reacaoT);
+      reacaoT = setTimeout(() => palco.classList.remove(`nz-z-${z}`), 1400);
+    }
     ultGemido = sortear(GEMIDOS, ultGemido);
     ultFala = sortear(lente.falas || [], ultFala);
     sequencia([GEMIDOS[ultGemido], FRASES[ultFala]], lente.falas[ultFala]);
   });
 
-  // Pré-carrega os áudios só depois do primeiro toque na página (economiza dados).
-  addEventListener("pointerdown", () => GEMIDOS.concat(FRASES).forEach((u) => audio() && carregar(u).catch(() => {})), { once: true, passive: true });
+  // Prepara as curvas da boca depois do primeiro toque na página (economiza dados).
+  addEventListener("pointerdown", () => GEMIDOS.concat(FRASES).forEach((u) => contexto() && envelope(u).catch(() => {})), { once: true, passive: true });
 
   return {
     palco,
     balao,
     falarCard: () => sequencia([FRASE_CARD], lente.frase_card),
     parar: () => {
-      vez++;
       calar();
       clearTimeout(piscaT);
     },
@@ -248,19 +286,13 @@ export function abrirRevelacao(lente, { aoFechar } = {}) {
     document.documentElement.style.overflow = "";
     aoFechar?.();
   };
-  ouvir.addEventListener("click", () => {
-    audio()?.resume?.().catch(() => {});
-    b.falarCard();
-  });
+  ouvir.addEventListener("click", () => b.falarCard());
   seguir.addEventListener("click", fechar);
   fundo.addEventListener("keydown", (e) => e.key === "Escape" && fechar());
 
   document.documentElement.style.overflow = "hidden";
   document.body.append(fundo);
-  // Tenta falar sozinho; se o navegador bloquear o som sem toque, o botão "Ouvir Nietzsche" resolve.
-  const c = audio();
-  if (c && somLigado()) {
-    c.resume().then(() => c.state === "running" && b.falarCard(), () => {});
-  }
+  // Tenta falar sozinho; se o navegador bloquear som sem toque, o botão "Ouvir Nietzsche" resolve.
+  if (somLigado()) b.falarCard();
   ouvir.focus();
 }

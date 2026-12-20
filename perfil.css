@@ -467,8 +467,24 @@
 .nz-pisca .nz-palp{transform:scaleY(1)}
 .nz-dor{position:absolute;inset:0;pointer-events:none;opacity:0;background:radial-gradient(ellipse at 50% 30%,transparent 30%,rgba(148,0,8,.55) 100%)}
 .nz-ai .nz-dor{animation:nz-dor-flash .7s ease-out}
-.nz-ai .nz-respira{animation:nz-ai .6s cubic-bezier(.36,.07,.19,.97),nz-respira 4.2s 0.6s ease-in-out infinite}
-.nz-ai .nz-cabeca-g{animation:nz-ai-cabeca .7s cubic-bezier(.36,.07,.19,.97),nz-olha 9s .7s ease-in-out infinite}
+.nz-pernas{transform-origin:50% 84%}
+/* Reação conforme o lugar da cutucada */
+.nz-z-cabeca .nz-cabeca-g{animation:nz-ai-cabeca .8s cubic-bezier(.36,.07,.19,.97),nz-olha 9s .8s ease-in-out infinite}
+.nz-z-cabeca .nz-respira{animation:nz-recua .6s ease-out,nz-respira 4.2s .6s ease-in-out infinite}
+.nz-z-corpo .nz-respira{animation:nz-ai .65s cubic-bezier(.36,.07,.19,.97),nz-respira 4.2s .65s ease-in-out infinite;transform-origin:50% 60%}
+.nz-z-corpo .nz-cabeca-g{animation:nz-cabeca-tranco .7s ease-out,nz-olha 9s .7s ease-in-out infinite}
+.nz-z-pe .nz-pernas{animation:nz-pe .8s cubic-bezier(.36,.07,.19,.97)}
+.nz-z-pe .nz-respira{animation:nz-pula .8s cubic-bezier(.36,.07,.19,.97),nz-respira 4.2s .8s ease-in-out infinite}
+.nz-z-pe .nz-cabeca-g{animation:nz-cabeca-tranco .8s ease-out,nz-olha 9s .8s ease-in-out infinite}
+.nz-z-olho-e .nz-palp-e,.nz-z-olho-d .nz-palp-d{transform:scaleY(1.15);transition:transform 60ms ease-in}
+.nz-z-olho-e .nz-cabeca-g{animation:nz-olho-e 1.2s ease-out,nz-olha 9s 1.2s ease-in-out infinite}
+.nz-z-olho-d .nz-cabeca-g{animation:nz-olho-d 1.2s ease-out,nz-olha 9s 1.2s ease-in-out infinite}
+@keyframes nz-recua{0%,100%{transform:none}20%{transform:translateY(.4%) scale(.995,.99)}}
+@keyframes nz-cabeca-tranco{0%,100%{transform:none}18%{transform:rotate(3deg) translateY(.5%)}40%{transform:rotate(-2deg)}65%{transform:rotate(1deg)}}
+@keyframes nz-pe{0%,100%{transform:none}15%{transform:translateY(-1.6%) rotate(-2deg)}30%{transform:translateY(-.4%) rotate(1.5deg)}45%{transform:translateY(-1.2%) rotate(-1deg)}65%{transform:translateY(0) rotate(.5deg)}}
+@keyframes nz-pula{0%,100%{transform:none}15%{transform:translateY(-1.8%)}30%{transform:translateY(-.4%)}45%{transform:translateY(-1.3%)}65%{transform:translateY(0)}}
+@keyframes nz-olho-e{0%,100%{transform:none}12%{transform:rotate(-7deg) translate(-1%,.8%)}45%{transform:rotate(-5deg) translate(-.8%,.6%)}70%{transform:rotate(-2deg)}}
+@keyframes nz-olho-d{0%,100%{transform:none}12%{transform:rotate(7deg) translate(1%,.8%)}45%{transform:rotate(5deg) translate(.8%,.6%)}70%{transform:rotate(2deg)}}
 @keyframes nz-dor-flash{0%{opacity:0}15%{opacity:1}100%{opacity:0}}
 @keyframes nz-ai{0%,100%{transform:none}12%{transform:translateX(-1.4%) scale(.985,.97)}28%{transform:translateX(1.2%) rotate(1deg)}44%{transform:translateX(-.8%)}62%{transform:translateX(.5%)}80%{transform:translateX(-.2%)}}
 @keyframes nz-ai-cabeca{0%,100%{transform:none}14%{transform:rotate(-6deg) translateY(-.6%)}34%{transform:rotate(4deg)}56%{transform:rotate(-2deg)}}
@@ -497,5 +513,5 @@
 .nz-revela-acoes{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;margin-top:12px}
 
 @media (prefers-reduced-motion:reduce){
-  .nz-velas,.nz-rig,.nz-respira,.nz-cabeca-g,.nz-revela,.nz-revela .nz-palco,.nz-ai .nz-respira,.nz-ai .nz-cabeca-g{animation:none!important}
+  .nz-velas,.nz-rig,.nz-respira,.nz-cabeca-g,.nz-revela,.nz-revela .nz-palco,[class*="nz-z-"] .nz-respira,[class*="nz-z-"] .nz-cabeca-g,[class*="nz-z-"] .nz-pernas{animation:none!important}
 }

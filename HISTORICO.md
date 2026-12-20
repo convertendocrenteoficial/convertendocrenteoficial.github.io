@@ -2,6 +2,15 @@
 
 O que mudou em cada envio, do mais novo pro mais antigo.
 
+## 20/12/2026: Nietzsche reage onde é tocado, e as gravações entram de verdade
+
+- Correção: os áudios do vivek (gemidos e frases) não tinham subido, porque o .gitignore bloqueia *.mp3. Agora entram com git add -f em assets/nietzsche/.
+- O som passa a tocar por um único player de mídia (toca mesmo com o iPhone no silencioso e emenda o gemido com a frase sem precisar de outro toque). A boca segue a curva de volume de cada gravação.
+- Cada toque: gemido e depois uma das 5 frases, sempre.
+- Reação conforme o lugar: cabeça (a cabeça sacode para trás), olho (ele fecha aquele olho e vira o rosto), corpo (o tronco encolhe), pé (as pernas sobem num pulinho; nova camada assets/nietzsche/pernas.webp). Tocar no fundo não faz nada.
+- Cache do app atualizado (VERSAO v28).
+- Arquivos: js/boneco-nietzsche.js, perfil.css, assets/nietzsche/ (mp3 + pernas.webp + corpo.webp), sw.js, HISTORICO.md.
+
 ## 20/12/2026: Prévia das 12 lentes para o admin
 
 - Meu Perfil, card "Companheiro de Mesa": só na conta admin aparece "Modo de teste" com uma lista das 12 lentes. Escolher uma redesenha o card com aquela lente (retrato, frase, contraponto, e as falas do Nietzsche). É só uma prévia nesta aba: nada vai para o banco e a lente de verdade não muda. "Minha lente de verdade" volta ao normal.
