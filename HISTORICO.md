@@ -2,6 +2,12 @@
 
 O que mudou em cada envio, do mais novo pro mais antigo.
 
+## 20/12/2026: Retratos das 12 lentes
+
+- Os 12 retratos enviados pelo vivek entraram em assets/filosofos/ (webp 1200×1600). Aparecem no card "Companheiro de Mesa" (recorte no rosto) e no fundo do Card para Stories, no lugar do monograma.
+- Cache do app atualizado (VERSAO v23).
+- Arquivos: assets/filosofos/*.webp (12, novos), perfil.css, sw.js, HISTORICO.md.
+
 ## 20/12/2026: 12 Lentes Filosóficas, Contraponto de Treino e Card para Stories
 
 - Meu Perfil: logo abaixo do topo aparece o card "Companheiro de Mesa · Ciclo 1", com a Lente do Ciclo (um de 12 pensadores), a frase da lente, "Por que esta lente apareceu no seu Ciclo" e "Seu Contraponto de Treino" (a pergunta de outro pensador, escolhida pelo ponto mais fraco da sua prática). A resposta ao contraponto vai para o Caderno de Fricção pelo botão "Responder no meu Caderno".

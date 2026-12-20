@@ -6,7 +6,7 @@
 // Área de Membros: chamadas ao Supabase (login, dados, arquivos com link assinado) NUNCA passam pelo cache:
 // vão sempre direto para a internet, para o app instalado não guardar sessão nem conteúdo depois de "Sair".
 // Para forçar a limpeza do cache em todo mundo, troque o número da VERSAO.
-const VERSAO = "v22";
+const VERSAO = "v23";
 const CACHE_PAGINAS = "fruto-paginas-" + VERSAO;
 const CACHE_ARQUIVOS = "fruto-arquivos-" + VERSAO;
 

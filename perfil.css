@@ -398,7 +398,7 @@
 .pf-lente::before{content:"";position:absolute;inset:0 0 auto;height:3px;border-radius:var(--raio) var(--raio) 0 0;background:linear-gradient(90deg,#940008,#F4515C 60%,transparent)}
 .pf-lente-topo{display:flex;gap:16px;align-items:center;margin-top:12px}
 .pf-lente-retrato{flex:none;display:grid;place-items:center;width:96px;height:120px;border-radius:12px;overflow:hidden;border:1px solid rgba(244,81,92,.4);background:radial-gradient(circle at 50% 35%,#5A0006 0%,#2A0204 55%,#0B0B0B 100%)}
-.pf-lente-retrato img{width:100%;height:100%;object-fit:cover;object-position:50% 20%}
+.pf-lente-retrato img{width:100%;height:100%;object-fit:cover;object-position:50% 0;transform:scale(1.75);transform-origin:50% 22%}
 .pf-lente-mono{font:700 44px/1 var(--f-titulo);color:#E6E1DA;letter-spacing:.02em}
 .pf-card .pf-lente-kicker{color:#F4515C;font:600 11.5px/1.2 var(--f-texto);letter-spacing:.16em;text-transform:uppercase}
 .pf-lente-nome{margin-top:4px;font:700 clamp(26px,7vw,34px)/1.05 var(--f-titulo);color:#F3F1EF}
