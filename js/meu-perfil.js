@@ -40,6 +40,8 @@ const IC = {
 };
 
 let usuario, perfil, ciclo, sensiveis, progresso;
+let caderno = []; // linhas de caderno_friccao (só do próprio membro)
+let titulos = new Map(); // slug -> título do conteúdo
 let cardIdx = 0;
 function card(classe, ...filhos) {
   const c = el("section", { class: `pf-card ${classe || ""}`.trim() }, ...filhos);
@@ -321,7 +323,203 @@ function formConviccao(c) {
   return wrap;
 }
 
-/* ---------- 6. Selos + rodapé LGPD ---------- */
+/* ---------- 6. Caderno de Fricção + exportação portátil ---------- */
+function tituloDe(slug) {
+  if (titulos.has(slug)) return titulos.get(slug);
+  return String(slug).replace(/^a-/, "").replace(/[-_]+/g, " ").replace(/^./, (c) => c.toUpperCase());
+}
+function dataCurta(v) {
+  const d = new Date(v);
+  return Number.isNaN(d.getTime()) ? "" : d.toLocaleDateString("pt-BR", { day: "2-digit", month: "short", year: "numeric" });
+}
+function gruposCaderno() {
+  const g = new Map();
+  for (const r of caderno) {
+    if (!String(r.texto || "").trim()) continue;
+    if (!g.has(r.conteudo_slug)) g.set(r.conteudo_slug, []);
+    g.get(r.conteudo_slug).push(r);
+  }
+  return g;
+}
+
+function cardCaderno() {
+  const c = card("pf-caderno");
+  desenharCaderno(c);
+  return c;
+}
+
+function desenharCaderno(c) {
+  const grupos = gruposCaderno();
+  const total = [...grupos.values()].reduce((n, l) => n + l.length, 0);
+  const cabeca = [
+    el("p", { class: "pf-rotulo", text: "Privado · só você enxerga" }),
+    el("h3", { text: "Meu Caderno de Fricção" }),
+    el("p", { text: "As reflexões que você registra nos debates ficam guardadas aqui, em ordem, para você reler, comparar e levar com você." }),
+  ];
+  const acoes = el(
+    "div",
+    { class: "pf-caderno-acoes" },
+    el("button", { type: "button", class: "an-btn-2", text: "Exportar em Markdown (.md)", onClick: () => exportar("md") }),
+    el("button", { type: "button", class: "an-btn-2", text: "Imprimir / Salvar PDF", onClick: () => exportar("pdf") })
+  );
+  if (!total) {
+    c.replaceChildren(
+      ...cabeca,
+      el("p", { class: "pf-caderno-vazio", text: "Seu caderno ainda está vazio. Abra uma análise e toque em “Registrar minha reflexão”: o que você escrever aparece aqui." }),
+      el("a", { class: "an-btn", href: "conteudos.html#analises", text: "Ir para as análises" }),
+      acoes
+    );
+    return;
+  }
+
+  const lista = el("div", { class: "pf-caderno-lista" });
+  const pintar = (filtro) => {
+    lista.replaceChildren(
+      ...[...grupos.entries()]
+        .filter(([slug]) => filtro === "todos" || filtro === slug)
+        .map(([slug, itens]) =>
+          el(
+            "section",
+            { class: "pf-caderno-grupo", "aria-label": tituloDe(slug) },
+            el("div", { class: "pf-caderno-grupo-topo" }, el("h4", { text: tituloDe(slug) }), el("a", { class: "link-seta", href: `conteudos.html#ler=${encodeURIComponent(slug)}`, text: "Voltar ao debate" })),
+            el(
+              "ol",
+              { class: "pf-linha-tempo" },
+              ...itens.map((r) =>
+                el(
+                  "li",
+                  {},
+                  el("strong", { text: r.lente || r.caixa_id }),
+                  el("p", { class: "pf-caderno-texto", text: r.texto }),
+                  el("small", { text: `Atualizado em ${dataCurta(r.updated_at)}` })
+                )
+              )
+            )
+          )
+        )
+    );
+  };
+  let filtro = "";
+  if (grupos.size > 1) {
+    const sel = el("select", { "aria-label": "Filtrar por conteúdo" }, el("option", { value: "todos", text: "Todos os conteúdos" }), ...[...grupos.keys()].map((k) => el("option", { value: k, text: tituloDe(k) })));
+    sel.addEventListener("change", () => (tocar("toque"), pintar(sel.value)));
+    filtro = el("label", { class: "pf-caderno-filtro" }, el("span", { text: "Mostrar" }), sel);
+  }
+  pintar("todos");
+  c.replaceChildren(...cabeca, el("p", { class: "pf-caderno-conta", text: `${total} ${total === 1 ? "reflexão registrada" : "reflexões registradas"}` }), ...(filtro ? [filtro] : []), lista, acoes);
+}
+
+// Pergunta se o Cofre (privado) entra na exportação. Sem convicção guardada, nem pergunta.
+function perguntarCofre() {
+  const temCofre = Boolean(sensiveis?.conviccao_em_exame?.trim());
+  if (!temCofre) return Promise.resolve(false);
+  return new Promise((resolver) => {
+    const dialog = el("dialog", { class: "pf-dialog", "aria-labelledby": "pf-exp-t" });
+    const fim = (v) => {
+      dialog.close();
+      dialog.remove();
+      resolver(v);
+    };
+    dialog.append(
+      el(
+        "div",
+        { class: "pf-dialog-corpo" },
+        el("h2", { id: "pf-exp-t", text: "Incluir o Cofre da Convicção?" }),
+        el("p", { text: "O Cofre guarda a convicção que você escolheu examinar. Ela é privada. Você decide se ela vai junto no arquivo ou fica de fora." }),
+        el(
+          "div",
+          { class: "pf-dialog-acoes" },
+          el("button", { type: "button", class: "an-btn-2", text: "Omitir o Cofre", onClick: () => fim(false) }),
+          el("button", { type: "button", class: "an-btn", text: "Incluir o Cofre", onClick: () => fim(true) })
+        )
+      )
+    );
+    dialog.addEventListener("cancel", (e) => (e.preventDefault(), fim(null)));
+    document.body.append(dialog);
+    dialog.showModal();
+  });
+}
+
+function nomeMembro() {
+  return perfil?.nome || getDisplayName(usuario, getState().profile);
+}
+
+function montarMarkdown(comCofre) {
+  const hoje = new Date().toLocaleDateString("pt-BR");
+  const linhas = [`# Caderno de Fricção · Convertendo Crente`, ``, `${nomeMembro()} · exportado em ${hoje}`, ``];
+  const grupos = gruposCaderno();
+  if (!grupos.size) linhas.push(`_Ainda sem reflexões registradas._`, ``);
+  for (const [slug, itens] of grupos) {
+    linhas.push(`## ${tituloDe(slug)}`, ``);
+    for (const r of itens) linhas.push(`### ${r.lente || r.caixa_id}`, ``, String(r.texto).trim(), ``, `_Atualizado em ${dataCurta(r.updated_at)}_`, ``);
+  }
+  if (comCofre) {
+    const passos = progresso?.protocolo_passos || {};
+    linhas.push(`## Cofre da Convicção em Exame (privado)`, ``, ...String(sensiveis.conviccao_em_exame).trim().split("\n").map((l) => `> ${l}`), ``);
+    linhas.push(`Protocolo de 5 Passos + Hipótese Concorrente: ${PROTOCOLO.filter((x) => passos[x.k]).length}/6`, ``);
+    PROTOCOLO.forEach((x, i) => linhas.push(`- [${passos[x.k] ? "x" : " "}] ${i + 1}. ${x.t}`));
+    linhas.push(``, `Manter, restringir ou mudar: as três saídas valem o mesmo.`, ``);
+  }
+  linhas.push(`---`, `Exportado de convertendocrente.com.br · este arquivo é seu.`);
+  return linhas.join("\n");
+}
+
+function montarImpressao(comCofre) {
+  const grupos = gruposCaderno();
+  const box = el(
+    "div",
+    { class: "pf-print" },
+    el("p", { class: "pf-print-kicker", text: "Convertendo Crente" }),
+    el("h1", { text: "Caderno de Fricção" }),
+    el("p", { class: "pf-print-meta", text: `${nomeMembro()} · ${new Date().toLocaleDateString("pt-BR")}` })
+  );
+  if (!grupos.size) box.append(el("p", { text: "Ainda sem reflexões registradas." }));
+  for (const [slug, itens] of grupos) {
+    box.append(el("h2", { text: tituloDe(slug) }));
+    for (const r of itens)
+      box.append(el("section", { class: "pf-print-item" }, el("h3", { text: r.lente || r.caixa_id }), el("p", { text: r.texto }), el("small", { text: `Atualizado em ${dataCurta(r.updated_at)}` })));
+  }
+  if (comCofre) {
+    const passos = progresso?.protocolo_passos || {};
+    box.append(
+      el("h2", { text: "Cofre da Convicção em Exame (privado)" }),
+      el("blockquote", { text: sensiveis.conviccao_em_exame }),
+      el("p", { text: `Protocolo de 5 Passos + Hipótese Concorrente: ${PROTOCOLO.filter((x) => passos[x.k]).length}/6` }),
+      el("ul", {}, ...PROTOCOLO.map((x, i) => el("li", { text: `${passos[x.k] ? "☑" : "☐"} ${i + 1}. ${x.t}` }))),
+      el("p", { text: "Manter, restringir ou mudar: as três saídas valem o mesmo." })
+    );
+  }
+  return box;
+}
+
+async function exportar(tipo) {
+  tocar("abrir");
+  const comCofre = await perguntarCofre();
+  if (comCofre === null) return;
+  if (tipo === "md") {
+    const blob = new Blob([montarMarkdown(comCofre)], { type: "text/markdown;charset=utf-8" });
+    const url = URL.createObjectURL(blob);
+    const a = el("a", { href: url, download: `caderno-de-friccao-${new Date().toISOString().slice(0, 10)}.md` });
+    document.body.append(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 4000);
+    return;
+  }
+  document.querySelector(".pf-print")?.remove();
+  const box = montarImpressao(comCofre);
+  document.body.append(box);
+  document.documentElement.classList.add("pf-imprimindo");
+  const limpar = () => {
+    document.documentElement.classList.remove("pf-imprimindo");
+    box.remove();
+    removeEventListener("afterprint", limpar);
+  };
+  addEventListener("afterprint", limpar);
+  setTimeout(() => window.print(), 60);
+}
+
+/* ---------- 7. Selos + rodapé LGPD ---------- */
 function cardSelos() {
   const feitos = PROTOCOLO.filter((p) => progresso?.protocolo_passos?.[p.k]).length;
   const ativos = { anamnese: true, debate: false, protocolo: feitos === 6, reavaliacao: Boolean(ciclo?.desfecho_conviccao) };
@@ -356,8 +554,9 @@ function rodapeLgpd() {
     el(
       "div",
       { class: "pf-dialog-corpo" },
-      el("h2", { id: "pf-apagar-t", text: "Apagar seus dados sensíveis?" }),
-      el("p", { text: "Isso apaga de vez as respostas da Trajetória pessoal (Bloco A) e a convicção do seu Cofre. Sua conta, seu acesso, sua régua e seu checklist continuam." }),
+      el("h2", { id: "pf-apagar-t", text: "Apagar seus dados sensíveis e o seu Caderno?" }),
+      el("p", { text: "Isso apaga de vez: as respostas da Trajetória pessoal (Bloco A), a convicção do seu Cofre e todas as reflexões do seu Caderno de Fricção. Se quiser guardar uma cópia, exporte o Caderno antes." }),
+      el("p", { text: "Sua conta, seu acesso, sua régua e seu checklist continuam." }),
       status,
       el("div", { class: "pf-dialog-acoes" }, nao, sim)
     )
@@ -365,18 +564,28 @@ function rodapeLgpd() {
   sim.addEventListener("click", async () => {
     sim.disabled = true;
     status.textContent = "";
-    const { error } = await getClient().from("anamnese_dados_sensiveis").delete().eq("user_id", usuario.id);
+    const client = getClient();
+    const [a, b] = await Promise.all([
+      client.from("anamnese_dados_sensiveis").delete().eq("user_id", usuario.id),
+      client.from("caderno_friccao").delete().eq("user_id", usuario.id),
+    ]);
     sim.disabled = false;
+    if (!a.error) sensiveis = null;
+    if (!b.error) caderno = [];
+    const cad = document.querySelector(".pf-caderno");
+    if (cad) desenharCaderno(cad);
+    const error = a.error || b.error;
     if (error) {
+      const cofre = document.querySelector(".pf-cofre");
+      if (cofre && !a.error) desenharCofre(cofre);
       status.textContent = traduzirErro(error);
       return;
     }
-    sensiveis = null;
     tocar("apagar");
     dialog.close();
     const cofre = document.querySelector(".pf-cofre");
     if (cofre) desenharCofre(cofre);
-    aviso.textContent = "Pronto: seus dados sensíveis foram apagados. Sua conta continua ativa.";
+    aviso.textContent = "Pronto: seus dados sensíveis e o seu Caderno foram apagados. Sua conta continua ativa.";
   });
   document.body.append(dialog);
   const aviso = el("p", { role: "status", "aria-live": "polite" });
@@ -385,7 +594,7 @@ function rodapeLgpd() {
     { class: "pf-lgpd", "aria-labelledby": "pf-lgpd-t" },
     el("h2", { id: "pf-lgpd-t", text: "Privacidade & LGPD" }),
     el("p", { text: "Suas respostas são suas: ninguém da comunidade vê o seu dossiê. O planejamento das pautas usa só contagens anônimas da turma." }),
-    el("button", { type: "button", class: "btn-apagar", text: "Apagar meus dados sensíveis (Bloco A e Convicção)", onClick: () => (tocar("trava"), dialog.showModal()) }),
+    el("button", { type: "button", class: "btn-apagar", text: "Apagar meus dados sensíveis e meu Caderno (Bloco A, Convicção e reflexões)", onClick: () => (tocar("trava"), dialog.showModal()) }),
     aviso,
     el("p", {}, el("a", { href: "privacidade.html", style: "color:var(--texto-2)", text: "Política de privacidade" })),
     // Só para admin: atalho de teste para passar pela anamnese de novo (as respostas novas substituem as do Ciclo 1).
@@ -417,17 +626,21 @@ function estado(texto, tipo = "", ...extra) {
   }
   usuario = st.user;
   const client = getClient();
-  const [p, c, s, g] = await Promise.all([
+  const [p, c, s, g, k, t] = await Promise.all([
     client.from("perfis_membros").select("*").eq("user_id", usuario.id).maybeSingle(),
     client.from("anamnese_ciclos").select("*").eq("user_id", usuario.id).eq("ciclo_num", 1).maybeSingle(),
     client.from("anamnese_dados_sensiveis").select("*").eq("user_id", usuario.id).maybeSingle(),
     client.from("progresso_conteudos").select("*").eq("user_id", usuario.id).eq("conteudo_slug", SLUG_COFRE).maybeSingle(),
+    client.from("caderno_friccao").select("*").eq("user_id", usuario.id).order("updated_at", { ascending: false }),
+    client.from("conteudos").select("slug,titulo"),
   ]);
   if (p.error) return estado(`Não deu para abrir o seu dossiê agora. ${traduzirErro(p.error)}`, "erro");
   perfil = p.data;
   ciclo = c.data;
   sensiveis = s.data;
   progresso = g.data;
+  caderno = k.error ? [] : k.data || [];
+  titulos = new Map((t.data || []).map((x) => [x.slug, x.titulo]));
   if (!perfil || !(perfil.anamnese_ciclo_atual >= 1) || !ciclo) {
     try {
       sessionStorage.removeItem(CHAVE_ADIADA);
@@ -444,7 +657,7 @@ function estado(texto, tipo = "", ...extra) {
   cardIdx = 0;
   raiz.replaceChildren(
     hero(turma),
-    el("div", { class: "pf-grade" }, cardProximoPasso(), cardRegua(), cardEspelho(), cardCofre(), cardSelos()),
+    el("div", { class: "pf-grade" }, cardProximoPasso(), cardRegua(), cardEspelho(), cardCofre(), cardCaderno(), cardSelos()),
     rodapeLgpd()
   );
 })();

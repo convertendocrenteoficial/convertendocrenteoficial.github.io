@@ -1,6 +1,7 @@
 // Página Conteúdos: vitrine pública + Área de Membros por turma (Análises, Guias de Leitura e Fricção, Aprovações).
 // Toda renderização de dados vindos do Supabase usa textContent (evita XSS).
-// Documentos HTML ficam isolados em <iframe sandbox="allow-scripts"> (sem allow-same-origin),
+// Documentos HTML ficam isolados em <iframe sandbox="allow-scripts"> (sem allow-same-origin);
+// as reflexões do leitor chegam ao site só por postMessage validado (ponte do Caderno de Fricção),
 // e arquivos do Storage privado são abertos por Signed URL de curta duração.
 // A proteção REAL é a RLS no Supabase (ver supabase/2026-12-19-area-membros-turmas.sql);
 // este arquivo só organiza a experiência.
@@ -148,16 +149,34 @@ function ensureLeitor() {
     "div",
     { class: "leitor-topo" },
     el("h2", { id: "leitor-titulo", class: "leitor-titulo", text: "" }),
-    el("button", { type: "button", class: "leitor-fechar", "aria-label": "Fechar leitura", text: "Fechar", onClick: fecharLeitor })
+    el(
+      "div",
+      { class: "leitor-botoes" },
+      el("button", {
+        type: "button",
+        class: "leitor-fechar leitor-tema",
+        "data-leitor-tema": "",
+        "aria-pressed": "false",
+        text: "Modo Papel",
+        onClick: () => {
+          const novo = temaLeitor() === "papel" ? "escuro" : "papel";
+          guardarTema(novo);
+          aplicarTemaLeitor(novo);
+        },
+      }),
+      el("button", { type: "button", class: "leitor-fechar", "aria-label": "Fechar leitura", text: "Fechar", onClick: fecharLeitor })
+    )
   );
   dialog.append(topo, el("div", { class: "leitor-corpo", "data-leitor-corpo": "" }));
   dialog.addEventListener("close", limparLeitor);
   document.body.appendChild(dialog);
   leitorEl = dialog;
+  aplicarTemaLeitor(temaLeitor(), { avisarFrame: false });
   return dialog;
 }
 
 function limparLeitor() {
+  ponte = null;
   leitorEl?.querySelector("[data-leitor-corpo]")?.replaceChildren();
 }
 
@@ -166,25 +185,150 @@ function fecharLeitor() {
   limparLeitor();
 }
 
-// Abre a análise sempre no modo noturno (escuro), mesmo com o celular no modo claro.
-function forcarEscuro(html) {
-  const extra =
-    '<meta name="color-scheme" content="dark">' +
-    "<style>:root{color-scheme:dark!important}html,body{background:#111113}</style>" +
-    '<script>addEventListener("DOMContentLoaded",function(){var d=document.getElementById("th-d");if(d){d.checked=true;}document.documentElement.setAttribute("data-theme","dark");});<\/script>';
-  return /<head[^>]*>/i.test(html) ? html.replace(/<head[^>]*>/i, (m) => m + extra) : extra + html;
+/* ---------- Tema do leitor: Escuro (padrão) ou Modo Papel (claro) ---------- */
+// O aparelho guarda a escolha. O documento isolado não consegue guardar nada sozinho
+// (sandbox sem allow-same-origin), então quem guarda é o site.
+const CHAVE_TEMA = "cc-leitor-tema";
+function temaLeitor() {
+  try {
+    return localStorage.getItem(CHAVE_TEMA) === "papel" ? "papel" : "escuro";
+  } catch {
+    return "escuro";
+  }
+}
+function guardarTema(tema) {
+  try {
+    localStorage.setItem(CHAVE_TEMA, tema);
+  } catch {}
+}
+function aplicarTemaLeitor(tema, { avisarFrame = true } = {}) {
+  const papel = tema === "papel";
+  leitorEl?.classList.toggle("leitor-papel", papel);
+  const bt = leitorEl?.querySelector("[data-leitor-tema]");
+  if (bt) {
+    bt.setAttribute("aria-pressed", String(papel));
+    bt.textContent = papel ? "Modo Escuro" : "Modo Papel";
+  }
+  if (avisarFrame && ponte?.frame?.contentWindow) ponte.frame.contentWindow.postMessage({ cc: "site", tipo: "tema", tema }, "*");
 }
 
-function iframeIsolado(titulo, { src, srcdoc }) {
+/* ---------- Ponte segura leitor ⇄ site (Caderno de Fricção) ----------
+   O documento roda isolado (origem opaca). Ele fala com o site só por postMessage:
+   - leitor → site: {cc:"leitor", tipo:"pronto"|"salvar"|"tema", ...}
+   - site → leitor: {cc:"site",   tipo:"carregar"|"salvo"|"tema", ...}
+   O site confere a ORIGEM da mensagem (precisa ser o iframe aberto agora), o tipo e cada campo,
+   e só então grava no Supabase com a sessão do próprio membro (RLS: auth.uid() = user_id). */
+let ponte = null; // { frame, slug }
+const RX_SLUG = /^[a-z0-9][a-z0-9_-]{0,119}$/;
+const RX_CAIXA = /^[A-Za-z0-9_-]{1,40}$/;
+
+function slugDoItem(item) {
+  const s = String(item?.slug || "").trim().toLowerCase();
+  if (RX_SLUG.test(s)) return s;
+  const id = String(item?.id || "").trim().toLowerCase();
+  return id && RX_SLUG.test(`a-${id}`) ? `a-${id}` : null;
+}
+
+// Script que entra no documento isolado. Não lê nada do site: só conversa por mensagens.
+const SCRIPT_PONTE = String.raw`(function(){
+var P=window.parent;if(!P||P===window)return;
+var RX=/^[A-Za-z0-9_-]{1,40}$/,cx={},tm={};
+function msg(o){o.cc="leitor";try{P.postMessage(o,"*")}catch(e){}}
+function tema(t){var p=t==="papel";document.documentElement.setAttribute("data-theme",p?"light":"dark");var r=document.getElementById(p?"th-l":"th-d");if(r)r.checked=true}
+function st(t,txt,erro){var s=t.__ccSt;if(!s){s=t.nextElementSibling;if(!s||!s.classList.contains("saved")){s=document.createElement("div");s.className="saved";t.insertAdjacentElement("afterend",s)}t.__ccSt=s}s.textContent=txt;s.style.color=erro?"#F4515C":""}
+function rot(t){var l=t.closest(".lens"),h=l&&l.querySelector("h3");var r=(h&&h.textContent)||t.getAttribute("aria-label")||"";return r.replace(/\s+/g," ").trim().slice(0,160)}
+function enviar(id){var t=cx[id];clearTimeout(tm[id]);tm[id]=0;msg({tipo:"salvar",caixa:id,lente:rot(t),texto:String(t.value||"").slice(0,20000)});st(t,"Salvando no seu Caderno de Fricção…")}
+addEventListener("DOMContentLoaded",function(){
+ tema(document.documentElement.getAttribute("data-cc-tema")||"escuro");
+ document.querySelectorAll("input[name=th]").forEach(function(r){r.addEventListener("change",function(){if(r.checked)msg({tipo:"tema",tema:r.id==="th-l"?"papel":"escuro"})})});
+ document.querySelectorAll("textarea[data-save]").forEach(function(t){var id=t.getAttribute("data-save");if(!RX.test(id)||cx[id])return;cx[id]=t;
+  t.addEventListener("input",function(){clearTimeout(tm[id]);st(t,"Digitando…");tm[id]=setTimeout(function(){enviar(id)},900)});
+  t.addEventListener("blur",function(){if(tm[id])enviar(id)})});
+ msg({tipo:"pronto",caixas:Object.keys(cx)});
+});
+addEventListener("message",function(e){if(e.source!==P)return;var d=e.data;if(!d||typeof d!=="object"||d.cc!=="site")return;
+ if(d.tipo==="tema"&&(d.tema==="papel"||d.tema==="escuro"))tema(d.tema);
+ else if(d.tipo==="carregar"&&d.caixas&&typeof d.caixas==="object"){for(var k in cx){var v=d.caixas[k];if(typeof v==="string"&&v){cx[k].value=v;var n=cx[k].closest("details.note");if(n)n.open=true;st(cx[k],"Salvo no seu Caderno de Fricção")}}}
+ else if(d.tipo==="salvo"&&typeof d.caixa==="string"&&cx[d.caixa]){st(cx[d.caixa],d.ok?"Salvo no seu Caderno de Fricção ✓":"Não deu para salvar agora. Seu texto continua aqui; tente de novo em instantes.",!d.ok)}
+});
+})();`;
+
+// Prepara o HTML do documento: tema escolhido, texto de corpo mais suave no escuro (#E6E1DA,
+// títulos continuam mais claros) e a ponte do Caderno.
+function prepararDocumento(html) {
+  const tema = temaLeitor();
+  const marcado = tema === "papel" ? "th-l" : "th-d";
+  // A escolha já vem marcada no próprio botão do documento (evita piscar no tema errado).
+  html = html.replace(new RegExp(`(<input[^>]*id="${marcado}"[^>]*?)(\\s*/?>)`, "i"), "$1 checked$2");
+  html = html.replace(/<html([^>]*)>/i, (m, a) => `<html${a.replace(/\sdata-(cc-tema|theme)="[^"]*"/gi, "")} data-cc-tema="${tema}" data-theme="${tema === "papel" ? "light" : "dark"}">`);
+  const cabeca = "<script>" + SCRIPT_PONTE + "<\/script>";
+  const estilo = "<style>body{color:light-dark(#141416,#E6E1DA)}h1,h2,h3{color:light-dark(#141416,#F5F3EF)}</style>";
+  html = /<head[^>]*>/i.test(html) ? html.replace(/<head[^>]*>/i, (m) => m + cabeca) : cabeca + html;
+  return /<\/head>/i.test(html) ? html.replace(/<\/head>/i, estilo + "</head>") : html + estilo;
+}
+
+function iframeIsolado(titulo, { src, srcdoc }, item = null) {
   const f = document.createElement("iframe");
   f.className = "leitor-frame";
+  // Nunca allow-same-origin junto com allow-scripts: o documento fica sem acesso ao site e à sessão.
   f.setAttribute("sandbox", "allow-scripts allow-popups");
   f.setAttribute("referrerpolicy", "no-referrer");
   f.setAttribute("title", titulo);
-  if (srcdoc) f.srcdoc = forcarEscuro(srcdoc);
-  else f.src = src;
+  if (srcdoc) {
+    f.srcdoc = prepararDocumento(srcdoc);
+    const slug = slugDoItem(item);
+    ponte = slug ? { frame: f, slug } : { frame: f, slug: null };
+  } else f.src = src;
   return f;
 }
+
+async function lerCaderno(slug) {
+  const client = getClient();
+  const uid = getState().user?.id;
+  if (!client || !uid) return {};
+  const { data, error } = await client.from("caderno_friccao").select("caixa_id,texto").eq("user_id", uid).eq("conteudo_slug", slug);
+  if (error) {
+    if (!ehTabelaAusente(error)) console.warn("[caderno]", error.message);
+    return {};
+  }
+  return Object.fromEntries((data || []).map((r) => [r.caixa_id, r.texto]));
+}
+
+async function salvarCaderno(slug, caixa, lente, texto) {
+  const client = getClient();
+  const uid = getState().user?.id;
+  if (!client || !uid) return false;
+  const q = client.from("caderno_friccao");
+  const { error } = texto.trim()
+    ? await q.upsert({ user_id: uid, conteudo_slug: slug, caixa_id: caixa, lente: lente || null, texto }, { onConflict: "user_id,conteudo_slug,caixa_id" })
+    : await q.delete().eq("user_id", uid).eq("conteudo_slug", slug).eq("caixa_id", caixa);
+  if (error) console.warn("[caderno]", error.message);
+  return !error;
+}
+
+addEventListener("message", async (ev) => {
+  const p = ponte;
+  if (!p || !p.frame.contentWindow || ev.source !== p.frame.contentWindow) return;
+  const d = ev.data;
+  if (!d || typeof d !== "object" || d.cc !== "leitor" || typeof d.tipo !== "string") return;
+  const responder = (o) => p.frame.contentWindow?.postMessage({ cc: "site", ...o }, "*");
+
+  if (d.tipo === "tema") {
+    if (d.tema !== "papel" && d.tema !== "escuro") return;
+    guardarTema(d.tema);
+    aplicarTemaLeitor(d.tema, { avisarFrame: false });
+  } else if (d.tipo === "pronto") {
+    if (!p.slug) return;
+    const caixas = await lerCaderno(p.slug);
+    if (ponte === p) responder({ tipo: "carregar", caixas });
+  } else if (d.tipo === "salvar") {
+    const { caixa, lente, texto } = d;
+    if (!p.slug || typeof caixa !== "string" || !RX_CAIXA.test(caixa) || typeof texto !== "string" || texto.length > 20000) return;
+    if (lente != null && (typeof lente !== "string" || lente.length > 160)) return;
+    const ok = await salvarCaderno(p.slug, caixa, lente, texto);
+    if (ponte === p) responder({ tipo: "salvo", caixa, ok });
+  }
+});
 
 // tipo: "principal" (HTML/texto/arquivo do item), "pdf" ou "audio"
 async function abrirItem(item, tipo = "principal") {
@@ -217,7 +361,7 @@ async function abrirItem(item, tipo = "principal") {
 
     const html = extrairHtml(item);
     if (html) {
-      corpo.replaceChildren(iframeIsolado(titulo, { srcdoc: html }));
+      corpo.replaceChildren(iframeIsolado(titulo, { srcdoc: html }, item));
       return;
     }
 
@@ -228,7 +372,7 @@ async function abrirItem(item, tipo = "principal") {
         // Busca o HTML e injeta via srcdoc: o Storage serve HTML como texto puro por segurança.
         const resp = await fetch(url, { cache: "no-store" });
         if (!resp.ok) throw new Error("Arquivo indisponível.");
-        corpo.replaceChildren(iframeIsolado(titulo, { srcdoc: await resp.text() }));
+        corpo.replaceChildren(iframeIsolado(titulo, { srcdoc: await resp.text() }, item));
       } else {
         corpo.replaceChildren(
           el(
@@ -472,6 +616,7 @@ function setFiltro(tipo, valor) {
   else filtroCategoria = valor;
   renderFiltros();
   renderAnalises();
+  abrirPendente(analisesCache, "analises");
 }
 
 function cardConteudo({ rotulo, titulo, subtitulo, resumo, meta, status, acoes, midia = null }) {
@@ -617,6 +762,7 @@ async function carregarAnalises() {
   if (libs.length === 1) filtroTurma = libs[0];
   renderFiltros();
   renderAnalises();
+  abrirPendente(analisesCache, "analises");
 }
 
 /* ===================== GUIAS DE LEITURA E FRICÇÃO ===================== */
@@ -657,6 +803,7 @@ async function carregarGuias() {
       });
     })
   );
+  abrirPendente(guias, "guias");
 }
 
 /* ===================== APROVAÇÕES (ADMIN) ===================== */
@@ -792,8 +939,24 @@ function selecionarAba(nome, { atualizarHash = true } = {}) {
   if (alvo === "admin") carregarAdmin();
 }
 
+// Atalho vindo do Meu Perfil (Caderno de Fricção): conteudos.html#ler=<slug> abre o conteúdo direto.
+let lerPendente = null;
+function abrirPendente(lista, aba) {
+  if (!lerPendente) return;
+  const item = lista.find((i) => slugDoItem(i) === lerPendente);
+  if (!item) return;
+  lerPendente = null;
+  selecionarAba(aba);
+  abrirItem(item);
+}
+
 function lerHash() {
   const h = (location.hash || "").toLowerCase();
+  if (h.startsWith("#ler=")) {
+    const s = decodeURIComponent(h.slice(5));
+    if (RX_SLUG.test(s)) lerPendente = s;
+    return;
+  }
   if (h === "#guias" || h === "#leitura") abaAtiva = "guias";
   else if (h === "#admin") abaAtiva = "admin";
   else if (h === "#analises" || h === "#debates") abaAtiva = "analises";

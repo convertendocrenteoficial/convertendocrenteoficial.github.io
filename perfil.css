@@ -332,3 +332,42 @@
 
 .pf-admin-teste{display:grid;gap:10px;justify-items:start;margin-top:8px;padding:14px;border:1px dashed rgba(245,158,11,.45);border-radius:12px;background:rgba(245,158,11,.06)}
 .pf-admin-teste p{color:#FDE68A!important}
+
+/* ---------- Caderno de Fricção (Meu Perfil) ---------- */
+.pf-caderno h3{margin:0 0 8px;font:700 22px/1.2 var(--f-titulo)}
+.pf-caderno .an-btn{margin-top:14px;text-decoration:none}
+.pf-caderno-conta{margin-top:12px!important;font-size:13px!important;letter-spacing:.04em}
+.pf-caderno-filtro{display:flex;align-items:center;gap:10px;margin-top:14px;font:500 14px/1.3 var(--f-texto);color:var(--texto-2)}
+.pf-caderno-filtro select{flex:1 1 auto;min-width:0;max-width:100%;min-height:44px;padding:8px 12px;border:1px solid var(--linha-2);border-radius:10px;background:var(--preto);color:var(--texto);font:500 15px/1.3 var(--f-texto)}
+.pf-caderno-lista{display:grid;gap:18px;margin-top:16px}
+.pf-caderno-grupo{padding-top:14px;border-top:1px solid var(--linha)}
+.pf-caderno-grupo-topo{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:4px 14px}
+.pf-caderno-grupo-topo h4{margin:0;font:700 18px/1.3 var(--f-titulo);color:var(--texto);overflow-wrap:anywhere}
+.pf-caderno-grupo-topo .link-seta{font-size:14px;padding-block:10px}
+.pf-linha-tempo{list-style:none;margin:6px 0 0;padding:0 0 0 18px;border-left:1px solid var(--linha-2)}
+.pf-linha-tempo li{position:relative;padding:8px 0 14px}
+.pf-linha-tempo li::before{content:"";position:absolute;left:-23px;top:14px;width:9px;height:9px;border-radius:50%;background:var(--vermelho-claro);box-shadow:0 0 0 3px var(--grafite)}
+.pf-linha-tempo strong{display:block;font:600 14.5px/1.4 var(--f-texto);color:var(--texto)}
+.pf-card .pf-caderno-texto{margin-top:6px;color:var(--texto-corpo);white-space:pre-wrap;overflow-wrap:anywhere}
+.pf-linha-tempo small{display:block;margin-top:6px;color:var(--texto-2);font:400 12.5px/1.3 var(--f-texto)}
+.pf-caderno-vazio{margin-top:12px!important}
+.pf-caderno-acoes{display:flex;flex-wrap:wrap;gap:10px;margin-top:18px;padding-top:16px;border-top:1px solid var(--linha)}
+
+/* Impressão / Salvar PDF: só o Caderno, editorial, fundo branco e texto escuro */
+.pf-print{display:none}
+@media print{
+  @page{margin:18mm 16mm}
+  html.pf-imprimindo,html.pf-imprimindo body{background:#fff!important;color:#141416!important;padding:0!important}
+  html.pf-imprimindo body>*:not(.pf-print){display:none!important}
+  html.pf-imprimindo .pf-print{display:block;color:#141416;font:400 11.5pt/1.6 Georgia,"Times New Roman",serif}
+  .pf-print-kicker{margin:0;font:600 8.5pt/1.3 Arial,sans-serif;letter-spacing:.16em;text-transform:uppercase;color:#940008}
+  .pf-print h1{margin:4pt 0 2pt;font:700 26pt/1.1 "Bodoni Moda",Georgia,serif;color:#141416}
+  .pf-print-meta{margin:0 0 14pt;color:#3D3833;font:400 10pt/1.4 Arial,sans-serif}
+  .pf-print h2{margin:18pt 0 6pt;padding-bottom:4pt;border-bottom:1px solid #D6CFC1;font:700 15pt/1.25 "Bodoni Moda",Georgia,serif;color:#141416;break-after:avoid}
+  .pf-print h3{margin:10pt 0 2pt;font:700 11pt/1.35 Arial,sans-serif;color:#141416;break-after:avoid}
+  .pf-print p{margin:0 0 4pt;white-space:pre-wrap;orphans:3;widows:3}
+  .pf-print small{color:#6B645C;font:400 8.5pt/1.3 Arial,sans-serif}
+  .pf-print-item{break-inside:avoid}
+  .pf-print blockquote{margin:6pt 0;padding:6pt 10pt;border-left:3px solid #940008;font-style:italic;white-space:pre-wrap}
+  .pf-print ul{list-style:none;padding:0;margin:4pt 0}
+}
