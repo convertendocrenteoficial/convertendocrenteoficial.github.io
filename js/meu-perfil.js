@@ -387,7 +387,16 @@ function rodapeLgpd() {
     el("p", { text: "Suas respostas são suas: ninguém da comunidade vê o seu dossiê. O planejamento das pautas usa só contagens anônimas da turma." }),
     el("button", { type: "button", class: "btn-apagar", text: "Apagar meus dados sensíveis (Bloco A e Convicção)", onClick: () => (tocar("trava"), dialog.showModal()) }),
     aviso,
-    el("p", {}, el("a", { href: "privacidade.html", style: "color:var(--texto-2)", text: "Política de privacidade" }))
+    el("p", {}, el("a", { href: "privacidade.html", style: "color:var(--texto-2)", text: "Política de privacidade" })),
+    // Só para admin: atalho de teste para passar pela anamnese de novo (as respostas novas substituem as do Ciclo 1).
+    getState().role === "admin"
+      ? el(
+          "div",
+          { class: "pf-admin-teste" },
+          el("p", { text: "Modo de teste (só admin): refaça a anamnese para ver o fluxo de novo. As respostas novas substituem as atuais." }),
+          el("a", { class: "an-btn-2", href: "anamnese.html?refazer=1", text: "Refazer anamnese" })
+        )
+      : null
   );
 }
 
