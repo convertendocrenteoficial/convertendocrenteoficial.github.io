@@ -11,7 +11,7 @@ import {
   lenteDe, calcularLenteDoCiclo, contrapontoDe, imagemLente, SLUG_CONTRAPONTO, LENTES,
 } from "./perfil-dados.js";
 import { tocar, botaoSom } from "./sons.js";
-import { criarBoneco, abrirRevelacao, abrirVideoFrase } from "./boneco-nietzsche.js";
+import { criarBoneco, abrirRevelacao, abrirVideoFrase, vozDaLente } from "./boneco-nietzsche.js";
 import { abrirCardStories, iniciaisLente } from "./card-stories.js";
 
 const raiz = document.querySelector("[data-perfil]");
@@ -150,6 +150,26 @@ function quadroVivo(lente) {
   );
 }
 
+// Quadro vivo que reage ao toque: estremece, fecha os olhos e chama a voz (gemido + frase).
+function quadroTocavel(lente, voz) {
+  const q = quadroVivo(lente);
+  q.classList.add("pq-toca");
+  q.setAttribute("role", "button");
+  q.setAttribute("tabindex", "0");
+  q.setAttribute("aria-label", `Tocar em ${lente.nome}`);
+  const ai = () => {
+    if (!calmo()) {
+      q.classList.remove("pq-ai");
+      void q.offsetWidth;
+      q.classList.add("pq-ai");
+    }
+    voz.cutucar();
+  };
+  q.addEventListener("click", ai);
+  q.addEventListener("keydown", (e) => (e.key === "Enter" || e.key === " ") && (e.preventDefault(), ai()));
+  return q;
+}
+
 function retratoLente(lente) {
   if (lente.quadro_vivo) return quadroVivo(lente);
   const box = el("div", { class: "pf-lente-retrato" });
@@ -229,6 +249,8 @@ function cardLente() {
 
   // Lente com boneco (Nietzsche): em pé, animado, com a voz gravada; o retrato pequeno sai do topo.
   const boneco = lente.boneco ? criarBoneco(lente) : null;
+  // Quadradinho que geme e fala ao toque (Nietzsche: lente com falas e quadro_vivo).
+  const voz = !boneco && lente.falas && lente.quadro_vivo ? vozDaLente(lente) : null;
   if (lente.video && revelarLente) {
     revelarLente = false;
     setTimeout(() => abrirRevelacao(lente), calmo() ? 0 : 400);
@@ -239,7 +261,7 @@ function cardLente() {
     el(
       "div",
       { class: "pf-lente-topo" },
-      boneco ? null : retratoLente(lente),
+      boneco ? null : voz ? quadroTocavel(lente, voz) : retratoLente(lente),
       el(
         "div",
         {},
@@ -249,11 +271,11 @@ function cardLente() {
       )
     ),
     boneco ? boneco.palco : null,
-    boneco ? el("p", { class: "nz-dica", text: "Toque nele." }) : null,
+    boneco || voz ? el("p", { class: "nz-dica", text: "Toque nele." }) : null,
     lente.video
-      ? el("div", { class: "nz-play-linha" }, el("button", { type: "button", class: "nz-play", "aria-label": `Ouvir a frase de ${lente.nome}`, onClick: () => (boneco?.calar(), abrirVideoFrase(lente)) }, el("span", { class: "nz-play-ico", "aria-hidden": "true", text: "▶" }), lente.fem ? "Ouvir a frase dela" : "Ouvir a frase dele"))
+      ? el("div", { class: "nz-play-linha" }, el("button", { type: "button", class: "nz-play", "aria-label": `Ouvir a frase de ${lente.nome}`, onClick: () => (boneco?.calar(), voz?.calar(), abrirVideoFrase(lente)) }, el("span", { class: "nz-play-ico", "aria-hidden": "true", text: "▶" }), lente.fem ? "Ouvir a frase dela" : "Ouvir a frase dele"))
       : null,
-    boneco ? boneco.balao : null,
+    boneco ? boneco.balao : voz ? voz.balao : null,
     el("blockquote", { class: "pf-lente-frase", text: `“${lente.frase_card}”` }),
     el("p", { class: "pf-lente-treina" }, el("strong", { text: "Neste ciclo, a lente treina: " }), lente.treina),
     el(
