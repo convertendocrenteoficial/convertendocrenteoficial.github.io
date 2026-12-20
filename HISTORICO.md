@@ -2,6 +2,13 @@
 
 O que mudou em cada envio, do mais novo pro mais antigo.
 
+## 20/12/2026: Feed na pupila do olho rola junto com a página
+
+- Na abertura da página Privacidade, o feed do celular refletido na pupila agora rola junto com a página: quando a pessoa desce com o dedo (celular) ou com a roda do mouse (PC), os posts sobem dentro do olho, sincronizados.
+- Feito na própria foto do olho (mesmos posts, mesmo reflexo, em loop), então o olho, a profundidade 3D e o vermelho do toque continuam iguais. Nenhum texto mudou.
+- Cache do app atualizado (VERSAO v46).
+- Arquivos: privacidade.html, sw.js, HISTORICO.md.
+
 ## 20/12/2026: Vídeo do Popper 1 segundo mais curto
 
 - Cortado o último segundo do vídeo do Karl Popper, a pedido do vivek, com um fade curtinho no som para não estalar.
