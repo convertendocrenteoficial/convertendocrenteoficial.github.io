@@ -179,6 +179,8 @@ export const SELOS = [
   { k: "protocolo", t: "Protocolo Completo", d: "Acende quando os 6 passos do Cofre estiverem feitos." },
   { k: "reavaliacao", t: "Reavaliação 90d", d: "Acende quando você fizer a reavaliação do fim do ciclo." },
   { k: "calibracao", t: "1ª Calibração Semanal", d: "Acende quando você fizer a sua primeira microcalibração." },
+  { k: "investigacao", t: "Investigação Recíproca", d: "Acende quando você investigar a contribuição de um colega no Mural." },
+  { k: "pauta", t: "Pauta da Turma", d: "Acende quando uma contribuição sua virar pauta do encontro." },
 ];
 
 /* ---------- Utilitários ---------- */
@@ -453,3 +455,21 @@ export const LEITURAS_MICRO = {
     d: "Sua análise ficou melhor do que a confiança que você marcou. Boa cautela. O treino é confiar um pouco mais no próprio método quando ele já está funcionando.",
   },
 };
+
+/* ===================== MURAL DA TURMA · INVESTIGAÇÃO RECÍPROCA =====================
+   Tags obrigatórias (1 por contribuição) e reações epistêmicas. Sem contagem e sem
+   ordenação por reações: a ordem do Mural é sempre cronológica. */
+export const MURAL_TAGS = [
+  { v: "pergunta_pauta", t: "Pergunta para pauta", d: "Uma dúvida ou provocação para levar ao próximo encontro.", resposta: false },
+  { v: "examinar_premissa", t: "Examinar premissa", d: "Apontar o que o argumento está pressupondo sem dizer.", resposta: true },
+  { v: "testar_consequencia", t: "Testar consequência", d: "Ver o que decorre do argumento se ele for levado a sério.", resposta: true },
+  { v: "pedir_fonte", t: "Pedir fonte", d: "Pedir a base ou a referência de uma afirmação.", resposta: true },
+];
+export const MURAL_REACOES = [
+  { v: "friccao", t: "Fricção", d: "Isso me fez repensar algo." },
+  { v: "expandiu", t: "Expandiu", d: "Abriu um ângulo que eu não tinha visto." },
+  { v: "pediu_fonte", t: "Pediu fonte", d: "Também quero ver a base disso." },
+  { v: "boa_objecao", t: "Boa objeção", d: "Uma objeção que vale levar a sério." },
+];
+export const MURAL_TEXTO_MIN = 10;
+export const MURAL_TEXTO_MAX = 1200;

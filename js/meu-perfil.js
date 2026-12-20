@@ -7,7 +7,7 @@ import { initAuth, getClient, getState, getDisplayName, traduzirErro } from "./a
 import {
   CCMET, CICLO_DIAS, HABILIDADES, LEITURAS_ESPELHO, PROTOCOLO, SELOS, SLUG_COFRE, CHAVE_ADIADA,
   achar, avatarDe, buscarTurma, calmo, diaDoCiclo, espelho, fraseTrilha, guardarLocal, iniciais, proximoPasso,
-  LEITURAS_MICRO, microDe, direcaoCalibracao,
+  LEITURAS_MICRO, microDe, direcaoCalibracao, MURAL_TAGS,
 } from "./perfil-dados.js";
 import { tocar, botaoSom } from "./sons.js";
 
@@ -43,6 +43,7 @@ const IC = {
 let usuario, perfil, ciclo, sensiveis, progresso;
 let caderno = []; // linhas de caderno_friccao (só do próprio membro)
 let calibracao = null; // microcalibração semanal mais recente (calibracoes)
+let meusPosts = []; // minhas contribuições no Mural (mural_posts, só as minhas)
 let titulos = new Map(); // slug -> título do conteúdo
 let cardIdx = 0;
 function card(classe, ...filhos) {
@@ -578,10 +579,77 @@ async function exportar(tipo) {
   setTimeout(() => window.print(), 60);
 }
 
+/* ---------- Minhas contribuições no Mural (discreto: revisar e apagar) ---------- */
+function cardMinhasMural() {
+  const c = card("pf-mural");
+  desenharMinhasMural(c);
+  return c;
+}
+
+function desenharMinhasMural(c) {
+  const tagT = (v) => MURAL_TAGS.find((t) => t.v === v)?.t || v;
+  const cab = [
+    el("p", { class: "pf-rotulo", text: "Mural da Turma" }),
+    el("h3", { text: "Minhas contribuições no Mural" }),
+    el("p", { text: "O que você publicou no Mural da sua turma. Você pode reler, voltar ao conteúdo ou apagar quando quiser." }),
+  ];
+  if (!meusPosts.length) {
+    c.replaceChildren(...cab, el("p", { class: "pf-caderno-vazio", text: "Você ainda não publicou no Mural. Ele fica embaixo de cada análise, logo depois da microcalibração." }));
+    return;
+  }
+  const lista = el(
+    "ol",
+    { class: "pf-linha-tempo" },
+    ...meusPosts.map((p) => {
+      const msg = el("p", { class: "an-erro", role: "status" });
+      const apagar = el("button", {
+        type: "button",
+        class: "pf-mini-bt",
+        text: "Apagar",
+        onClick: async () => {
+          if (apagar.dataset.confirmar !== "1") {
+            apagar.dataset.confirmar = "1";
+            apagar.textContent = p.parent_id ? "Confirmar: apagar" : "Confirmar: apagar (e as respostas)";
+            return;
+          }
+          apagar.disabled = true;
+          const { error } = await getClient().from("mural_posts").delete().eq("id", p.id).eq("user_id", usuario.id);
+          if (error) {
+            apagar.disabled = false;
+            msg.textContent = traduzirErro(error);
+            return;
+          }
+          tocar("apagar");
+          meusPosts = meusPosts.filter((x) => x.id !== p.id && x.parent_id !== p.id);
+          desenharMinhasMural(c);
+        },
+      });
+      return el(
+        "li",
+        {},
+        el("strong", { text: [tagT(p.tag), p.parent_id ? "resposta" : "", p.destaque_pauta ? "Pauta da Turma" : "", p.oculto_moderacao ? "oculto pela moderação" : ""].filter(Boolean).join(" · ") }),
+        el("p", { class: "pf-caderno-texto", text: p.texto }),
+        el("small", { text: `${tituloDe(p.conteudo_slug)} · ${dataCurta(p.created_at)}` }),
+        el("div", { class: "pf-mini-acoes" }, el("a", { class: "link-seta", href: `conteudos.html#ler=${encodeURIComponent(p.conteudo_slug)}`, text: "Ver no conteúdo" }), apagar),
+        msg
+      );
+    })
+  );
+  c.replaceChildren(...cab, lista);
+}
+
 /* ---------- 7. Selos + rodapé LGPD ---------- */
 function cardSelos() {
   const feitos = PROTOCOLO.filter((p) => progresso?.protocolo_passos?.[p.k]).length;
-  const ativos = { anamnese: true, debate: false, protocolo: feitos === 6, reavaliacao: Boolean(ciclo?.desfecho_conviccao), calibracao: Boolean(calibracao) };
+  const ativos = {
+    anamnese: true,
+    debate: false,
+    protocolo: feitos === 6,
+    reavaliacao: Boolean(ciclo?.desfecho_conviccao),
+    calibracao: Boolean(calibracao),
+    investigacao: meusPosts.some((p) => p.parent_id),
+    pauta: meusPosts.some((p) => p.destaque_pauta),
+  };
   return card(
     "",
     el("p", { class: "pf-rotulo", text: "Selos da sua jornada" }),
@@ -613,8 +681,8 @@ function rodapeLgpd() {
     el(
       "div",
       { class: "pf-dialog-corpo" },
-      el("h2", { id: "pf-apagar-t", text: "Apagar seus dados sensíveis, o seu Caderno e as suas calibrações?" }),
-      el("p", { text: "Isso apaga de vez: as respostas da Trajetória pessoal (Bloco A), a convicção do seu Cofre, todas as reflexões do seu Caderno de Fricção e as suas microcalibrações semanais. Se quiser guardar uma cópia, exporte o Caderno antes." }),
+      el("h2", { id: "pf-apagar-t", text: "Apagar seus dados pessoais da Área de Membros?" }),
+      el("p", { text: "Isso apaga de vez: as respostas da Trajetória pessoal (Bloco A), a convicção do seu Cofre, todas as reflexões do seu Caderno de Fricção, as suas microcalibrações semanais e tudo o que você publicou ou reagiu no Mural da Turma (respostas de colegas às suas publicações também saem). Se quiser guardar uma cópia, exporte o Caderno antes." }),
       el("p", { text: "Sua conta, seu acesso, a régua da sua anamnese e seu checklist continuam." }),
       status,
       el("div", { class: "pf-dialog-acoes" }, nao, sim)
@@ -624,18 +692,23 @@ function rodapeLgpd() {
     sim.disabled = true;
     status.textContent = "";
     const client = getClient();
-    const [a, b, cl] = await Promise.all([
+    const [a, b, cl, mr] = await Promise.all([
       client.from("anamnese_dados_sensiveis").delete().eq("user_id", usuario.id),
       client.from("caderno_friccao").delete().eq("user_id", usuario.id),
       client.from("calibracoes").delete().eq("user_id", usuario.id),
+      client.from("mural_reacoes").delete().eq("user_id", usuario.id),
     ]);
     if (!cl.error) calibracao = null;
+    const mp = await client.from("mural_posts").delete().eq("user_id", usuario.id);
+    if (!mp.error) meusPosts = [];
+    const mural = document.querySelector(".pf-mural");
+    if (mural) desenharMinhasMural(mural);
     sim.disabled = false;
     if (!a.error) sensiveis = null;
     if (!b.error) caderno = [];
     const cad = document.querySelector(".pf-caderno");
     if (cad) desenharCaderno(cad);
-    const error = a.error || b.error || cl.error;
+    const error = a.error || b.error || cl.error || mr.error || mp.error;
     if (error) {
       const cofre = document.querySelector(".pf-cofre");
       if (cofre && !a.error) desenharCofre(cofre);
@@ -646,7 +719,7 @@ function rodapeLgpd() {
     dialog.close();
     const cofre = document.querySelector(".pf-cofre");
     if (cofre) desenharCofre(cofre);
-    aviso.textContent = "Pronto: seus dados sensíveis, o seu Caderno e as suas calibrações foram apagados. Sua conta continua ativa. Recarregue a página para ver o perfil atualizado.";
+    aviso.textContent = "Pronto: seus dados sensíveis, o seu Caderno, as suas calibrações e o que você publicou no Mural foram apagados. Sua conta continua ativa. Recarregue a página para ver o perfil atualizado.";
   });
   document.body.append(dialog);
   const aviso = el("p", { role: "status", "aria-live": "polite" });
@@ -655,7 +728,7 @@ function rodapeLgpd() {
     { class: "pf-lgpd", "aria-labelledby": "pf-lgpd-t" },
     el("h2", { id: "pf-lgpd-t", text: "Privacidade & LGPD" }),
     el("p", { text: "Suas respostas são suas: ninguém da comunidade vê o seu dossiê. O planejamento das pautas usa só contagens anônimas da turma." }),
-    el("button", { type: "button", class: "btn-apagar", text: "Apagar meus dados (Bloco A, Convicção, Caderno e calibrações)", onClick: () => (tocar("trava"), dialog.showModal()) }),
+    el("button", { type: "button", class: "btn-apagar", text: "Apagar meus dados (Bloco A, Convicção, Caderno, calibrações e Mural)", onClick: () => (tocar("trava"), dialog.showModal()) }),
     aviso,
     el("p", {}, el("a", { href: "privacidade.html", style: "color:var(--texto-2)", text: "Política de privacidade" })),
     // Só para admin: atalho de teste para passar pela anamnese de novo (as respostas novas substituem as do Ciclo 1).
@@ -687,7 +760,7 @@ function estado(texto, tipo = "", ...extra) {
   }
   usuario = st.user;
   const client = getClient();
-  const [p, c, s, g, k, t, cb] = await Promise.all([
+  const [p, c, s, g, k, t, cb, mp] = await Promise.all([
     client.from("perfis_membros").select("*").eq("user_id", usuario.id).maybeSingle(),
     client.from("anamnese_ciclos").select("*").eq("user_id", usuario.id).eq("ciclo_num", 1).maybeSingle(),
     client.from("anamnese_dados_sensiveis").select("*").eq("user_id", usuario.id).maybeSingle(),
@@ -695,6 +768,7 @@ function estado(texto, tipo = "", ...extra) {
     client.from("caderno_friccao").select("*").eq("user_id", usuario.id).order("updated_at", { ascending: false }),
     client.from("conteudos").select("slug,titulo"),
     client.from("calibracoes").select("*").eq("user_id", usuario.id).order("updated_at", { ascending: false }).limit(1),
+    client.from("mural_posts").select("id,parent_id,conteudo_slug,tag,texto,destaque_pauta,oculto_moderacao,created_at").eq("user_id", usuario.id).order("created_at", { ascending: false }),
   ]);
   if (p.error) return estado(`Não deu para abrir o seu dossiê agora. ${traduzirErro(p.error)}`, "erro");
   perfil = p.data;
@@ -703,6 +777,7 @@ function estado(texto, tipo = "", ...extra) {
   progresso = g.data;
   caderno = k.error ? [] : k.data || [];
   calibracao = cb.error ? null : (cb.data || [])[0] || null;
+  meusPosts = mp.error ? [] : mp.data || [];
   titulos = new Map((t.data || []).map((x) => [x.slug, x.titulo]));
   if (!perfil || !(perfil.anamnese_ciclo_atual >= 1) || !ciclo) {
     try {
@@ -720,7 +795,7 @@ function estado(texto, tipo = "", ...extra) {
   cardIdx = 0;
   raiz.replaceChildren(
     hero(turma),
-    el("div", { class: "pf-grade" }, cardProximoPasso(), cardRegua(), cardEspelho(), cardCofre(), cardCaderno(), cardSelos()),
+    el("div", { class: "pf-grade" }, cardProximoPasso(), cardRegua(), cardEspelho(), cardCofre(), cardCaderno(), cardMinhasMural(), cardSelos()),
     rodapeLgpd()
   );
 })();
