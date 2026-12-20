@@ -579,7 +579,10 @@ export const LENTES = [
     criterio_gatilho: "Calibração alinhada (confiança combinando com a prática); habilidade-foco em ouvir o outro lado.",
     treina: "Levar a ideia para a mesa e deixar a turma achar o furo.",
     frase_card: "Sozinho na minha bolha eu sou um gênio; só descubro onde furei quando coloco a ideia na mesa.",
-    pergunta_contraponto: "O consenso que se formou na conversa veio de investigação real ou de um atalho confortável que ninguém questionou?" },
+    pergunta_contraponto: "O consenso que se formou na conversa veio de investigação real ou de um atalho confortável que ninguém questionou?",
+    // Vídeo enviado pelo vivek: "Ouvir a frase dele" e o fim da anamnese.
+    video: "assets/peirce/frase-card.mp4",
+    video_capa: "assets/peirce/frase-card-capa.webp" },
 ];
 export const lenteDe = (slug) => LENTES.find((l) => l.slug === slug) || null;
 export const imagemLente = (slug) => `assets/filosofos/${slug}.webp`;
