@@ -2,6 +2,11 @@
 
 O que mudou em cada envio, do mais novo pro mais antigo.
 
+## 20/12/2026: Prévia das 12 lentes para o admin
+
+- Meu Perfil, card "Companheiro de Mesa": só na conta admin aparece "Modo de teste" com uma lista das 12 lentes. Escolher uma redesenha o card com aquela lente (retrato, frase, contraponto, e as falas do Nietzsche). É só uma prévia nesta aba: nada vai para o banco e a lente de verdade não muda. "Minha lente de verdade" volta ao normal.
+- Cache do app atualizado (VERSAO v27).
+- Arquivos: js/meu-perfil.js, perfil.css, sw.js, HISTORICO.md.
 ## 20/12/2026: Nietzsche em pé, animado, com a voz do vivek
 
 - Meu Perfil, card "Companheiro de Mesa": quando a lente é Nietzsche, no lugar do retrato pequeno entra ele inteiro, em pé no salão gótico, animado em camadas (fundo, corpo, cabeça, queixo): respira, balança em 3D, olha para os lados, pisca, as velas tremem e o palco inclina seguindo o dedo.
