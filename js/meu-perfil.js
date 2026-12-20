@@ -11,7 +11,7 @@ import {
   lenteDe, calcularLenteDoCiclo, contrapontoDe, imagemLente, SLUG_CONTRAPONTO, LENTES,
 } from "./perfil-dados.js";
 import { tocar, botaoSom } from "./sons.js";
-import { criarBoneco, abrirRevelacao, abrirVideoFrase } from "./boneco-nietzsche.js";
+import { criarBoneco, abrirRevelacao, abrirVideoFrase, videoSaindo } from "./boneco-nietzsche.js";
 import { abrirCardStories, iniciaisLente } from "./card-stories.js";
 
 const raiz = document.querySelector("[data-perfil]");
@@ -206,9 +206,17 @@ function cardLente() {
 
   // Lente com boneco (Nietzsche): em pé, animado, com a voz gravada; o retrato pequeno sai do topo.
   const boneco = lente.boneco ? criarBoneco(lente) : null;
+  // video_3d (teste no Popper): o vídeo sai do retrato em 3D, sem abrir tela por cima.
+  const retrato = boneco ? null : retratoLente(lente);
+  const tocarVideo = () => (lente.video_3d && retrato ? videoSaindo(lente, retrato) : abrirVideoFrase(lente));
   if (lente.video && revelarLente) {
     revelarLente = false;
-    setTimeout(() => abrirRevelacao(lente), calmo() ? 0 : 400);
+    if (lente.video_3d && retrato)
+      setTimeout(() => {
+        retrato.scrollIntoView({ block: "center", behavior: calmo() ? "auto" : "smooth" });
+        setTimeout(() => videoSaindo(lente, retrato, { legenda: "Sua Lente do Ciclo" }), calmo() ? 0 : 500);
+      }, calmo() ? 0 : 400);
+    else setTimeout(() => abrirRevelacao(lente), calmo() ? 0 : 400);
   }
   const c = card(
     `pf-lente${revelarLente && !calmo() ? " pf-lente-revela" : ""}`,
@@ -216,7 +224,7 @@ function cardLente() {
     el(
       "div",
       { class: "pf-lente-topo" },
-      boneco ? null : retratoLente(lente),
+      retrato,
       el(
         "div",
         {},
@@ -228,7 +236,7 @@ function cardLente() {
     boneco ? boneco.palco : null,
     boneco ? el("p", { class: "nz-dica", text: "Toque nele." }) : null,
     lente.video
-      ? el("div", { class: "nz-play-linha" }, el("button", { type: "button", class: "nz-play", "aria-label": `Ouvir a frase de ${lente.nome}`, onClick: () => (boneco?.calar(), abrirVideoFrase(lente)) }, el("span", { class: "nz-play-ico", "aria-hidden": "true", text: "▶" }), lente.fem ? "Ouvir a frase dela" : "Ouvir a frase dele"))
+      ? el("div", { class: "nz-play-linha" }, el("button", { type: "button", class: "nz-play", "aria-label": `Ouvir a frase de ${lente.nome}`, onClick: () => (boneco?.calar(), tocarVideo()) }, el("span", { class: "nz-play-ico", "aria-hidden": "true", text: "▶" }), lente.fem ? "Ouvir a frase dela" : "Ouvir a frase dele"))
       : null,
     boneco ? boneco.balao : null,
     el("blockquote", { class: "pf-lente-frase", text: `“${lente.frase_card}”` }),

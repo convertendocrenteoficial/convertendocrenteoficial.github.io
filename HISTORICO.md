@@ -2,6 +2,13 @@
 
 O que mudou em cada envio, do mais novo pro mais antigo.
 
+## 20/12/2026: Vídeo do Popper sai da tela em 3D (teste)
+
+- Só na lente Karl Popper: "▶ Ouvir a frase dele" não abre mais uma tela por cima. O vídeo nasce do retrato do card, salta em 3D (inclina, cresce e flutua) por cima da página e, ao terminar ou no ×, volta para dentro do retrato. No fim da anamnese acontece o mesmo, com "Sua Lente do Ciclo" em cima.
+- Para estender a outro filósofo basta pôr `video_3d: true` na lente em js/perfil-dados.js.
+- Cache do app atualizado (VERSAO v40).
+- Arquivos: js/boneco-nietzsche.js, js/meu-perfil.js, js/perfil-dados.js, perfil.css, sw.js, HISTORICO.md.
+
 ## 20/12/2026: Vídeo de David Hume na frase do card
 
 - Card com lente David Hume: "▶ Ouvir a frase dele" abre o vídeo do vivek com som; no fim da anamnese o vídeo aparece em tela cheia. Mesmo tratamento dos outros.
