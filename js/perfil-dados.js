@@ -178,6 +178,8 @@ export const SELOS = [
   { k: "debate", t: "Primeiro Debate", d: "Acende quando você concluir o seu primeiro debate." },
   { k: "protocolo", t: "Protocolo Completo", d: "Acende quando os 6 passos do Cofre estiverem feitos." },
   { k: "reavaliacao", t: "Reavaliação 90d", d: "Acende quando você fizer a reavaliação do fim do ciclo." },
+  { k: "reciproca", t: "Investigação Recíproca", d: "Acende quando você examina a resposta de um colega no Mural." },
+  { k: "pauta", t: "Pauta da Turma", d: "Acende quando uma sua pergunta vira destaque de pauta da turma." },
 ];
 
 /* ---------- Utilitários ---------- */

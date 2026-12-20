@@ -361,7 +361,7 @@ async function abrirItem(item, tipo = "principal") {
 
     const html = extrairHtml(item);
     if (html) {
-      corpo.replaceChildren(iframeIsolado(titulo, { srcdoc: html }, item));
+      corpo.replaceChildren(comMural(iframeIsolado(titulo, { srcdoc: html }, item), item));
       return;
     }
 
@@ -372,7 +372,7 @@ async function abrirItem(item, tipo = "principal") {
         // Busca o HTML e injeta via srcdoc: o Storage serve HTML como texto puro por segurança.
         const resp = await fetch(url, { cache: "no-store" });
         if (!resp.ok) throw new Error("Arquivo indisponível.");
-        corpo.replaceChildren(iframeIsolado(titulo, { srcdoc: await resp.text() }, item));
+        corpo.replaceChildren(comMural(iframeIsolado(titulo, { srcdoc: await resp.text() }, item), item));
       } else {
         corpo.replaceChildren(
           el(
@@ -397,6 +397,374 @@ async function abrirItem(item, tipo = "principal") {
   } catch (err) {
     corpo.replaceChildren(el("p", { class: "leitor-msg", text: traduzirErro(err) }));
   }
+}
+
+/* ===================== MURAL DA TURMA · INVESTIGAÇÃO RECÍPROCA ===================== */
+// Dados vêm só do RPC cc_mural_listar: nome de exibição, avatar e estágio.
+// Nunca e-mail, Bloco A, convicção do Cofre ou notas do Caderno.
+// As reações mostram só quais tipos existem (um ponto discreto) e quais o próprio membro marcou. Sem contagem.
+// Nada é ordenado por reação: a ordem é sempre cronológica.
+
+const MURAL_TAGS = {
+  pergunta_pauta: { rotulo: "Pergunta para pauta", ajuda: "Dúvida ou provocação para o próximo encontro." },
+  examinar_premissa: { rotulo: "Examinar premissa", ajuda: "Apontar o que está sendo pressuposto." },
+  testar_consequencia: { rotulo: "Testar consequência", ajuda: "Ver o que decorre de um argumento." },
+  pedir_fonte: { rotulo: "Pedir fonte", ajuda: "Pedir a base ou a referência de uma afirmação." },
+};
+const MURAL_TAGS_RESPOSTA = ["examinar_premissa", "testar_consequencia", "pedir_fonte"];
+const MURAL_REACOES = [
+  { k: "friccao", t: "Fricção" },
+  { k: "expandiu", t: "Expandiu" },
+  { k: "pediu_fonte", t: "Pediu fonte" },
+  { k: "boa_objecao", t: "Boa objeção" },
+];
+const MURAL_MAX = 1200;
+
+function comMural(frame, item) {
+  const slug = slugDoItem(item);
+  const turmaId = item?.turma_id;
+  if (!slug || turmaId === null || turmaId === undefined || !getState().user) return frame;
+  return el("div", { class: "leitor-com-mural" }, frame, criarMural({ slug, turmaId: Number(turmaId) }));
+}
+
+function rotuloEstagio(v) {
+  const s = String(v || "semente").replace(/_/g, " ");
+  return s.charAt(0).toUpperCase() + s.slice(1);
+}
+
+function iniciaisMural(nome) {
+  const partes = String(nome || "Membro").trim().split(/\s+/).filter(Boolean);
+  const primeira = partes[0]?.[0] || "M";
+  const ultima = partes.length > 1 ? partes[partes.length - 1][0] : "";
+  return (primeira + ultima).toUpperCase();
+}
+
+function avatarMural(p) {
+  if (p.autor_avatar) {
+    return el("img", { class: "mural-avatar", src: p.autor_avatar, alt: "", width: "36", height: "36", loading: "lazy", referrerpolicy: "no-referrer" });
+  }
+  return el("span", { class: "mural-avatar mural-avatar-inicial", "aria-hidden": "true", text: iniciaisMural(p.autor_nome) });
+}
+
+function opcaoTag(nome, chave) {
+  const info = MURAL_TAGS[chave];
+  return el(
+    "label",
+    { class: "mural-opcao" },
+    el("input", { type: "radio", name: nome, value: chave }),
+    el("span", { class: "mural-opcao-texto" }, el("strong", { text: info.rotulo }), el("small", { text: info.ajuda }))
+  );
+}
+
+function criarMural({ slug, turmaId }) {
+  const st = getState();
+  const uid = st.user?.id || null;
+  const ehAdmin = st.role === "admin";
+  const client = getClient();
+  const base = `mural-${slug}`;
+  const estado = { posts: [], filtro: "todos", respondendo: null };
+  const rascunhos = new Map();
+
+  const status = el("p", { class: "mural-status", role: "status", "aria-live": "polite" });
+  const filtros = el("div", { class: "mural-filtros", role: "group", "aria-label": "Filtrar o mural" });
+  const lista = el("div", { class: "mural-lista" }, el("p", { class: "mural-msg", text: "Carregando o mural…" }));
+
+  function msg(texto, tipo = "") {
+    status.textContent = texto;
+    status.dataset.tipo = tipo;
+  }
+
+  // ----- nova contribuição (topo) -----
+  const nomeTag = `${base}-tag`;
+  const campoTopo = el("textarea", {
+    class: "mural-texto-campo",
+    id: `${base}-texto`,
+    rows: "4",
+    maxlength: String(MURAL_MAX),
+    "aria-describedby": `${base}-ajuda`,
+  });
+  const contador = el("span", { class: "mural-contador", text: `0/${MURAL_MAX}` });
+  campoTopo.addEventListener("input", () => (contador.textContent = `${campoTopo.value.length}/${MURAL_MAX}`));
+  const formTopo = el(
+    "form",
+    { class: "mural-form", "aria-label": "Nova contribuição para o mural" },
+    el(
+      "fieldset",
+      { class: "mural-tags" },
+      el("legend", { class: "mural-legenda", text: "Como você quer abrir a conversa?" }),
+      ...Object.keys(MURAL_TAGS).map((k) => opcaoTag(nomeTag, k))
+    ),
+    el("label", { class: "mural-legenda", for: `${base}-texto`, text: "Sua contribuição" }),
+    campoTopo,
+    el(
+      "div",
+      { class: "mural-rodape-form" },
+      el("small", { class: "mural-ajuda", id: `${base}-ajuda`, text: "Escreva de forma direta, com pelo menos 10 caracteres." }),
+      contador
+    ),
+    el("button", { type: "submit", class: "botao mural-enviar", text: "Publicar no mural" })
+  );
+  formTopo.addEventListener("submit", async (ev) => {
+    ev.preventDefault();
+    const tag = formTopo.querySelector(`input[name="${nomeTag}"]:checked`)?.value;
+    const texto = campoTopo.value.trim();
+    if (!tag) return msg("Escolha como você quer abrir a conversa antes de publicar.", "erro");
+    if (texto.length < 10) return msg("Escreva pelo menos 10 caracteres.", "erro");
+    const ok = await publicar({ tag, texto, parentId: null });
+    if (ok) {
+      campoTopo.value = "";
+      contador.textContent = `0/${MURAL_MAX}`;
+      formTopo.querySelectorAll(`input[name="${nomeTag}"]`).forEach((r) => (r.checked = false));
+    }
+  });
+
+  async function publicar({ tag, texto, parentId }) {
+    if (!uid) return false;
+    const { error } = await client.from("mural_posts").insert({
+      user_id: uid,
+      turma_id: turmaId,
+      conteudo_slug: slug,
+      tag,
+      texto,
+      parent_id: parentId,
+    });
+    if (error) {
+      msg(traduzirErro(error), "erro");
+      return false;
+    }
+    estado.respondendo = null;
+    msg("Publicado.");
+    await carregar();
+    return true;
+  }
+
+  // ----- carregamento -----
+  async function carregar() {
+    const { data, error } = await client.rpc("cc_mural_listar", { p_turma_id: turmaId, p_conteudo_slug: slug });
+    if (error) {
+      lista.replaceChildren(el("p", { class: "mural-msg", text: traduzirErro(error) }));
+      return;
+    }
+    estado.posts = data || [];
+    desenharFiltros();
+    desenharLista();
+  }
+
+  function desenharFiltros() {
+    const opcoes = [
+      ["todos", "Todos"],
+      ["pauta", "Pauta da Turma"],
+      ...Object.keys(MURAL_TAGS).map((k) => [k, MURAL_TAGS[k].rotulo]),
+    ];
+    filtros.replaceChildren(
+      ...opcoes.map(([v, t]) =>
+        el("button", {
+          type: "button",
+          class: "mural-chip",
+          "aria-pressed": String(estado.filtro === v),
+          text: t,
+          onClick: () => {
+            estado.filtro = v;
+            desenharFiltros();
+            desenharLista();
+          },
+        })
+      )
+    );
+  }
+
+  function desenharLista() {
+    if (!estado.posts.length) {
+      lista.replaceChildren(el("p", { class: "mural-msg", text: "Ainda não há perguntas sobre este conteúdo. Abra a investigação com a primeira." }));
+      return;
+    }
+    const porPai = new Map();
+    for (const p of estado.posts) {
+      if (!p.parent_id) continue;
+      const lote = porPai.get(p.parent_id) || [];
+      lote.push(p);
+      porPai.set(p.parent_id, lote);
+    }
+    const tops = estado.posts.filter((p) => !p.parent_id);
+    const filtrados = tops.filter((p) => {
+      if (estado.filtro === "todos") return true;
+      if (estado.filtro === "pauta") return Boolean(p.destaque_pauta);
+      return p.tag === estado.filtro;
+    });
+    if (!filtrados.length) {
+      lista.replaceChildren(el("p", { class: "mural-msg", text: "Nenhuma contribuição neste filtro." }));
+      return;
+    }
+    lista.replaceChildren(...filtrados.map((p) => cardPost(p, porPai.get(p.id) || [], false)));
+  }
+
+  // ----- reações (fixas, alternam) -----
+  async function alternarReacao(p, tipo) {
+    const ja = (p.minhas_reacoes || []).includes(tipo);
+    const { error } = ja
+      ? await client.from("mural_reacoes").delete().eq("post_id", p.id).eq("user_id", uid).eq("tipo", tipo)
+      : await client.from("mural_reacoes").insert({ post_id: p.id, user_id: uid, tipo });
+    if (error && error.code !== "23505") return msg(traduzirErro(error), "erro");
+    await carregar();
+  }
+
+  // ----- moderação (só admin) -----
+  async function moderar(id, mudanca) {
+    const { error } = await client.from("mural_posts").update(mudanca).eq("id", id);
+    if (error) return msg(traduzirErro(error), "erro");
+    await carregar();
+  }
+
+  // ----- resposta em cadeia (1 nível) -----
+  function formResposta(p) {
+    const nome = `${base}-resp-${p.id}`;
+    const campo = el("textarea", {
+      class: "mural-texto-campo",
+      rows: "3",
+      maxlength: String(MURAL_MAX),
+      "aria-label": "Sua investigação desta resposta",
+    });
+    campo.value = rascunhos.get(p.id) || "";
+    campo.addEventListener("input", () => rascunhos.set(p.id, campo.value));
+    const form = el(
+      "form",
+      { class: "mural-form mural-form-resposta", "aria-label": "Investigar esta resposta" },
+      el(
+        "fieldset",
+        { class: "mural-tags" },
+        el("legend", { class: "mural-legenda", text: "Como você investiga esta resposta?" }),
+        ...MURAL_TAGS_RESPOSTA.map((k) => opcaoTag(nome, k))
+      ),
+      campo,
+      el(
+        "div",
+        { class: "mural-acoes-form" },
+        el("button", {
+          type: "button",
+          class: "mural-cancelar",
+          text: "Cancelar",
+          onClick: () => {
+            estado.respondendo = null;
+            desenharLista();
+          },
+        }),
+        el("button", { type: "submit", class: "botao mural-enviar", text: "Publicar investigação" })
+      )
+    );
+    form.addEventListener("submit", async (ev) => {
+      ev.preventDefault();
+      const tag = form.querySelector(`input[name="${nome}"]:checked`)?.value;
+      const texto = campo.value.trim();
+      if (!tag) return msg("Escolha como você investiga a resposta antes de publicar.", "erro");
+      if (texto.length < 10) return msg("Escreva pelo menos 10 caracteres.", "erro");
+      const ok = await publicar({ tag, texto, parentId: p.id });
+      if (ok) rascunhos.delete(p.id);
+    });
+    return form;
+  }
+
+  // ----- cartão de contribuição -----
+  function cardPost(p, respostas, ehResposta) {
+    const minhas = new Set(p.minhas_reacoes || []);
+    const presentes = new Set(p.reacoes_presentes || []);
+
+    const selos = [];
+    if (p.e_meu) selos.push(el("span", { class: "mural-selo-meu", text: "Você" }));
+    if (p.destaque_pauta) selos.push(el("span", { class: "mural-selo-pauta", text: "Pauta da Turma" }));
+    if (ehAdmin && p.oculto_moderacao) selos.push(el("span", { class: "mural-selo-oculto", text: "Oculto aos membros" }));
+
+    const acoes = [];
+    if (uid && !ehResposta && !p.e_meu) {
+      acoes.push(
+        el("button", {
+          type: "button",
+          class: "mural-acao",
+          text: "Investigar resposta",
+          onClick: () => {
+            estado.respondendo = estado.respondendo === p.id ? null : p.id;
+            desenharLista();
+          },
+        })
+      );
+    }
+    if (ehAdmin) {
+      if (!ehResposta && p.tag === "pergunta_pauta") {
+        acoes.push(
+          el("button", {
+            type: "button",
+            class: "mural-acao mural-acao-admin",
+            "aria-pressed": String(Boolean(p.destaque_pauta)),
+            text: p.destaque_pauta ? "Tirar destaque de pauta" : "Destacar como Pauta da Turma",
+            onClick: () => moderar(p.id, { destaque_pauta: !p.destaque_pauta }),
+          })
+        );
+      }
+      acoes.push(
+        el("button", {
+          type: "button",
+          class: "mural-acao mural-acao-admin",
+          text: p.oculto_moderacao ? "Mostrar aos membros" : "Ocultar",
+          onClick: () => moderar(p.id, { oculto_moderacao: !p.oculto_moderacao }),
+        })
+      );
+    }
+
+    const reacoes = el(
+      "div",
+      { class: "mural-reacoes", role: "group", "aria-label": "Reações a esta contribuição" },
+      ...MURAL_REACOES.map((r) =>
+        el("button", {
+          type: "button",
+          class: "mural-reacao",
+          "aria-pressed": String(minhas.has(r.k)),
+          "data-presente": presentes.has(r.k) ? "sim" : null,
+          title: presentes.has(r.k) ? "Alguém da turma marcou esta reação" : null,
+          text: r.t,
+          onClick: uid ? () => alternarReacao(p, r.k) : null,
+        })
+      )
+    );
+
+    const form = !ehResposta && estado.respondendo === p.id ? formResposta(p) : null;
+    const prefixo = ehResposta ? "Investigação · " : "";
+
+    return el(
+      "article",
+      { class: `mural-post${ehResposta ? " e-resposta" : ""}${p.destaque_pauta ? " e-pauta" : ""}`, "data-post": p.id },
+      el(
+        "header",
+        { class: "mural-post-cabeca" },
+        avatarMural(p),
+        el("div", { class: "mural-autor" }, el("strong", { text: p.autor_nome || "Membro" }), el("span", { class: "mural-estagio", text: rotuloEstagio(p.autor_estagio) }))
+      ),
+      selos.length ? el("div", { class: "mural-selos" }, ...selos) : null,
+      el("p", { class: "mural-rotulo-tag", text: prefixo + (MURAL_TAGS[p.tag]?.rotulo || "") }),
+      el("p", { class: "mural-texto-post", text: p.texto }),
+      reacoes,
+      acoes.length ? el("div", { class: "mural-acoes" }, ...acoes) : null,
+      form,
+      respostas.length ? el("div", { class: "mural-respostas" }, ...respostas.map((r) => cardPost(r, [], true))) : null
+    );
+  }
+
+  const secao = el(
+    "section",
+    { class: "mural", "aria-labelledby": `${base}-t`, "data-mural": slug },
+    el(
+      "header",
+      { class: "mural-cabeca" },
+      el("p", { class: "mural-kicker", text: "Investigação Recíproca" }),
+      el("h3", { id: `${base}-t`, text: "Mural da Turma" }),
+      el("p", { class: "mural-lead", text: "Perguntas, premissas, consequências e pedidos de fonte escritos por quem está na sua turma. Sem placar: as reações mostram só quem marcou o quê." })
+    ),
+    uid ? formTopo : null,
+    filtros,
+    status,
+    lista
+  );
+
+  carregar();
+  return secao;
 }
 
 /* ===================== ACESSO (turmas do usuário) ===================== */

@@ -42,6 +42,7 @@ const IC = {
 let usuario, perfil, ciclo, sensiveis, progresso;
 let caderno = []; // linhas de caderno_friccao (só do próprio membro)
 let titulos = new Map(); // slug -> título do conteúdo
+let muralMeus = []; // contribuições do próprio membro no Mural (com o autor da resposta-pai, para o selo)
 let cardIdx = 0;
 function card(classe, ...filhos) {
   const c = el("section", { class: `pf-card ${classe || ""}`.trim() }, ...filhos);
@@ -520,9 +521,109 @@ async function exportar(tipo) {
 }
 
 /* ---------- 7. Selos + rodapé LGPD ---------- */
+const MURAL_RESPOSTA_TAGS = ["examinar_premissa", "testar_consequencia", "pedir_fonte"];
+const ROTULO_TAG_MURAL = {
+  pergunta_pauta: "Pergunta para pauta",
+  examinar_premissa: "Examinar premissa",
+  testar_consequencia: "Testar consequência",
+  pedir_fonte: "Pedir fonte",
+};
+
+// Investigação Recíproca: o membro respondeu a um colega examinando premissa, consequência ou fonte.
+function temReciproca() {
+  return muralMeus.some((x) => MURAL_RESPOSTA_TAGS.includes(x.tag) && x.parent && x.parent.user_id !== usuario.id);
+}
+
+function cardMural() {
+  const c = card("pf-mural");
+  desenharMural(c);
+  return c;
+}
+
+function redesenharMural() {
+  const c = document.querySelector(".pf-mural");
+  if (c) desenharMural(c);
+  // Os selos dependem do Mural: refaz o cartão deles também
+  const selos = document.querySelector(".pf-selos")?.closest(".pf-card");
+  if (selos) selos.replaceWith(cardSelos());
+}
+
+function desenharMural(c) {
+  const cabeca = [
+    el("p", { class: "pf-rotulo", text: "Mural da Turma" }),
+    el("h3", { text: "Minhas contribuições no Mural" }),
+    el("p", { text: "Você pode revisar cada contribuição e apagá-la quando quiser. Apagar uma contribuição apaga também as respostas de colegas a ela." }),
+  ];
+  if (!muralMeus.length) {
+    c.replaceChildren(...cabeca, el("p", { class: "pf-caderno-vazio", text: "Você ainda não publicou no Mural. Ele aparece no fim da leitura de cada conteúdo da Área de Membros." }));
+    return;
+  }
+  c.replaceChildren(...cabeca, el("div", { class: "pf-mural-lista" }, ...muralMeus.map(linhaMural)));
+}
+
+function linhaMural(p) {
+  const aviso = el("p", { class: "an-erro", role: "status" });
+  const apagar = el("button", { type: "button", class: "an-btn-2", text: "Apagar esta contribuição" });
+  const cancelar = el("button", { type: "button", class: "an-btn-2", text: "Cancelar", hidden: true });
+  const confirmar = el("button", { type: "button", class: "btn-apagar-sim", text: "Confirmar: apagar", hidden: true });
+  apagar.addEventListener("click", () => {
+    apagar.hidden = true;
+    cancelar.hidden = false;
+    confirmar.hidden = false;
+    aviso.textContent = "Isto apaga também as respostas de colegas a esta contribuição.";
+  });
+  cancelar.addEventListener("click", () => {
+    apagar.hidden = false;
+    cancelar.hidden = true;
+    confirmar.hidden = true;
+    aviso.textContent = "";
+  });
+  confirmar.addEventListener("click", async () => {
+    confirmar.disabled = true;
+    const { error } = await getClient().from("mural_posts").delete().eq("id", p.id);
+    confirmar.disabled = false;
+    if (error) {
+      aviso.textContent = traduzirErro(error);
+      return;
+    }
+    muralMeus = muralMeus.filter((x) => x.id !== p.id);
+    tocar("apagar");
+    redesenharMural();
+  });
+  return el(
+    "article",
+    { class: "pf-mural-item", "data-mural-id": p.id },
+    el(
+      "header",
+      { class: "pf-mural-topo" },
+      el("strong", { text: tituloDe(p.conteudo_slug) }),
+      el("span", { class: "pf-mural-tag", text: (p.parent_id ? "Investigação · " : "") + (ROTULO_TAG_MURAL[p.tag] || "") }),
+      p.destaque_pauta ? el("span", { class: "pf-mural-pauta", text: "Pauta da Turma" }) : null,
+      el("small", { text: dataCurta(p.created_at) })
+    ),
+    el("p", { class: "pf-mural-texto", text: p.texto }),
+    el(
+      "div",
+      { class: "pf-mural-acoes" },
+      el("a", { class: "link-seta", href: `conteudos.html#ler=${encodeURIComponent(p.conteudo_slug)}`, text: "Voltar ao conteúdo" }),
+      apagar,
+      cancelar,
+      confirmar
+    ),
+    aviso
+  );
+}
+
 function cardSelos() {
   const feitos = PROTOCOLO.filter((p) => progresso?.protocolo_passos?.[p.k]).length;
-  const ativos = { anamnese: true, debate: false, protocolo: feitos === 6, reavaliacao: Boolean(ciclo?.desfecho_conviccao) };
+  const ativos = {
+    anamnese: true,
+    debate: false,
+    protocolo: feitos === 6,
+    reavaliacao: Boolean(ciclo?.desfecho_conviccao),
+    reciproca: temReciproca(),
+    pauta: muralMeus.some((x) => x.destaque_pauta),
+  };
   return card(
     "",
     el("p", { class: "pf-rotulo", text: "Selos da sua jornada" }),
@@ -589,12 +690,47 @@ function rodapeLgpd() {
   });
   document.body.append(dialog);
   const aviso = el("p", { role: "status", "aria-live": "polite" });
+
+  const dialogMural = el("dialog", { class: "pf-dialog", "aria-labelledby": "pf-mural-apagar-t" });
+  const statusMural = el("p", { class: "an-erro", role: "status" });
+  const simMural = el("button", { type: "button", class: "btn-apagar-sim", text: "Apagar agora" });
+  simMural.addEventListener("click", async () => {
+    simMural.disabled = true;
+    statusMural.textContent = "";
+    const client = getClient();
+    const reacoes = await client.from("mural_reacoes").delete().eq("user_id", usuario.id);
+    const posts = reacoes.error ? reacoes : await client.from("mural_posts").delete().eq("user_id", usuario.id);
+    simMural.disabled = false;
+    const error = reacoes.error || posts.error;
+    if (error) {
+      statusMural.textContent = traduzirErro(error);
+      return;
+    }
+    muralMeus = [];
+    dialogMural.close();
+    redesenharMural();
+    aviso.textContent = "Pronto: suas contribuições e reações no Mural foram apagadas.";
+  });
+  dialogMural.append(
+    el(
+      "div",
+      { class: "pf-dialog-corpo" },
+      el("h2", { id: "pf-mural-apagar-t", text: "Apagar suas contribuições do Mural?" }),
+      el("p", { text: "Isso apaga todas as suas perguntas e respostas no Mural da Turma e todas as suas reações nele. Respostas de colegas a uma contribuição sua são apagadas junto com ela." }),
+      el("p", { text: "Sua conta, seu acesso e o restante do seu Dossiê continuam." }),
+      statusMural,
+      el("div", { class: "pf-dialog-acoes" }, el("button", { type: "button", class: "an-btn-2", text: "Cancelar", onClick: () => dialogMural.close() }), simMural)
+    )
+  );
+  document.body.append(dialogMural);
+
   return el(
     "footer",
     { class: "pf-lgpd", "aria-labelledby": "pf-lgpd-t" },
     el("h2", { id: "pf-lgpd-t", text: "Privacidade & LGPD" }),
     el("p", { text: "Suas respostas são suas: ninguém da comunidade vê o seu dossiê. O planejamento das pautas usa só contagens anônimas da turma." }),
     el("button", { type: "button", class: "btn-apagar", text: "Apagar meus dados sensíveis e meu Caderno (Bloco A, Convicção e reflexões)", onClick: () => (tocar("trava"), dialog.showModal()) }),
+    el("button", { type: "button", class: "btn-apagar", text: "Apagar minhas contribuições do Mural (e reações)", onClick: () => (tocar("trava"), dialogMural.showModal()) }),
     aviso,
     el("p", {}, el("a", { href: "privacidade.html", style: "color:var(--texto-2)", text: "Política de privacidade" })),
     // Só para admin: atalho de teste para passar pela anamnese de novo (as respostas novas substituem as do Ciclo 1).
@@ -626,13 +762,14 @@ function estado(texto, tipo = "", ...extra) {
   }
   usuario = st.user;
   const client = getClient();
-  const [p, c, s, g, k, t] = await Promise.all([
+  const [p, c, s, g, k, t, m] = await Promise.all([
     client.from("perfis_membros").select("*").eq("user_id", usuario.id).maybeSingle(),
     client.from("anamnese_ciclos").select("*").eq("user_id", usuario.id).eq("ciclo_num", 1).maybeSingle(),
     client.from("anamnese_dados_sensiveis").select("*").eq("user_id", usuario.id).maybeSingle(),
     client.from("progresso_conteudos").select("*").eq("user_id", usuario.id).eq("conteudo_slug", SLUG_COFRE).maybeSingle(),
     client.from("caderno_friccao").select("*").eq("user_id", usuario.id).order("updated_at", { ascending: false }),
     client.from("conteudos").select("slug,titulo"),
+    client.from("mural_posts").select("id,conteudo_slug,tag,texto,parent_id,destaque_pauta,created_at,parent:mural_posts!parent_id(user_id)").eq("user_id", usuario.id).order("created_at", { ascending: false }),
   ]);
   if (p.error) return estado(`Não deu para abrir o seu dossiê agora. ${traduzirErro(p.error)}`, "erro");
   perfil = p.data;
@@ -640,6 +777,7 @@ function estado(texto, tipo = "", ...extra) {
   sensiveis = s.data;
   progresso = g.data;
   caderno = k.error ? [] : k.data || [];
+  muralMeus = m.error ? [] : m.data || [];
   titulos = new Map((t.data || []).map((x) => [x.slug, x.titulo]));
   if (!perfil || !(perfil.anamnese_ciclo_atual >= 1) || !ciclo) {
     try {
@@ -657,7 +795,7 @@ function estado(texto, tipo = "", ...extra) {
   cardIdx = 0;
   raiz.replaceChildren(
     hero(turma),
-    el("div", { class: "pf-grade" }, cardProximoPasso(), cardRegua(), cardEspelho(), cardCofre(), cardCaderno(), cardSelos()),
+    el("div", { class: "pf-grade" }, cardProximoPasso(), cardRegua(), cardEspelho(), cardCofre(), cardCaderno(), cardMural(), cardSelos()),
     rodapeLgpd()
   );
 })();

@@ -141,6 +141,62 @@ body:has(dialog[open]) .topo{view-transition-name:none}
 .leitor-texto p{margin:0 0 1.05em}
 .leitor-msg{margin:0;padding:40px 20px;text-align:center;color:var(--texto-2)}
 .leitor-arquivo{display:grid;justify-items:center;gap:16px;padding:48px 20px;text-align:center;color:var(--texto-2)}
+/* Mural da Turma (Investigação Recíproca) · editorial escuro, mobile-first */
+.leitor-com-mural{display:flex;flex-direction:column;min-width:0}
+.leitor-com-mural .leitor-frame{flex:none;height:min(64vh,620px);min-height:340px}
+.mural{max-width:42rem;margin:0 auto;padding:28px 20px 44px;border-top:1px solid var(--linha);color:var(--texto-2);font:400 15px/1.55 var(--f-texto);min-width:0}
+.mural-cabeca{margin:0 0 18px}
+.mural-kicker{margin:0 0 6px;font:600 11px/1.3 var(--f-texto);letter-spacing:.14em;text-transform:uppercase;color:var(--vermelho-claro)}
+.mural h3{margin:0 0 8px;font:700 24px/1.2 var(--f-titulo);color:var(--texto)}
+.mural-lead{margin:0}
+.mural-filtros{display:flex;gap:8px;overflow-x:auto;padding:2px 0 14px}
+.mural-chip{flex:none;min-height:36px;padding:0 14px;border:1px solid var(--linha-2);border-radius:var(--pilula);background:transparent;color:var(--texto-2);font:600 13px/1 var(--f-texto);cursor:pointer}
+.mural-chip[aria-pressed="true"]{color:var(--texto);border-color:rgba(244,81,92,.55);background:rgba(148,0,8,.22)}
+.mural-form{display:grid;gap:12px;margin:0 0 20px;padding:16px;border:1px solid var(--linha-2);border-radius:var(--raio);background:var(--grafite);min-width:0}
+.mural-tags{display:grid;gap:8px;margin:0;padding:0;border:0;min-width:0}
+.mural-legenda{padding:0;margin:0 0 4px;font:600 15px/1.35 var(--f-texto);color:var(--texto)}
+.mural-opcao{display:flex;gap:10px;align-items:flex-start;padding:10px 12px;border:1px solid var(--linha);border-radius:10px;background:var(--preto);cursor:pointer}
+.mural-opcao:has(input:checked){border-color:var(--vermelho-claro);background:linear-gradient(160deg,rgba(148,0,8,.22),var(--grafite) 70%)}
+.mural-opcao input{flex:none;margin-top:4px;accent-color:var(--vermelho-claro)}
+.mural-opcao-texto{display:grid;gap:2px}
+.mural-opcao-texto strong{color:var(--texto);font:600 14.5px/1.3 var(--f-texto)}
+.mural-opcao-texto small{color:var(--texto-2);font-size:13px;line-height:1.4}
+.mural-texto-campo{width:100%;min-height:96px;padding:12px;box-sizing:border-box;border:1px solid var(--linha-2);border-radius:10px;background:var(--preto);color:var(--texto);font:400 15px/1.5 var(--f-texto);resize:vertical}
+.mural-texto-campo:focus-visible{outline:2px solid var(--vermelho-claro);outline-offset:2px}
+.mural-rodape-form{display:flex;justify-content:space-between;gap:10px;align-items:baseline}
+.mural-ajuda,.mural-contador{font-size:12.5px;color:var(--texto-2)}
+.mural-enviar{justify-self:start}
+.mural-lista{display:grid;gap:14px;min-width:0}
+.mural-post{display:grid;gap:10px;padding:16px;border:1px solid var(--linha);border-radius:var(--raio);background:var(--grafite);min-width:0}
+.mural-post.e-resposta{margin-left:14px;background:var(--preto);border-color:var(--linha-2)}
+.mural-post.e-pauta{border-color:rgba(244,81,92,.5)}
+.mural-post-cabeca{display:flex;gap:10px;align-items:center}
+.mural-avatar{flex:none;width:36px;height:36px;border-radius:50%;object-fit:cover;background:var(--preto);border:1px solid var(--linha-2)}
+.mural-avatar-inicial{display:grid;place-items:center;font:700 13px/1 var(--f-texto);color:var(--texto)}
+.mural-autor{display:grid;min-width:0}
+.mural-autor strong{color:var(--texto);font:600 14.5px/1.3 var(--f-texto);overflow-wrap:anywhere}
+.mural-estagio{font-size:12.5px;color:var(--texto-2)}
+.mural-selos{display:flex;flex-wrap:wrap;gap:6px}
+.mural-selos span{padding:6px 9px;border:1px solid var(--linha-2);border-radius:var(--pilula);font:600 11.5px/1 var(--f-texto);color:var(--texto-2)}
+.mural-selo-pauta{color:var(--vermelho-claro)!important;border-color:rgba(244,81,92,.55)!important}
+.mural-selo-oculto{border-style:dashed!important}
+.mural-rotulo-tag{margin:0;font:600 12px/1.3 var(--f-texto);letter-spacing:.06em;text-transform:uppercase;color:var(--texto-2)}
+.mural-texto-post{margin:0;color:var(--texto);white-space:pre-wrap;overflow-wrap:anywhere}
+.mural-reacoes{display:flex;flex-wrap:wrap;gap:8px}
+.mural-reacao{position:relative;min-height:36px;padding:0 12px;border:1px solid var(--linha-2);border-radius:var(--pilula);background:transparent;color:var(--texto-2);font:500 13px/1 var(--f-texto);cursor:pointer}
+.mural-reacao[aria-pressed="true"]{color:var(--texto);border-color:rgba(244,81,92,.55);background:rgba(148,0,8,.22)}
+.mural-reacao[data-presente="sim"]{padding-right:20px}
+.mural-reacao[data-presente="sim"]::after{content:"";position:absolute;top:6px;right:7px;width:5px;height:5px;border-radius:50%;background:var(--vermelho-claro)}
+.mural-acoes{display:flex;flex-wrap:wrap;gap:12px;align-items:center}
+.mural-acao{min-height:36px;padding:0;border:0;background:none;color:var(--vermelho-claro);font:600 13px/1.2 var(--f-texto);text-decoration:underline;text-underline-offset:3px;cursor:pointer}
+.mural-acao-admin{color:var(--texto-2)}
+.mural-respostas{display:grid;gap:10px}
+.mural-form-resposta{margin:0}
+.mural-acoes-form{display:flex;gap:10px;justify-content:flex-end}
+.mural-cancelar{min-height:40px;padding:0 14px;border:1px solid var(--linha-2);border-radius:var(--pilula);background:transparent;color:var(--texto-2);font:600 13px/1 var(--f-texto);cursor:pointer}
+.mural-status{min-height:20px;margin:0 0 10px;font-size:13.5px;color:var(--texto-2)}
+.mural-status[data-tipo="erro"]{color:var(--vermelho-claro-2)}
+.mural-msg{margin:0;padding:24px 0;text-align:center;color:var(--texto-2)}
 
 /* Vitrine pública, estados da conta, filtros e guias (Área de Membros por turma) */
 .vitrine-grade{display:grid;gap:16px;max-width:46rem;margin:0 auto 22px}
