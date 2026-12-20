@@ -20,6 +20,12 @@ O que mudou em cada envio, do mais novo pro mais antigo.
 - Cache do app atualizado (VERSAO v35).
 - Arquivos: assets/hipatia/frase-card.mp4 + frase-card-capa.webp, assets/beauvoir/frase-card.mp4 + frase-card-capa.webp (novos), js/perfil-dados.js, sw.js, HISTORICO.md.
 
+## 20/12/2026: Vídeo de Baruch Spinoza na frase do card
+
+- Card com lente Baruch Spinoza: "▶ Ouvir a frase dele/dela" abre o vídeo do vivek com som; no fim da anamnese o vídeo aparece em tela cheia. Mesmo tratamento dos outros.
+- Cache do app atualizado (VERSAO v36).
+- Arquivos: assets/spinoza/frase-card.mp4 + frase-card-capa.webp (novos), js/perfil-dados.js, sw.js, HISTORICO.md.
+
 ## 20/12/2026: Vídeo do Tomás de Aquino na frase do card
 
 - Card com lente Tomás de Aquino: "▶ Ouvir a frase dele" abre o vídeo do vivek com som; fim da anamnese em Tomás de Aquino mostra o vídeo com "Ouvir Tomás de Aquino". Mesmo tratamento dos outros.

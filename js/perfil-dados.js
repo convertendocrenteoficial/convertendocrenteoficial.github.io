@@ -552,7 +552,10 @@ export const LENTES = [
     criterio_gatilho: "Hábito firme de separar a crítica à ideia da crítica à pessoa (item 6); habilidade-foco em ouvir o outro lado.",
     treina: "Examinar uma crítica sem vestir armadura.",
     frase_card: "Criticaram a minha ideia, não o meu CPF — dá pra respirar e examinar sem vestir armadura.",
-    pergunta_contraponto: "Mesmo mantendo a cabeça fria, o que essa ideia exige mudar na prática da vida real se ela estiver certa?" },
+    pergunta_contraponto: "Mesmo mantendo a cabeça fria, o que essa ideia exige mudar na prática da vida real se ela estiver certa?",
+    // Vídeo enviado pelo vivek: "Ouvir a frase dele" e o fim da anamnese.
+    video: "assets/spinoza/frase-card.mp4",
+    video_capa: "assets/spinoza/frase-card-capa.webp" },
   { slug: "beauvoir", fem: true, nome: "Simone de Beauvoir", subtitulo: "Investigadora da Dúvida", contraponto_slug: "spinoza",
     criterio_gatilho: "Habilidade-foco em mudar de ideia sem culpa.",
     treina: "Revisar uma ideia sem tratar isso como traição.",
