@@ -6,7 +6,7 @@
 import { initAuth, getClient, getState, getDisplayName, traduzirErro } from "./auth.js";
 import {
   CCMET, CICLO_DIAS, HABILIDADES, LEITURAS_ESPELHO, PROTOCOLO, SELOS, SLUG_COFRE, CHAVE_ADIADA,
-  achar, avatarDe, buscarTurma, calmo, diaDoCiclo, espelho, fraseTrilha, guardarLocal, iniciais, proximoPasso,
+  achar, avatarDe, buscarTurma, calmo, diaDoCiclo, direcaoCalibracao, espelho, fraseTrilha, guardarLocal, iniciais, proximoPasso,
 } from "./perfil-dados.js";
 import { tocar, botaoSom } from "./sons.js";
 
@@ -41,6 +41,7 @@ const IC = {
 
 let usuario, perfil, ciclo, sensiveis, progresso;
 let caderno = []; // linhas de caderno_friccao (só do próprio membro)
+let calibracoes = []; // linhas de calibracoes (só do próprio membro), mais recente primeiro
 let titulos = new Map(); // slug -> título do conteúdo
 let cardIdx = 0;
 function card(classe, ...filhos) {
@@ -166,7 +167,25 @@ function cardRegua() {
     el("p", { class: "pf-rotulo", text: "Sua Régua CC-MET · Ciclo 1" }),
     el("p", { text: "Como você calibrou o argumento do desafio, critério por critério. Os cinco ficam separados de propósito: um argumento pode ser forte num e fraco no outro. Toque em um critério para abrir a nota." }),
     lista,
-    el("div", { class: "pf-legenda", "aria-hidden": "true" }, el("span", { class: "sua", text: "Sua calibração" }), el("span", { class: "refl", text: "Referência pedagógica" }))
+    el("div", { class: "pf-legenda", "aria-hidden": "true" }, el("span", { class: "sua", text: "Sua calibração" }), el("span", { class: "refl", text: "Referência pedagógica" })),
+    cardReguaCalibracao()
+  );
+}
+
+// Anamnese (entrada) lado a lado com a última microcalibração. Cada critério separado, sem total.
+function cardReguaCalibracao() {
+  const ultima = calibracoes[0];
+  if (!ultima) return el("p", { class: "pf-cal-vazio", text: "Quando você registrar a sua primeira microcalibração semanal, a comparação com a entrada aparece aqui." });
+  const entrada = ciclo?.bloco_c?.ccmet || {};
+  return el(
+    "div",
+    { class: "pf-cal-comparo", "aria-label": "Anamnese comparada com a última calibração" },
+    el("p", { class: "pf-rotulo", text: `Entrada × última calibração (semana ${ultima.semana})` }),
+    ...CCMET.map((c) =>
+      el("div", { class: "pf-cal-linha" },
+        el("span", { text: c.t }),
+        el("span", { class: "pf-cal-entrada", text: `Entrada: ${Number(entrada[c.k]) || "—"}` }),
+        el("span", { class: "pf-cal-ultima", text: `Calibração: ${Number(ultima[c.k]) || "—"}` })))
   );
 }
 
@@ -176,6 +195,13 @@ function comparar(v, ref) {
   if (Math.abs(d) <= 1) return "Sua leitura ficou perto da referência. Esse é um hábito em prática.";
   if (d > 1) return "Você deu mais força a este critério do que a referência. Ponto de treino: perguntar se a razão realmente sustenta a conclusão, e não só se ela soa bem.";
   return "Você foi mais exigente que a referência aqui. Vale conferir se a frase não está cumprindo este critério melhor do que pareceu.";
+}
+
+/* ---------- 4. Espelho de calibração ---------- */
+function cardDirecaoCalibracao() {
+  const d = direcaoCalibracao(calibracoes[0]);
+  if (!d) return el("span", { hidden: true });
+  return el("div", { class: `pf-cal-direcao pf-cal-${d.tipo}` }, el("small", { text: "Microcalibração da semana" }), el("strong", { text: d.t }), el("p", { text: d.d }));
 }
 
 /* ---------- 4. Espelho de calibração ---------- */
@@ -195,6 +221,7 @@ function cardEspelho() {
       el("div", { class: "pf-espelho-col" }, el("small", { text: "Prática (itens 13 e 14)" }), el("strong", { text: praticaTxt }))
     ),
     el("div", { class: "pf-leitura" }, el("h4", { text: leitura.t }), el("p", { text: leitura.d })),
+    cardDirecaoCalibracao(),
     el(
       "div",
       { class: "pf-duo" },
@@ -522,7 +549,7 @@ async function exportar(tipo) {
 /* ---------- 7. Selos + rodapé LGPD ---------- */
 function cardSelos() {
   const feitos = PROTOCOLO.filter((p) => progresso?.protocolo_passos?.[p.k]).length;
-  const ativos = { anamnese: true, debate: false, protocolo: feitos === 6, reavaliacao: Boolean(ciclo?.desfecho_conviccao) };
+  const ativos = { anamnese: true, debate: false, protocolo: feitos === 6, reavaliacao: Boolean(ciclo?.desfecho_conviccao), calibracao: calibracoes.length > 0 };
   return card(
     "",
     el("p", { class: "pf-rotulo", text: "Selos da sua jornada" }),
@@ -555,7 +582,7 @@ function rodapeLgpd() {
       "div",
       { class: "pf-dialog-corpo" },
       el("h2", { id: "pf-apagar-t", text: "Apagar seus dados sensíveis e o seu Caderno?" }),
-      el("p", { text: "Isso apaga de vez: as respostas da Trajetória pessoal (Bloco A), a convicção do seu Cofre e todas as reflexões do seu Caderno de Fricção. Se quiser guardar uma cópia, exporte o Caderno antes." }),
+      el("p", { text: "Isso apaga de vez: as respostas da Trajetória pessoal (Bloco A), a convicção do seu Cofre, todas as reflexões do seu Caderno de Fricção e as suas microcalibrações. Se quiser guardar uma cópia, exporte o Caderno antes." }),
       el("p", { text: "Sua conta, seu acesso, sua régua e seu checklist continuam." }),
       status,
       el("div", { class: "pf-dialog-acoes" }, nao, sim)
@@ -565,16 +592,18 @@ function rodapeLgpd() {
     sim.disabled = true;
     status.textContent = "";
     const client = getClient();
-    const [a, b] = await Promise.all([
+    const [a, b, c2] = await Promise.all([
       client.from("anamnese_dados_sensiveis").delete().eq("user_id", usuario.id),
       client.from("caderno_friccao").delete().eq("user_id", usuario.id),
+      client.from("calibracoes").delete().eq("user_id", usuario.id),
     ]);
     sim.disabled = false;
     if (!a.error) sensiveis = null;
     if (!b.error) caderno = [];
+    if (!c2.error) calibracoes = [];
     const cad = document.querySelector(".pf-caderno");
     if (cad) desenharCaderno(cad);
-    const error = a.error || b.error;
+    const error = a.error || b.error || c2.error;
     if (error) {
       const cofre = document.querySelector(".pf-cofre");
       if (cofre && !a.error) desenharCofre(cofre);
@@ -594,7 +623,7 @@ function rodapeLgpd() {
     { class: "pf-lgpd", "aria-labelledby": "pf-lgpd-t" },
     el("h2", { id: "pf-lgpd-t", text: "Privacidade & LGPD" }),
     el("p", { text: "Suas respostas são suas: ninguém da comunidade vê o seu dossiê. O planejamento das pautas usa só contagens anônimas da turma." }),
-    el("button", { type: "button", class: "btn-apagar", text: "Apagar meus dados sensíveis e meu Caderno (Bloco A, Convicção e reflexões)", onClick: () => (tocar("trava"), dialog.showModal()) }),
+    el("button", { type: "button", class: "btn-apagar", text: "Apagar meus dados sensíveis, meu Caderno e minhas calibrações", onClick: () => (tocar("trava"), dialog.showModal()) }),
     aviso,
     el("p", {}, el("a", { href: "privacidade.html", style: "color:var(--texto-2)", text: "Política de privacidade" })),
     // Só para admin: atalho de teste para passar pela anamnese de novo (as respostas novas substituem as do Ciclo 1).
@@ -626,13 +655,14 @@ function estado(texto, tipo = "", ...extra) {
   }
   usuario = st.user;
   const client = getClient();
-  const [p, c, s, g, k, t] = await Promise.all([
+  const [p, c, s, g, k, t, cal] = await Promise.all([
     client.from("perfis_membros").select("*").eq("user_id", usuario.id).maybeSingle(),
     client.from("anamnese_ciclos").select("*").eq("user_id", usuario.id).eq("ciclo_num", 1).maybeSingle(),
     client.from("anamnese_dados_sensiveis").select("*").eq("user_id", usuario.id).maybeSingle(),
     client.from("progresso_conteudos").select("*").eq("user_id", usuario.id).eq("conteudo_slug", SLUG_COFRE).maybeSingle(),
     client.from("caderno_friccao").select("*").eq("user_id", usuario.id).order("updated_at", { ascending: false }),
     client.from("conteudos").select("slug,titulo"),
+    client.from("calibracoes").select("*").eq("user_id", usuario.id).order("updated_at", { ascending: false }),
   ]);
   if (p.error) return estado(`Não deu para abrir o seu dossiê agora. ${traduzirErro(p.error)}`, "erro");
   perfil = p.data;
@@ -640,6 +670,7 @@ function estado(texto, tipo = "", ...extra) {
   sensiveis = s.data;
   progresso = g.data;
   caderno = k.error ? [] : k.data || [];
+  calibracoes = cal.error ? [] : cal.data || [];
   titulos = new Map((t.data || []).map((x) => [x.slug, x.titulo]));
   if (!perfil || !(perfil.anamnese_ciclo_atual >= 1) || !ciclo) {
     try {

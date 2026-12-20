@@ -371,3 +371,27 @@
   .pf-print blockquote{margin:6pt 0;padding:6pt 10pt;border-left:3px solid #940008;font-style:italic;white-space:pre-wrap}
   .pf-print ul{list-style:none;padding:0;margin:4pt 0}
 }
+
+/* ---------- Microcalibração semanal (PR 2) ---------- */
+.microcal { margin: 28px 0 8px; padding: 20px; border: 1px solid var(--linha, #2a2a2a); border-radius: 14px; background: var(--fundo-2, #121212); min-width: 0; }
+.microcal-rotulo { font-size: 12px; letter-spacing: .08em; text-transform: uppercase; opacity: .7; margin: 0 0 4px; }
+.microcal h3 { margin: 0 0 12px; }
+.microcal-form fieldset { border: 0; margin: 0 0 18px; padding: 0; min-width: 0; }
+.microcal-form legend { font-weight: 600; margin-bottom: 6px; }
+.microcal-opcao { display: inline-flex; gap: 8px; align-items: center; margin: 4px 12px 4px 0; min-height: 44px; }
+.microcal-linha { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px; align-items: center; margin: 8px 0; min-width: 0; }
+.microcal-linha select { min-height: 44px; min-width: 96px; }
+.microcal-linha input[type=range] { flex: 1 1 180px; min-width: 0; }
+.microcal-saida { font-variant-numeric: tabular-nums; font-weight: 600; }
+.microcal-erro { color: #e07a5f; min-height: 1.2em; }
+.microcal-crit { margin: 10px 0; }
+.microcal-crit p, .microcal-alc, .microcal-cobertura { margin: 4px 0; overflow-wrap: anywhere; }
+.microcal-rever { min-height: 44px; margin-top: 12px; }
+.microcal-aviso { opacity: .8; }
+.pf-cal-comparo { margin-top: 16px; }
+.pf-cal-linha { display: grid; grid-template-columns: minmax(0,1fr) auto auto; gap: 8px; padding: 6px 0; min-width: 0; }
+.pf-cal-linha > * { min-width: 0; overflow-wrap: anywhere; }
+.pf-cal-direcao { margin-top: 14px; padding: 12px; border-radius: 12px; border: 1px solid var(--linha, #2a2a2a); }
+.pf-cal-direcao p { margin: 4px 0 0; }
+.pf-cal-vazio { opacity: .75; }
+@media (max-width: 420px) { .pf-cal-linha { grid-template-columns: 1fr; } }

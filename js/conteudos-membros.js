@@ -21,6 +21,7 @@ import {
   temSessaoLocal,
 } from "./auth.js";
 import { montarMidia } from "./molde-midia.js";
+import { MICROCALIBRACAO, CRITERIOS_MICRO, ALCANCES, CCMET, ESCALA_CCMET, feedbackMicro } from "./perfil-dados.js";
 
 // Categorias das Análises (bloco de cada turma).
 const CATEGORIAS = {
@@ -362,6 +363,7 @@ async function abrirItem(item, tipo = "principal") {
     const html = extrairHtml(item);
     if (html) {
       corpo.replaceChildren(iframeIsolado(titulo, { srcdoc: html }, item));
+      anexarMicrocalibracao(corpo, item);
       return;
     }
 
@@ -373,6 +375,7 @@ async function abrirItem(item, tipo = "principal") {
         const resp = await fetch(url, { cache: "no-store" });
         if (!resp.ok) throw new Error("Arquivo indisponível.");
         corpo.replaceChildren(iframeIsolado(titulo, { srcdoc: await resp.text() }, item));
+        anexarMicrocalibracao(corpo, item);
       } else {
         corpo.replaceChildren(
           el(
@@ -1044,3 +1047,127 @@ initAuth().then(() => {
   if (authError && !user) openAuthModal("entrar", { erro: authError });
 });
 
+/* ===================== MICROCALIBRAÇÃO SEMANAL (PR 2) =====================
+   Fica FORA do iframe sandbox, logo abaixo do leitor. Salva só em public.calibracoes
+   (RLS: cada membro só vê a própria linha). Nada de nota total nem ranking. */
+function semanaIso(data = new Date()) {
+  const d = new Date(Date.UTC(data.getFullYear(), data.getMonth(), data.getDate()));
+  const dia = d.getUTCDay() || 7;
+  d.setUTCDate(d.getUTCDate() + 4 - dia);
+  const ano0 = new Date(Date.UTC(d.getUTCFullYear(), 0, 1));
+  const semana = Math.ceil(((d - ano0) / 86400000 + 1) / 7);
+  return `${d.getUTCFullYear()}-W${String(semana).padStart(2, "0")}`;
+}
+
+async function anexarMicrocalibracao(corpo, item) {
+  const slug = String(item?.slug || "").trim().toLowerCase();
+  const cfg = MICROCALIBRACAO[slug];
+  if (!cfg) return;
+  const caixa = el("section", { class: "microcal", "aria-labelledby": "microcal-t" });
+  caixa.append(el("p", { class: "microcal-rotulo", text: "Microcalibração · ~60s" }), el("h3", { id: "microcal-t", text: cfg.titulo }));
+  corpo.append(caixa);
+
+  const client = getClient();
+  const { data: { user } = {} } = await client.auth.getUser();
+  if (!user) {
+    caixa.append(el("p", { class: "microcal-aviso", text: "Entre na Área de Membros para registrar sua calibração desta semana." }));
+    return;
+  }
+  const { data: existente } = await client
+    .from("calibracoes")
+    .select("*")
+    .eq("user_id", user.id)
+    .eq("conteudo_slug", slug)
+    .maybeSingle();
+
+  if (existente) {
+    mostrarResultado(caixa, slug, existente, user.id);
+  } else {
+    desenharFormulario(caixa, slug, null, user.id);
+  }
+}
+
+function desenharFormulario(caixa, slug, anterior, userId) {
+  const cfg = MICROCALIBRACAO[slug];
+  const ant = anterior?.respostas_json || {};
+  const form = el("form", { class: "microcal-form", novalidate: "" });
+  const erro = el("p", { class: "microcal-erro", role: "status" });
+
+  // Passo 1 · Alcance
+  const grupoA = el("fieldset", { class: "microcal-passo" }, el("legend", { text: "Passo 1 · Alcance" }),
+    el("p", { text: `"${cfg.alcance.texto}"` }), el("p", { text: "Essa frase fala de possibilidade, frequência ou garantia?" }));
+  for (const a of ALCANCES) {
+    grupoA.append(el("label", { class: "microcal-opcao" },
+      el("input", { type: "radio", name: "alcance", value: a.v, ...(ant.alcance === a.v ? { checked: "" } : {}) }), el("span", { text: a.t })));
+  }
+
+  // Passo 2 · Régua CC-MET (5 critérios separados)
+  const grupoB = el("fieldset", { class: "microcal-passo" }, el("legend", { text: "Passo 2 · Régua CC-MET" }),
+    el("p", { text: `Argumento: "${cfg.argumento}"` }), el("p", { text: "Avalie cada critério de 1 a 5, separadamente. Não há soma." }));
+  for (const k of CRITERIOS_MICRO) {
+    const c = CCMET.find((x) => x.k === k);
+    const sel = el("select", { name: `crit-${k}`, "aria-label": c.t });
+    sel.append(el("option", { value: "", text: "Escolha…" }));
+    for (const n of ESCALA_CCMET) sel.append(el("option", { value: String(n), text: String(n), ...(String(ant.criterios?.[k]) === String(n) ? { selected: "" } : {}) }));
+    grupoB.append(el("label", { class: "microcal-linha" }, el("span", { text: c.t }), sel));
+  }
+
+  // Passo 3 · Calibração
+  const conf = Number.isFinite(Number(anterior?.confianca_pct)) ? Number(anterior.confianca_pct) : 50;
+  const saida = el("output", { class: "microcal-saida", text: `${conf}%` });
+  const grupoC = el("fieldset", { class: "microcal-passo" }, el("legend", { text: "Passo 3 · Calibração" }),
+    el("label", { class: "microcal-linha" }, el("span", { text: "Qual sua confiança de que sua análise está bem calibrada?" }),
+      el("input", { type: "range", name: "confianca", min: "0", max: "100", step: "5", value: String(conf),
+        oninput: (e) => (saida.textContent = `${e.target.value}%`) })), saida);
+
+  const enviar = el("button", { type: "submit", class: "botao", text: anterior ? "Salvar revisão" : "Enviar calibração" });
+  form.append(grupoA, grupoB, grupoC, erro, enviar);
+  form.addEventListener("submit", async (ev) => {
+    ev.preventDefault();
+    const alcance = form.querySelector('input[name="alcance"]:checked')?.value;
+    const criterios = {};
+    for (const k of CRITERIOS_MICRO) {
+      const v = Number(form.querySelector(`select[name="crit-${k}"]`).value);
+      if (!Number.isInteger(v) || v < 1 || v > 5) { erro.textContent = "Responda os três passos para salvar."; return; }
+      criterios[k] = v;
+    }
+    if (!alcance) { erro.textContent = "Escolha o alcance da frase no passo 1."; return; }
+    const confianca = Number(form.querySelector('input[name="confianca"]').value);
+    enviar.disabled = true;
+    const linha = {
+      user_id: userId,
+      conteudo_slug: slug,
+      semana: semanaIso(),
+      confianca_pct: confianca,
+      clareza: criterios.clareza,
+      relevancia: criterios.relevancia,
+      suficiencia: criterios.suficiencia,
+      forca_inferencial: criterios.forca_inferencial,
+      exatidao: criterios.exatidao,
+      acerto_alcance: alcance === cfg.alcance.gabarito,
+      respostas_json: { alcance, criterios, confianca },
+    };
+    const { data, error } = await getClient()
+      .from("calibracoes")
+      .upsert(linha, { onConflict: "user_id,conteudo_slug" })
+      .select("*")
+      .single();
+    enviar.disabled = false;
+    if (error) { erro.textContent = traduzirErro(error); return; }
+    mostrarResultado(caixa, slug, data, userId);
+  });
+  caixa.replaceChildren(caixa.querySelector(".microcal-rotulo"), caixa.querySelector("h3"), form);
+}
+
+function mostrarResultado(caixa, slug, linha, userId) {
+  const fb = feedbackMicro(slug, linha.respostas_json || {});
+  const blocos = [
+    el("p", { class: "microcal-ok", text: `Calibração registrada (semana ${linha.semana}).` }),
+    el("p", { class: "microcal-alc", text: fb.alcance.texto }),
+    ...fb.criterios.map((c) => el("div", { class: "microcal-crit" },
+      el("strong", { text: `${c.t}: ${c.sua ?? "—"} (referência ${c.ref})` }), el("p", { text: c.texto }))),
+    el("p", { class: "microcal-cobertura", text: fb.cobertura }),
+    el("button", { type: "button", class: "microcal-rever", text: "Revisar minha calibração", onClick: () => desenharFormulario(caixa, slug, linha, userId) }),
+  ];
+  caixa.replaceChildren(caixa.querySelector(".microcal-rotulo"), caixa.querySelector("h3"), ...blocos);
+}

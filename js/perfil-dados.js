@@ -178,6 +178,7 @@ export const SELOS = [
   { k: "debate", t: "Primeiro Debate", d: "Acende quando você concluir o seu primeiro debate." },
   { k: "protocolo", t: "Protocolo Completo", d: "Acende quando os 6 passos do Cofre estiverem feitos." },
   { k: "reavaliacao", t: "Reavaliação 90d", d: "Acende quando você fizer a reavaliação do fim do ciclo." },
+  { k: "calibracao", t: "1ª Calibração Semanal", d: "Acende quando você registrar a sua primeira microcalibração." },
 ];
 
 /* ---------- Utilitários ---------- */
@@ -365,4 +366,72 @@ export function diaDoCiclo(concluidaEm) {
   const hoje = new Date();
   const d = Math.floor((Date.UTC(hoje.getFullYear(), hoje.getMonth(), hoje.getDate()) - Date.UTC(ini.getFullYear(), ini.getMonth(), ini.getDate())) / um) + 1;
   return Math.max(1, Math.min(CICLO_DIAS, d));
+}
+
+/* ---------- Microcalibração semanal (60–90s) · PR 2 ----------
+   Um bloco por conteúdo (chave = conteudo_slug). Para o Debate 04 ou um Guia, basta
+   acrescentar outro bloco com a mesma forma. Nada de nota total: cada critério fica separado.
+   "ref" é a leitura pedagógica do argumento; "perto" = diferença de até 1 ponto. */
+export const MICROCALIBRACAO = {
+  "debate-03": {
+    titulo: "Microcalibração · Debate 03",
+    alcance: {
+      texto: "Uma pessoa religiosa pode manter convicções e, ao mesmo tempo, examiná-las criticamente.",
+      gabarito: "possibilidade",
+      porque: "A frase fala de capacidade (\"pode\"). Não diz que isso acontece sempre (frequência) nem que é garantido (garantia).",
+    },
+    argumento:
+      "Um estudo isolado encontrou mais bem-estar entre frequentadores de comunidades religiosas. Logo, a religião prova que a fé é verdadeira para todos.",
+    criterios: {
+      clareza: { ref: 5, porque: "A frase é direta: dá para ver o que está sendo afirmado. Clareza alta não garante que o raciocínio funcione." },
+      relevancia: { ref: 1, porque: "Bem-estar é um efeito prático. Ele não diz se a crença é verdadeira. A razão fala de conforto; a conclusão fala de verdade." },
+      suficiencia: { ref: 1, porque: "Mesmo que o estudo esteja certo, ele não basta para concluir que a fé é verdadeira para todos. Faltaria mostrar algo sobre o conteúdo da crença." },
+      forca_inferencial: { ref: 1, porque: "O salto é do efeito para a verdade. Uma crença pode trazer conforto e, ainda assim, não ser verdadeira." },
+      exatidao: { ref: 3, porque: "O dado pode estar correto, mas é um estudo isolado. Sem replicação e sem comparação mais ampla, ele sustenta pouco." },
+    },
+    cobertura: "Um estudo isolado não estabelece uma conclusão geral. Vale checar se o resultado se repete em outros contextos.",
+  },
+};
+
+export const CRITERIOS_MICRO = ["clareza", "relevancia", "suficiencia", "forca_inferencial", "exatidao"];
+
+// Feedback explicativo: nunca "certo/errado" seco; mostra o porquê de cada critério e separa
+// efeito prático de sustentação inferencial. Não soma nada.
+export function feedbackMicro(slug, respostas) {
+  const cfg = MICROCALIBRACAO[slug];
+  if (!cfg) return null;
+  const alcanceOk = respostas?.alcance === cfg.alcance.gabarito;
+  const alcance = {
+    acertou: alcanceOk,
+    escolha: respostas?.alcance || null,
+    texto: alcanceOk
+      ? `Você leu o alcance certo. ${cfg.alcance.porque}`
+      : `A leitura mais precisa é ${cfg.alcance.gabarito}. ${cfg.alcance.porque}`,
+  };
+  const criterios = CRITERIOS_MICRO.map((k) => {
+    const sua = Number(respostas?.criterios?.[k]);
+    const ref = cfg.criterios[k].ref;
+    const perto = Number.isFinite(sua) && Math.abs(sua - ref) <= 1;
+    return {
+      k,
+      t: CCMET.find((c) => c.k === k)?.t || k,
+      sua: Number.isFinite(sua) ? sua : null,
+      ref,
+      perto,
+      texto: `${cfg.criterios[k].porque}${perto ? " Sua leitura ficou perto dessa referência." : " Compare com a sua nota e veja o que mudaria no seu raciocínio."}`,
+    };
+  });
+  return { alcance, criterios, cobertura: cfg.cobertura };
+}
+
+// Direção da microcalibração (espelho): confiança × prática, sem nota total.
+export function direcaoCalibracao(linha) {
+  const cfg = linha ? MICROCALIBRACAO[linha.conteudo_slug] : null;
+  if (!cfg) return null;
+  const conf = Math.max(0, Math.min(100, Number(linha.confianca_pct) || 0)) / 100;
+  const perto = CRITERIOS_MICRO.filter((k) => Math.abs(Number(linha[k]) - cfg.criterios[k].ref) <= 1).length;
+  const pratica = 0.5 * (linha.acerto_alcance ? 1 : 0) + 0.5 * (perto / CRITERIOS_MICRO.length);
+  if (conf - pratica > 0.25) return { tipo: "frente", t: "Confiança à frente da prática", d: "Nesta calibração você se sentiu mais seguro do que a sua leitura sustentou. Vale desacelerar antes de concluir." };
+  if (pratica - conf > 0.25) return { tipo: "cautela", t: "Cautela maior que a confiança", d: "Sua leitura saiu mais firme do que você se deu crédito. Vale confiar mais no que já sustentou." };
+  return { tipo: "alinhada", t: "Confiança e prática alinhadas", d: "Nesta calibração, o quanto você confiou acompanhou o que a sua leitura sustentou." };
 }
