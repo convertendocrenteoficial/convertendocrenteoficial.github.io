@@ -178,6 +178,7 @@ export const SELOS = [
   { k: "debate", t: "Primeiro Debate", d: "Acende quando você concluir o seu primeiro debate." },
   { k: "protocolo", t: "Protocolo Completo", d: "Acende quando os 6 passos do Cofre estiverem feitos." },
   { k: "reavaliacao", t: "Reavaliação 90d", d: "Acende quando você fizer a reavaliação do fim do ciclo." },
+  { k: "calibracao", t: "1ª Calibração Semanal", d: "Acende quando você fizer a sua primeira microcalibração." },
 ];
 
 /* ---------- Utilitários ---------- */
@@ -366,3 +367,89 @@ export function diaDoCiclo(concluidaEm) {
   const d = Math.floor((Date.UTC(hoje.getFullYear(), hoje.getMonth(), hoje.getDate()) - Date.UTC(ini.getFullYear(), ini.getMonth(), ini.getDate())) / um) + 1;
   return Math.max(1, Math.min(CICLO_DIAS, d));
 }
+
+/* ===================== MICROCALIBRAÇÃO SEMANAL (60–90s) =====================
+   Um exercício por conteúdo, guardado por slug. Para um debate ou guia novo, basta
+   acrescentar uma entrada aqui com o mesmo formato: o painel e o perfil leem deste mapa.
+   CC-MET: os 5 critérios ficam sempre separados; nada aqui soma ou ranqueia. */
+export const MICROCALIBRACOES = {
+  "debate-03-a-mesma-regua": {
+    titulo: "Debate 03 · A mesma régua",
+    alcance: {
+      frase: "Em algumas pesquisas, pessoas que frequentam cultos com regularidade relatam, em média, mais bem-estar do que as que não frequentam.",
+      gabarito: "frequencia",
+      porque: {
+        possibilidade:
+          "Possibilidade seria só “pode acontecer”. A frase vai além: relata algo que apareceu, em média, nos dados de pesquisas. Mas ainda não promete nada para cada pessoa.",
+        frequencia:
+          "A frase descreve uma regularidade observada num grupo: o que aparece em média nas pesquisas. Ela não diz que vai acontecer com todo mundo, nem explica por que acontece.",
+        garantia:
+          "Garantia seria “sempre” ou “com todo mundo”. A frase fala de média em algumas pesquisas: ela não garante o resultado para cada pessoa e nem diz qual é a causa.",
+      },
+    },
+    argumento:
+      "Um estudo encontrou que pessoas religiosas relatam mais bem-estar do que as não religiosas. Logo, a religião prova que a fé é verdadeira para todos.",
+    ref: { clareza: 4, relevancia: 2, suficiencia: 1, forca_inferencial: 1, exatidao: 3 },
+    leituras: {
+      clareza:
+        "Dá para entender o que a frase quer dizer, mas “a religião” e “verdadeira para todos” são amplos: qual religião, qual fé, verdadeira em que sentido? Clara o bastante para ser avaliada, não totalmente precisa.",
+      relevancia:
+        "Bem-estar fala de efeito prático: como as pessoas se sentem. A conclusão fala de verdade: se o que a fé afirma corresponde à realidade. Uma coisa encosta na outra, mas não é a mesma pergunta.",
+      suficiencia:
+        "Um estudo isolado, sobre relato de bem-estar, não basta nem para dizer que a religião causa bem-estar, quanto mais para provar a verdade de uma fé. Faltariam outras evidências, de outro tipo.",
+      forca_inferencial:
+        "É o ponto central. Do fato de uma crença fazer bem não decorre que ela seja verdadeira: algo pode confortar e estar errado, ou incomodar e estar certo. Além disso, o salto vai de uma média para “todos”.",
+      exatidao:
+        "A premissa tem algum apoio: há pesquisas que encontram associação entre religiosidade e bem-estar. Mas “um estudo” e “prova” exageram o que esses dados mostram, e associação não é causa.",
+    },
+  },
+};
+
+export const microDe = (slug) => MICROCALIBRACOES[String(slug || "")] || null;
+
+// Semana ISO 8601 no formato "2026-W51".
+export function semanaIso(d = new Date()) {
+  const t = new Date(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()));
+  const dia = t.getUTCDay() || 7;
+  t.setUTCDate(t.getUTCDate() + 4 - dia);
+  const ano = t.getUTCFullYear();
+  const semana = Math.ceil(((t - Date.UTC(ano, 0, 1)) / 864e5 + 1) / 7);
+  return `${ano}-W${String(semana).padStart(2, "0")}`;
+}
+
+// Mesma régua do perfil: "perto da referência" = diferença de até 1 ponto.
+export function comparaCriterio(v, ref) {
+  v = Number(v);
+  if (!(v >= 1)) return "";
+  const d = v - ref;
+  if (Math.abs(d) <= 1) return "Sua leitura ficou perto da referência. Esse é um hábito em prática.";
+  if (d > 1) return "Você deu mais força a este critério do que a referência. Ponto de treino: perguntar se a razão realmente sustenta a conclusão, e não só se ela soa bem ou faz bem.";
+  return "Você foi mais exigente que a referência aqui. Vale conferir se o argumento não cumpre este critério melhor do que pareceu.";
+}
+
+// Direção da calibração de uma microcalibração: compara a confiança marcada com a prática
+// (alcance + critérios perto da referência). Os números ficam só aqui; a tela mostra frases.
+export function direcaoCalibracao(cal) {
+  const m = microDe(cal?.conteudo_slug);
+  if (!m || !cal) return null;
+  const perto = CCMET.filter((c) => Number(cal[c.k]) >= 1 && Math.abs(Number(cal[c.k]) - m.ref[c.k]) <= 1).length;
+  const pratica = 0.5 * (cal.acerto_alcance ? 1 : 0) + 0.5 * (perto / 5);
+  const conf = Math.max(0, Math.min(100, Number(cal.confianca_pct) || 0)) / 100;
+  const tipo = conf - pratica > 0.25 ? "frente" : pratica - conf > 0.2 ? "rigor" : "alinhada";
+  return { tipo, perto };
+}
+
+export const LEITURAS_MICRO = {
+  alinhada: {
+    t: "Calibração alinhada",
+    d: "A confiança que você marcou combina com o que a sua análise mostrou. É isso que a microcalibração treina: saber o quanto você sabe.",
+  },
+  frente: {
+    t: "Confiança à frente da prática",
+    d: "Você marcou mais confiança do que a análise sustentou desta vez. O treino: antes de bater o martelo, perguntar “isso fala do efeito ou da verdade?” e “até onde isso vai?”.",
+  },
+  rigor: {
+    t: "Cautela maior que a confiança",
+    d: "Sua análise ficou melhor do que a confiança que você marcou. Boa cautela. O treino é confiar um pouco mais no próprio método quando ele já está funcionando.",
+  },
+};

@@ -7,6 +7,7 @@ import { initAuth, getClient, getState, getDisplayName, traduzirErro } from "./a
 import {
   CCMET, CICLO_DIAS, HABILIDADES, LEITURAS_ESPELHO, PROTOCOLO, SELOS, SLUG_COFRE, CHAVE_ADIADA,
   achar, avatarDe, buscarTurma, calmo, diaDoCiclo, espelho, fraseTrilha, guardarLocal, iniciais, proximoPasso,
+  LEITURAS_MICRO, microDe, direcaoCalibracao,
 } from "./perfil-dados.js";
 import { tocar, botaoSom } from "./sons.js";
 
@@ -41,6 +42,7 @@ const IC = {
 
 let usuario, perfil, ciclo, sensiveis, progresso;
 let caderno = []; // linhas de caderno_friccao (só do próprio membro)
+let calibracao = null; // microcalibração semanal mais recente (calibracoes)
 let titulos = new Map(); // slug -> título do conteúdo
 let cardIdx = 0;
 function card(classe, ...filhos) {
@@ -129,25 +131,51 @@ function cardProximoPasso() {
   );
 }
 
-/* ---------- 3. Régua CC-MET ---------- */
+/* ---------- 3. Régua CC-MET: entrada (anamnese) × última microcalibração ---------- */
+// Cada critério fica separado. Como os dois exercícios têm argumentos diferentes, a comparação
+// honesta é a DISTÂNCIA até a referência de cada um, critério por critério (nunca uma soma).
+function barra(v, ref, classe = "") {
+  const fill = el("i");
+  const b = el("span", { class: `pf-barra ${classe}`.trim(), "aria-hidden": "true" }, fill, el("span", { class: "ref", style: `left:${(ref / 5) * 100}%` }));
+  return { b, fill, pct: ((Number(v) || 0) / 5) * 100 };
+}
+
 function cardRegua() {
   const notas = ciclo?.bloco_c?.ccmet || {};
+  const micro = calibracao ? microDe(calibracao.conteudo_slug) : null;
+  const temCal = Boolean(micro);
   const lista = el("div", { class: "pf-regua" });
   CCMET.forEach((c, i) => {
     const v = Number(notas[c.k]) || 0;
-    const fill = el("i");
+    const e = barra(v, c.ref);
+    const vc = temCal ? Number(calibracao[c.k]) || 0 : 0;
+    const rc = temCal ? micro.ref[c.k] : 0;
+    const k = temCal ? barra(vc, rc, "cal") : null;
+
+    let tendencia = null;
+    if (temCal && v && vc) {
+      const dE = Math.abs(v - c.ref);
+      const dC = Math.abs(vc - rc);
+      tendencia = dC < dE ? ["mais-perto", "Mais perto da referência"] : dC > dE ? ["mais-longe", "Mais longe da referência"] : ["igual", "Mesma distância"];
+    }
+
     const nota = el(
       "div",
       { class: "pf-crit-nota", id: `nota-${c.k}`, hidden: true },
       el("span", {}, el("b", { text: "O que avalia: " }), c.avalia),
-      el("span", {}, el("b", { text: "Na frase do desafio: " }), c.leitura),
-      el("span", { text: comparar(v, c.ref) })
+      el("span", {}, el("b", { text: "Na entrada (desafio da anamnese): " }), c.leitura),
+      el("span", { text: comparar(v, c.ref) }),
+      temCal ? el("span", {}, el("b", { text: `Na última calibração (${micro.titulo}): ` }), micro.leituras[c.k]) : null,
+      temCal ? el("span", { text: comparar(vc, rc) }) : null
     );
     const botao = el(
       "button",
       { type: "button", class: "pf-crit-bt", "aria-expanded": "false", "aria-controls": `nota-${c.k}` },
-      el("span", { class: "pf-crit-topo" }, el("span", { text: c.t }), el("small", { text: v ? `Você: ${v} de 5 · Referência: ${c.ref}` : "Sem resposta" })),
-      el("span", { class: "pf-barra", "aria-hidden": "true" }, fill, el("span", { class: "ref", style: `left:${(c.ref / 5) * 100}%` }))
+      el("span", { class: "pf-crit-topo" }, el("span", { text: c.t }), tendencia ? el("small", { class: `pf-tend ${tendencia[0]}`, text: tendencia[1] }) : el("small", { text: v ? `Você: ${v} de 5 · Referência: ${c.ref}` : "Sem resposta" })),
+      temCal ? el("span", { class: "pf-barra-rot", text: `Entrada · você ${v || "—"} · ref. ${c.ref}` }) : null,
+      e.b,
+      temCal ? el("span", { class: "pf-barra-rot", text: `Última calibração · você ${vc || "—"} · ref. ${rc}` }) : null,
+      k ? k.b : null
     );
     const item = el("div", { class: "pf-crit" }, botao, nota);
     botao.addEventListener("click", () => {
@@ -158,15 +186,30 @@ function cardRegua() {
       item.classList.toggle("aberto", abrir);
     });
     lista.append(item);
-    if (calmo()) fill.style.width = `${(v / 5) * 100}%`;
-    else setTimeout(() => ((fill.style.width = `${(v / 5) * 100}%`), tocar("barra")), 500 + i * 120);
+    const encher = () => {
+      e.fill.style.width = `${e.pct}%`;
+      if (k) k.fill.style.width = `${k.pct}%`;
+    };
+    if (calmo()) encher();
+    else setTimeout(() => (encher(), tocar("barra")), 500 + i * 120);
   });
   return card(
     "",
-    el("p", { class: "pf-rotulo", text: "Sua Régua CC-MET · Ciclo 1" }),
-    el("p", { text: "Como você calibrou o argumento do desafio, critério por critério. Os cinco ficam separados de propósito: um argumento pode ser forte num e fraco no outro. Toque em um critério para abrir a nota." }),
+    el("p", { class: "pf-rotulo", text: temCal ? "Sua Régua CC-MET · entrada × última calibração" : "Sua Régua CC-MET · Ciclo 1" }),
+    el("p", {
+      text: temCal
+        ? "Critério por critério, quanto a sua leitura ficou perto da referência na entrada e na microcalibração mais recente. Os cinco ficam separados de propósito. Toque em um critério para abrir a nota."
+        : "Como você calibrou o argumento do desafio, critério por critério. Os cinco ficam separados de propósito: um argumento pode ser forte num e fraco no outro. Toque em um critério para abrir a nota.",
+    }),
     lista,
-    el("div", { class: "pf-legenda", "aria-hidden": "true" }, el("span", { class: "sua", text: "Sua calibração" }), el("span", { class: "refl", text: "Referência pedagógica" }))
+    el(
+      "div",
+      { class: "pf-legenda", "aria-hidden": "true" },
+      el("span", { class: "sua", text: temCal ? "Entrada" : "Sua calibração" }),
+      temCal ? el("span", { class: "cal", text: "Última calibração" }) : null,
+      el("span", { class: "refl", text: "Referência pedagógica" })
+    ),
+    temCal ? null : el("p", { class: "pf-nota", text: "Faça a microcalibração do Debate 03 (na faixa embaixo da análise) para ver aqui a sua evolução critério por critério." })
   );
 }
 
@@ -200,7 +243,23 @@ function cardEspelho() {
       { class: "pf-duo" },
       el("div", {}, el("h5", { text: "Ponto forte" }), el("strong", { text: e.forte.t }), el("p", { text: e.forte.d })),
       el("div", {}, el("h5", { text: "Hábito-foco dos 90 dias" }), el("strong", { text: e.foco.t }), el("p", { text: e.foco.d }))
-    )
+    ),
+    blocoMicroEspelho()
+  );
+}
+
+// Direção da microcalibração mais recente: alinhada, confiança à frente ou cautela maior.
+function blocoMicroEspelho() {
+  const dir = direcaoCalibracao(calibracao);
+  if (!dir) return null;
+  const l = LEITURAS_MICRO[dir.tipo];
+  const m = microDe(calibracao.conteudo_slug);
+  return el(
+    "div",
+    { class: `pf-leitura pf-leitura-micro ${dir.tipo}` },
+    el("small", { text: `Microcalibração mais recente · ${m.titulo} · confiança ${calibracao.confianca_pct}%` }),
+    el("h4", { text: l.t }),
+    el("p", { text: l.d })
   );
 }
 
@@ -522,7 +581,7 @@ async function exportar(tipo) {
 /* ---------- 7. Selos + rodapé LGPD ---------- */
 function cardSelos() {
   const feitos = PROTOCOLO.filter((p) => progresso?.protocolo_passos?.[p.k]).length;
-  const ativos = { anamnese: true, debate: false, protocolo: feitos === 6, reavaliacao: Boolean(ciclo?.desfecho_conviccao) };
+  const ativos = { anamnese: true, debate: false, protocolo: feitos === 6, reavaliacao: Boolean(ciclo?.desfecho_conviccao), calibracao: Boolean(calibracao) };
   return card(
     "",
     el("p", { class: "pf-rotulo", text: "Selos da sua jornada" }),
@@ -554,9 +613,9 @@ function rodapeLgpd() {
     el(
       "div",
       { class: "pf-dialog-corpo" },
-      el("h2", { id: "pf-apagar-t", text: "Apagar seus dados sensíveis e o seu Caderno?" }),
-      el("p", { text: "Isso apaga de vez: as respostas da Trajetória pessoal (Bloco A), a convicção do seu Cofre e todas as reflexões do seu Caderno de Fricção. Se quiser guardar uma cópia, exporte o Caderno antes." }),
-      el("p", { text: "Sua conta, seu acesso, sua régua e seu checklist continuam." }),
+      el("h2", { id: "pf-apagar-t", text: "Apagar seus dados sensíveis, o seu Caderno e as suas calibrações?" }),
+      el("p", { text: "Isso apaga de vez: as respostas da Trajetória pessoal (Bloco A), a convicção do seu Cofre, todas as reflexões do seu Caderno de Fricção e as suas microcalibrações semanais. Se quiser guardar uma cópia, exporte o Caderno antes." }),
+      el("p", { text: "Sua conta, seu acesso, a régua da sua anamnese e seu checklist continuam." }),
       status,
       el("div", { class: "pf-dialog-acoes" }, nao, sim)
     )
@@ -565,16 +624,18 @@ function rodapeLgpd() {
     sim.disabled = true;
     status.textContent = "";
     const client = getClient();
-    const [a, b] = await Promise.all([
+    const [a, b, cl] = await Promise.all([
       client.from("anamnese_dados_sensiveis").delete().eq("user_id", usuario.id),
       client.from("caderno_friccao").delete().eq("user_id", usuario.id),
+      client.from("calibracoes").delete().eq("user_id", usuario.id),
     ]);
+    if (!cl.error) calibracao = null;
     sim.disabled = false;
     if (!a.error) sensiveis = null;
     if (!b.error) caderno = [];
     const cad = document.querySelector(".pf-caderno");
     if (cad) desenharCaderno(cad);
-    const error = a.error || b.error;
+    const error = a.error || b.error || cl.error;
     if (error) {
       const cofre = document.querySelector(".pf-cofre");
       if (cofre && !a.error) desenharCofre(cofre);
@@ -585,7 +646,7 @@ function rodapeLgpd() {
     dialog.close();
     const cofre = document.querySelector(".pf-cofre");
     if (cofre) desenharCofre(cofre);
-    aviso.textContent = "Pronto: seus dados sensíveis e o seu Caderno foram apagados. Sua conta continua ativa.";
+    aviso.textContent = "Pronto: seus dados sensíveis, o seu Caderno e as suas calibrações foram apagados. Sua conta continua ativa. Recarregue a página para ver o perfil atualizado.";
   });
   document.body.append(dialog);
   const aviso = el("p", { role: "status", "aria-live": "polite" });
@@ -594,7 +655,7 @@ function rodapeLgpd() {
     { class: "pf-lgpd", "aria-labelledby": "pf-lgpd-t" },
     el("h2", { id: "pf-lgpd-t", text: "Privacidade & LGPD" }),
     el("p", { text: "Suas respostas são suas: ninguém da comunidade vê o seu dossiê. O planejamento das pautas usa só contagens anônimas da turma." }),
-    el("button", { type: "button", class: "btn-apagar", text: "Apagar meus dados sensíveis e meu Caderno (Bloco A, Convicção e reflexões)", onClick: () => (tocar("trava"), dialog.showModal()) }),
+    el("button", { type: "button", class: "btn-apagar", text: "Apagar meus dados (Bloco A, Convicção, Caderno e calibrações)", onClick: () => (tocar("trava"), dialog.showModal()) }),
     aviso,
     el("p", {}, el("a", { href: "privacidade.html", style: "color:var(--texto-2)", text: "Política de privacidade" })),
     // Só para admin: atalho de teste para passar pela anamnese de novo (as respostas novas substituem as do Ciclo 1).
@@ -626,13 +687,14 @@ function estado(texto, tipo = "", ...extra) {
   }
   usuario = st.user;
   const client = getClient();
-  const [p, c, s, g, k, t] = await Promise.all([
+  const [p, c, s, g, k, t, cb] = await Promise.all([
     client.from("perfis_membros").select("*").eq("user_id", usuario.id).maybeSingle(),
     client.from("anamnese_ciclos").select("*").eq("user_id", usuario.id).eq("ciclo_num", 1).maybeSingle(),
     client.from("anamnese_dados_sensiveis").select("*").eq("user_id", usuario.id).maybeSingle(),
     client.from("progresso_conteudos").select("*").eq("user_id", usuario.id).eq("conteudo_slug", SLUG_COFRE).maybeSingle(),
     client.from("caderno_friccao").select("*").eq("user_id", usuario.id).order("updated_at", { ascending: false }),
     client.from("conteudos").select("slug,titulo"),
+    client.from("calibracoes").select("*").eq("user_id", usuario.id).order("updated_at", { ascending: false }).limit(1),
   ]);
   if (p.error) return estado(`Não deu para abrir o seu dossiê agora. ${traduzirErro(p.error)}`, "erro");
   perfil = p.data;
@@ -640,6 +702,7 @@ function estado(texto, tipo = "", ...extra) {
   sensiveis = s.data;
   progresso = g.data;
   caderno = k.error ? [] : k.data || [];
+  calibracao = cb.error ? null : (cb.data || [])[0] || null;
   titulos = new Map((t.data || []).map((x) => [x.slug, x.titulo]));
   if (!perfil || !(perfil.anamnese_ciclo_atual >= 1) || !ciclo) {
     try {

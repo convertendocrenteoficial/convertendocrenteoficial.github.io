@@ -2,6 +2,14 @@
 
 O que mudou em cada envio, do mais novo pro mais antigo.
 
+## 20/12/2026: Microcalibração semanal (60 segundos)
+
+- Embaixo da análise do Debate 03 apareceu a faixa "Microcalibração · ~60s". São 3 passos rápidos (alcance de uma frase, régua CC-MET num argumento novo e a sua confiança de 0% a 100%) e depois vem uma devolutiva que explica o porquê de cada critério. Sem nota e sem soma.
+- Meu Perfil: a Régua CC-MET compara, critério por critério, a entrada (anamnese) com a última calibração. O Espelho mostra a direção da calibração mais recente e há um selo novo, "1ª Calibração Semanal". O botão de apagar dados também apaga as calibrações.
+- Privacidade: um parágrafo novo na parte 09 sobre as microcalibrações.
+- Banco: tabela nova calibracoes (migration 20261220130000_calibracoes.sql). Cache do app atualizado (VERSAO v20).
+- Arquivos: conteudos.html, js/conteudos-membros.js, js/perfil-dados.js, js/meu-perfil.js, perfil.css, privacidade.html, sw.js, docs/spec-anamnese-perfil.md, supabase/migrations/20261220130000_calibracoes.sql, HISTORICO.md.
+
 ## 20/12/2026: Caderno de Fricção, Modo Papel e privacidade da Área de Membros
 
 - O botão "Registrar minha reflexão" das análises agora salva de verdade: o texto vai para o Caderno de Fricção do membro (no Supabase) e aparece "Salvo no seu Caderno de Fricção". Antes, o texto sumia ao fechar a análise.
