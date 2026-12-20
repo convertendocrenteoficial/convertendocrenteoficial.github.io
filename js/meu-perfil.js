@@ -11,7 +11,7 @@ import {
   lenteDe, calcularLenteDoCiclo, contrapontoDe, imagemLente, SLUG_CONTRAPONTO, LENTES,
 } from "./perfil-dados.js";
 import { tocar, botaoSom } from "./sons.js";
-import { criarBoneco, abrirRevelacao, abrirVideoFrase, videoSaindo } from "./boneco-nietzsche.js";
+import { criarBoneco, abrirRevelacao, abrirVideoFrase } from "./boneco-nietzsche.js";
 import { abrirCardStories, iniciaisLente } from "./card-stories.js";
 
 const raiz = document.querySelector("[data-perfil]");
@@ -128,7 +128,26 @@ function animarLargura(elemento, pct) {
 /* ---------- 1b. Companheiro de Mesa · Lente do Ciclo ---------- */
 // Só usa Bloco B (hábitos), Bloco C (prática), Bloco D (habilidade-foco) e calibracoes.
 // Nada do Bloco A (dados sensíveis). Não é rótulo de personalidade nem nota.
+// Quadro vivo (teste no Popper): o filósofo de corpo inteiro, animado, saindo do quadradinho.
+// Para outro filósofo: camadas corpo/cabeca/palpebras/fundo.webp em assets/<slug>/ e quadro_vivo na lente.
+function quadroVivo(lente) {
+  const b = lente.quadro_vivo;
+  const camada = (nome) => el("img", { class: `pq-${nome}`, src: `${b}${nome}.webp`, alt: "", "aria-hidden": "true", decoding: "async", draggable: "false" });
+  return el(
+    "div",
+    { class: "pf-lente-retrato pq", role: "img", "aria-label": `${lente.nome}, de corpo inteiro` },
+    el("div", { class: "pq-moldura" }, camada("fundo")),
+    el("div", { class: "pq-sombra", "aria-hidden": "true" }),
+    el(
+      "div",
+      { class: "pq-rig" },
+      el("div", { class: "pq-respira" }, camada("corpo"), el("div", { class: "pq-cabeca-g" }, camada("cabeca"), camada("palpebras")))
+    )
+  );
+}
+
 function retratoLente(lente) {
+  if (lente.quadro_vivo) return quadroVivo(lente);
   const box = el("div", { class: "pf-lente-retrato" });
   const fallback = () => box.replaceChildren(el("span", { class: "pf-lente-mono", "aria-hidden": "true", text: iniciaisLente(lente.nome) }));
   const img = el("img", { src: imagemLente(lente.slug), alt: `Retrato de ${lente.nome}`, width: "112", height: "140", loading: "lazy", decoding: "async" });
@@ -206,17 +225,9 @@ function cardLente() {
 
   // Lente com boneco (Nietzsche): em pé, animado, com a voz gravada; o retrato pequeno sai do topo.
   const boneco = lente.boneco ? criarBoneco(lente) : null;
-  // video_3d (teste no Popper): o vídeo sai do retrato em 3D, sem abrir tela por cima.
-  const retrato = boneco ? null : retratoLente(lente);
-  const tocarVideo = () => (lente.video_3d && retrato ? videoSaindo(lente, retrato) : abrirVideoFrase(lente));
   if (lente.video && revelarLente) {
     revelarLente = false;
-    if (lente.video_3d && retrato)
-      setTimeout(() => {
-        retrato.scrollIntoView({ block: "center", behavior: calmo() ? "auto" : "smooth" });
-        setTimeout(() => videoSaindo(lente, retrato, { legenda: "Sua Lente do Ciclo" }), calmo() ? 0 : 500);
-      }, calmo() ? 0 : 400);
-    else setTimeout(() => abrirRevelacao(lente), calmo() ? 0 : 400);
+    setTimeout(() => abrirRevelacao(lente), calmo() ? 0 : 400);
   }
   const c = card(
     `pf-lente${revelarLente && !calmo() ? " pf-lente-revela" : ""}`,
@@ -224,7 +235,7 @@ function cardLente() {
     el(
       "div",
       { class: "pf-lente-topo" },
-      retrato,
+      boneco ? null : retratoLente(lente),
       el(
         "div",
         {},
@@ -236,7 +247,7 @@ function cardLente() {
     boneco ? boneco.palco : null,
     boneco ? el("p", { class: "nz-dica", text: "Toque nele." }) : null,
     lente.video
-      ? el("div", { class: "nz-play-linha" }, el("button", { type: "button", class: "nz-play", "aria-label": `Ouvir a frase de ${lente.nome}`, onClick: () => (boneco?.calar(), tocarVideo()) }, el("span", { class: "nz-play-ico", "aria-hidden": "true", text: "▶" }), lente.fem ? "Ouvir a frase dela" : "Ouvir a frase dele"))
+      ? el("div", { class: "nz-play-linha" }, el("button", { type: "button", class: "nz-play", "aria-label": `Ouvir a frase de ${lente.nome}`, onClick: () => (boneco?.calar(), abrirVideoFrase(lente)) }, el("span", { class: "nz-play-ico", "aria-hidden": "true", text: "▶" }), lente.fem ? "Ouvir a frase dela" : "Ouvir a frase dele"))
       : null,
     boneco ? boneco.balao : null,
     el("blockquote", { class: "pf-lente-frase", text: `“${lente.frase_card}”` }),

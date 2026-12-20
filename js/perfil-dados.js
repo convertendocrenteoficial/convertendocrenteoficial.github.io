@@ -495,7 +495,7 @@ export const LENTES = [
     pergunta_contraponto: "Onde você pode estar exigindo certeza demais num tema em que suspender o juízo por enquanto seria mais honesto?",
     // Vídeo enviado pelo vivek: "Ouvir a frase dele" e o fim da anamnese.
     video: "assets/popper/frase-card.mp4",
-    video_capa: "assets/popper/frase-card-capa.webp", video_3d: true },
+    video_capa: "assets/popper/frase-card-capa.webp", quadro_vivo: "assets/popper/" },
   { slug: "tomas-de-aquino", nome: "Tomás de Aquino", subtitulo: "Advogado da Melhor Objeção", contraponto_slug: "nietzsche",
     criterio_gatilho: "Hábito firme de reconstruir a melhor versão do argumento contrário (item 7).",
     treina: "Defender a tese do outro melhor do que ele antes de discordar.",
