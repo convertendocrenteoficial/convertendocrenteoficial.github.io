@@ -21,9 +21,11 @@ import {
 } from "./auth.js";
 import { montarMidia } from "./molde-midia.js";
 
+// Categorias das Análises (bloco de cada turma).
 const CATEGORIAS = {
   debates_tematicos: "Debates Temáticos",
   clube_do_livro: "Clube do Livro",
+  guias_leitura_friccao: "Guias de Leitura e Fricção",
 };
 const ROLE_LABEL = { membro: "Membro", debates: "Membro", admin: "Admin" };
 
@@ -164,13 +166,22 @@ function fecharLeitor() {
   limparLeitor();
 }
 
+// Abre a análise sempre no modo noturno (escuro), mesmo com o celular no modo claro.
+function forcarEscuro(html) {
+  const extra =
+    '<meta name="color-scheme" content="dark">' +
+    "<style>:root{color-scheme:dark!important}html,body{background:#111113}</style>" +
+    '<script>addEventListener("DOMContentLoaded",function(){var d=document.getElementById("th-d");if(d){d.checked=true;}document.documentElement.setAttribute("data-theme","dark");});<\/script>';
+  return /<head[^>]*>/i.test(html) ? html.replace(/<head[^>]*>/i, (m) => m + extra) : extra + html;
+}
+
 function iframeIsolado(titulo, { src, srcdoc }) {
   const f = document.createElement("iframe");
   f.className = "leitor-frame";
   f.setAttribute("sandbox", "allow-scripts allow-popups");
   f.setAttribute("referrerpolicy", "no-referrer");
   f.setAttribute("title", titulo);
-  if (srcdoc) f.srcdoc = srcdoc;
+  if (srcdoc) f.srcdoc = forcarEscuro(srcdoc);
   else f.src = src;
   return f;
 }
@@ -446,20 +457,14 @@ function chip(texto, ativo, onClick) {
 
 function renderFiltros() {
   if (!elFiltros) return;
-  const turmasLib = acesso.turmas.filter((t) => acesso.liberadas.has(String(t.id)));
-  const linhaTurma = el("div", { class: "filtro-linha", role: "group", "aria-label": "Filtrar por turma" });
-  if (turmasLib.length > 1) linhaTurma.append(chip("Todas as turmas", filtroTurma === "todas", () => setFiltro("turma", "todas")));
-  for (const t of turmasLib) {
-    linhaTurma.append(chip(t.nome, filtroTurma === String(t.id) || turmasLib.length === 1, () => setFiltro("turma", String(t.id))));
-  }
+  // As turmas aparecem como blocos separados; aqui o filtro é só por categoria.
   const linhaCat = el(
     "div",
     { class: "filtro-linha", role: "group", "aria-label": "Filtrar por categoria" },
     chip("Tudo", filtroCategoria === "todas", () => setFiltro("cat", "todas")),
-    chip(CATEGORIAS.debates_tematicos, filtroCategoria === "debates_tematicos", () => setFiltro("cat", "debates_tematicos")),
-    chip(CATEGORIAS.clube_do_livro, filtroCategoria === "clube_do_livro", () => setFiltro("cat", "clube_do_livro"))
+    ...Object.entries(CATEGORIAS).map(([k, rotulo]) => chip(rotulo, filtroCategoria === k, () => setFiltro("cat", k)))
   );
-  elFiltros.replaceChildren(...(turmasLib.length ? [linhaTurma] : []), linhaCat);
+  elFiltros.replaceChildren(linhaCat);
 }
 
 function setFiltro(tipo, valor) {
@@ -486,30 +491,43 @@ function botaoAbrir(texto, item, tipo) {
   return el("button", { type: "button", class: "link-seta btn-link-seta", text: texto, onClick: () => abrirItem(item, tipo) });
 }
 
+function cardAnalise(a) {
+  return cardConteudo({
+    rotulo: CATEGORIAS[a.categoria] || CATEGORIAS.debates_tematicos,
+    titulo: String(a.titulo || "Sem título"),
+    subtitulo: a.origem || "",
+    resumo: a.resumo || a.descricao || "",
+    meta: [a.data_texto || formatarData(a.data || a.created_at), a.leitura].filter(Boolean).join(" · "),
+    midia: midiaDe(a),
+    acoes: acoesLeitura(a, "Ler a análise"),
+  });
+}
+
+// Um bloco por turma, com todas as análises dela (Debates Temáticos, Clube do Livro e Guias).
 function renderAnalises() {
   if (!elListaAnalises) return;
-  const lista = analisesCache.filter((a) => {
-    if (filtroTurma !== "todas" && a.turma_id != null && String(a.turma_id) !== filtroTurma) return false;
-    const cat = a.categoria || "debates_tematicos";
-    return filtroCategoria === "todas" || cat === filtroCategoria;
-  });
+  const lista = analisesCache.filter((a) => filtroCategoria === "todas" || (a.categoria || "debates_tematicos") === filtroCategoria);
   if (!lista.length) {
     elListaAnalises.replaceChildren(vazio("Nenhuma análise por aqui ainda. Assim que sair a próxima, ela aparece nesta lista."));
     return;
   }
+  const ordem = new Map((acesso?.turmas || []).map((t, i) => [String(t.id), i]));
+  const grupos = new Map();
+  for (const a of lista) {
+    const k = a.turma_id == null ? "geral" : String(a.turma_id);
+    if (!grupos.has(k)) grupos.set(k, []);
+    grupos.get(k).push(a);
+  }
+  const chaves = [...grupos.keys()].sort((x, y) => (ordem.get(x) ?? 999) - (ordem.get(y) ?? 999));
   elListaAnalises.replaceChildren(
-    ...lista.map((a) => {
-      const partesRotulo = [CATEGORIAS[a.categoria || "debates_tematicos"], nomeTurma(a.turma_id)].filter(Boolean);
-      return cardConteudo({
-        rotulo: partesRotulo.join(" · "),
-        titulo: String(a.titulo || "Sem título"),
-        subtitulo: a.origem || "",
-        resumo: a.resumo || a.descricao || "",
-        meta: [a.data_texto || formatarData(a.data || a.created_at), a.leitura].filter(Boolean).join(" · "),
-        midia: midiaDe(a),
-        acoes: acoesLeitura(a, "Ler a análise"),
-      });
-    })
+    ...chaves.map((k) =>
+      el(
+        "section",
+        { class: "bloco-turma", "aria-label": nomeTurma(k) || "Todas as turmas" },
+        el("h3", { class: "bloco-turma-titulo", text: k === "geral" ? "Todas as turmas" : nomeTurma(k) || "Turma" }),
+        el("div", { class: "bloco-turma-itens" }, ...grupos.get(k).map(cardAnalise))
+      )
+    )
   );
 }
 
@@ -620,7 +638,7 @@ async function carregarGuias() {
         subtitulo: [g.autor, g.livro && g.titulo && g.titulo !== g.livro ? g.titulo : ""].filter(Boolean).join(" · "),
         status: g.status || "",
         resumo: g.resumo || g.descricao || "",
-        meta: "",
+        meta: [g.duracao || g.leitura, g.audio_url || g.audio_path ? "com audiobook" : ""].filter(Boolean).join(" · "),
         midia: midiaDe(g),
         acoes,
       });

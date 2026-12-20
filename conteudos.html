@@ -128,7 +128,7 @@ body:has(dialog[open]) .topo{view-transition-name:none}
 .leitor-fechar{flex:none;min-height:38px;padding:0 16px;border:1px solid var(--linha-2);border-radius:var(--pilula);background:transparent;color:var(--texto);font:600 13.5px/1 var(--f-texto);cursor:pointer}
 .leitor-fechar:hover{border-color:var(--vermelho-claro);color:var(--vermelho-claro)}
 .leitor-corpo{flex:1 1 auto;min-height:0;overflow:auto;background:var(--preto)}
-.leitor-frame{display:block;width:100%;height:100%;border:0;background:#fff}
+.leitor-frame{display:block;width:100%;height:100%;border:0;background:#111113;color-scheme:dark}
 .leitor-texto{max-width:42rem;margin:0 auto;padding:28px 20px 44px;font:400 16.5px/1.7 var(--f-texto);color:var(--texto)}
 .leitor-texto p{margin:0 0 1.05em}
 .leitor-msg{margin:0;padding:40px 20px;text-align:center;color:var(--texto-2)}
@@ -163,6 +163,9 @@ body:has(dialog[open]) .topo{view-transition-name:none}
 .auth-form[hidden]{display:none}
 .auth-link:disabled{opacity:.6;cursor:default;text-decoration:none}
 .item-midia{margin:4px 0 14px}
+.bloco-turma{display:grid;gap:14px;margin:0 0 28px}
+.bloco-turma-titulo{margin:0;padding:0 0 8px;border-bottom:1px solid var(--linha);font:700 clamp(20px,3vw,24px)/1.2 var(--f-titulo);color:var(--texto)}
+.bloco-turma-itens{display:grid;gap:16px}
 
 @media (max-width:759px){
   .topo .wrap{min-height:54px}
@@ -241,12 +244,12 @@ body:has(dialog[open]) .topo{view-transition-name:none}
     <article class="item-conteudo">
       <p class="tipo">Análises</p>
       <h3>O espelho de cada debate</h3>
-      <p>Sínteses dos Debates Temáticos e das conversas do Clube do Livro, separadas por turma, com fontes e exercícios.</p>
+      <p>Sínteses dos Debates Temáticos, do Clube do Livro e dos Guias de Leitura e Fricção, num bloco para cada turma, com fontes e exercícios.</p>
     </article>
     <article class="item-conteudo">
       <p class="tipo">Guias de Leitura e Fricção</p>
-      <h3>Um guia para cada livro</h3>
-      <p>Perguntas que incomodam, capítulo por capítulo, para ler o livro do Clube sem passar pano. Em texto, PDF e, em breve, áudio.</p>
+      <h3>Leituras de 40 minutos, com audiobook</h3>
+      <p>Leituras guiadas de cerca de 40 minutos, com audiobook, para atravessar cada livro do Clube com perguntas que incomodam.</p>
     </article>
   </div>
   <div class="trava-card vitrine-acesso">
@@ -274,7 +277,7 @@ body:has(dialog[open]) .topo{view-transition-name:none}
     <div class="cabeca">
       <p class="num">01</p>
       <h2>Análises</h2>
-      <p>O espelho dos Debates Temáticos e dos encontros do Clube do Livro, por turma.</p>
+      <p>Debates Temáticos, Clube do Livro e Guias de Leitura e Fricção, num bloco para cada turma.</p>
     </div>
     <div class="filtros" data-filtros-analises></div>
     <div class="itens-conteudo" data-lista-analises></div>
@@ -284,7 +287,7 @@ body:has(dialog[open]) .topo{view-transition-name:none}
     <div class="cabeca">
       <p class="num">02</p>
       <h2>Guias de Leitura e Fricção</h2>
-      <p>Um guia para cada livro do Clube, por ciclo.</p>
+      <p>Leituras guiadas de cerca de 40 minutos, com audiobook.</p>
     </div>
     <div class="itens-conteudo" data-lista-guias></div>
   </section>
