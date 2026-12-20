@@ -166,3 +166,19 @@ Abertura: "Vamos montar o seu dossiê de estudo. Não medimos fé nem inteligên
 - **Painel** (`js/conteudos-membros.js`): faixa "Microcalibração · ~60s" embaixo do leitor, fora do iframe. São 3 passos (Alcance, Régua CC-MET e Calibração com slider 0–100%) e depois vem a devolutiva explicativa: o porquê do alcance, a leitura de cada critério separando efeito prático de sustentação inferencial, e a direção da calibração. Se o membro já respondeu, abre direto no resumo, com "Revisar minhas respostas".
 - **Direção da calibração** (`direcaoCalibracao`): prática = metade alcance, metade critérios perto da referência (até 1 ponto). Se confiança − prática > 0,25, o resultado é "frente"; se prática − confiança > 0,2, é "rigor"; senão, "alinhada". Os números ficam só no código; a tela mostra frases.
 - **Meu Perfil:** a régua mostra, por critério, a barra da Entrada (anamnese) e a da Última calibração, cada uma com a sua referência, e um selo de tendência pela **distância até a referência** ("Mais perto", "Mesma distância", "Mais longe"), porque os argumentos são diferentes. O Espelho ganha o bloco da microcalibração mais recente. Entra o selo novo "1ª Calibração Semanal". "Apagar" inclui `calibracoes`.
+
+## PR 3 de 3 (20/12/2026): Mural da Turma · Investigação Recíproca (Pilar C)
+
+- **Banco** (já aplicado; arquivos `20261220150000_mural_turma.sql` e `20261220140000_seguranca_funcoes_trigger.sql`, vindos das PRs #35 e #34 de outra sessão):
+  - `mural_posts` (chave de turma = `turma_id` bigint, a mesma de `turma_membros`) e `mural_reacoes` (`UNIQUE(post_id, user_id, tipo)`).
+  - Trava `cc_mural_guardar_campos`: não-admin não marca destaque nem oculta, e só muda o texto. As respostas ficam em 1 nível e precisam ser da mesma turma e do mesmo conteúdo.
+  - RLS por turma com `cc_tem_acesso_turma`. Só o autor apaga o próprio post.
+  - Leitura pela função `cc_mural_listar(p_turma_id, p_conteudo_slug)`, que devolve só nome de exibição, foto e estágio, mais `reacoes_presentes` / `minhas_reacoes`, sem contagem.
+- **Interface** (`js/mural.js`, montado por `js/conteudos-membros.js`): faixa "Mural da Turma" embaixo da Microcalibração. Só uma das duas fica aberta por vez.
+  - Formulário com 1 tag obrigatória e a explicação da tag escolhida.
+  - "Investigar resposta" em 1 nível, só com Examinar premissa, Testar consequência ou Pedir fonte.
+  - 4 reações em pílula, sem números: "presente" quando alguém usou, "minha" em destaque.
+  - Filtros Todos, Pauta da Turma e por tag. A ordem é cronológica, com os mais recentes primeiro e as respostas em ordem de chegada.
+  - Admin: "Destacar como Pauta da Turma" e "Ocultar".
+- **Tags e reações** ficam em `MURAL_TAGS` / `MURAL_REACOES` (`js/perfil-dados.js`).
+- **Meu Perfil:** selos "Investigação Recíproca" (respondeu a um colega) e "Pauta da Turma" (contribuição destacada), e o card "Minhas contribuições no Mural" com apagar. "Apagar meus dados" inclui `mural_reacoes` e `mural_posts`.

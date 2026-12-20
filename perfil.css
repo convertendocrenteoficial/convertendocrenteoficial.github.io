@@ -382,3 +382,11 @@
 .pf-tend.mais-longe{border-color:rgba(251,169,76,.45);color:#FBA94C!important}
 .pf-leitura-micro{margin-top:14px}
 .pf-leitura-micro small{display:block;margin-bottom:4px;color:var(--texto-2);font:500 12px/1.4 var(--f-texto);letter-spacing:.02em}
+
+/* ---------- Minhas contribuições no Mural ---------- */
+.pf-mural h3{margin:0 0 8px;font:700 22px/1.2 var(--f-titulo)}
+.pf-mural .pf-linha-tempo{margin-top:14px}
+.pf-mini-acoes{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:4px 14px;margin-top:4px}
+.pf-mini-acoes .link-seta{font-size:14px;padding-block:8px}
+.pf-mini-bt{min-height:36px;padding:0 12px;border:1px solid rgba(244,81,92,.45);border-radius:var(--pilula);background:transparent;color:var(--vermelho-claro-2);font:600 12.5px/1 var(--f-texto);cursor:pointer}
+.pf-mini-bt[data-confirmar="1"]{background:rgba(148,0,8,.3);color:#fff}

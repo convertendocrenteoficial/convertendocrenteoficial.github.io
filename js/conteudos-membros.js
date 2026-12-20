@@ -23,6 +23,7 @@ import {
 import { montarMidia } from "./molde-midia.js";
 import { CCMET, ALCANCES, ESCALA_CCMET, LEITURAS_MICRO, microDe, semanaIso, comparaCriterio, direcaoCalibracao } from "./perfil-dados.js";
 import { tocar } from "./sons.js";
+import { montarMural } from "./mural.js";
 
 // Categorias das Análises (bloco de cada turma).
 const CATEGORIAS = {
@@ -169,7 +170,7 @@ function ensureLeitor() {
       el("button", { type: "button", class: "leitor-fechar", "aria-label": "Fechar leitura", text: "Fechar", onClick: fecharLeitor })
     )
   );
-  dialog.append(topo, el("div", { class: "leitor-corpo", "data-leitor-corpo": "" }), el("div", { class: "micro", "data-micro": "", hidden: true }));
+  dialog.append(topo, el("div", { class: "leitor-corpo", "data-leitor-corpo": "" }), el("div", { class: "micro", "data-micro": "", hidden: true }), el("div", { class: "micro mural", "data-mural": "", hidden: true }));
   dialog.addEventListener("close", limparLeitor);
   document.body.appendChild(dialog);
   leitorEl = dialog;
@@ -179,11 +180,13 @@ function ensureLeitor() {
 
 function limparLeitor() {
   ponte = null;
-  const m = leitorEl?.querySelector("[data-micro]");
-  if (m) {
+  for (const m of leitorEl?.querySelectorAll("[data-micro], [data-mural]") || []) {
     m.hidden = true;
+    m.classList.remove("aberta");
     m.replaceChildren();
   }
+  microCtl = null;
+  muralCtl = null;
   leitorEl?.querySelector("[data-leitor-corpo]")?.replaceChildren();
 }
 
@@ -370,6 +373,7 @@ async function abrirItem(item, tipo = "principal") {
     if (html) {
       corpo.replaceChildren(iframeIsolado(titulo, { srcdoc: html }, item));
       montarMicro(item);
+      montarMuralDo(item);
       return;
     }
 
@@ -382,6 +386,7 @@ async function abrirItem(item, tipo = "principal") {
         if (!resp.ok) throw new Error("Arquivo indisponível.");
         corpo.replaceChildren(iframeIsolado(titulo, { srcdoc: await resp.text() }, item));
         montarMicro(item);
+        montarMuralDo(item);
       } else {
         corpo.replaceChildren(
           el(
@@ -412,6 +417,18 @@ async function abrirItem(item, tipo = "principal") {
    Fica numa faixa embaixo do documento, no próprio site (nunca dentro do iframe).
    Exercícios por conteúdo: MICROCALIBRACOES em js/perfil-dados.js. Salva em public.calibracoes
    (RLS: auth.uid() = user_id). Nada de soma, nota total ou ranking: 5 critérios separados. */
+// Só uma faixa aberta por vez (Microcalibração ou Mural), para o documento continuar visível.
+let microCtl = null;
+let muralCtl = null;
+
+function montarMuralDo(item) {
+  const caixa = leitorEl?.querySelector("[data-mural]");
+  const slug = slugDoItem(item);
+  const turmaId = item.turma_id ?? [...(acesso?.liberadas || [])][0] ?? null;
+  if (!caixa || !slug || turmaId == null) return;
+  muralCtl = montarMural(caixa, { slug, turmaId, aoAbrir: () => microCtl?.fechar() });
+}
+
 async function montarMicro(item) {
   const caixa = leitorEl?.querySelector("[data-micro]");
   const slug = slugDoItem(item);
@@ -431,13 +448,20 @@ async function montarMicro(item) {
   const painel = el("section", { class: "micro-painel", id: "micro-painel", hidden: true, "aria-label": "Microcalibração semanal" });
   const pintarEstado = () => (estado.textContent = salva ? "Feita · ver resumo" : "3 passos rápidos");
   pintarEstado();
-  barra.addEventListener("click", () => {
-    const abrir = painel.hidden;
+  const abrirFechar = (abrir) => {
     painel.hidden = !abrir;
     barra.setAttribute("aria-expanded", String(abrir));
     caixa.classList.toggle("aberta", abrir);
+  };
+  microCtl = { fechar: () => abrirFechar(false) };
+  barra.addEventListener("click", () => {
+    const abrir = painel.hidden;
+    abrirFechar(abrir);
     tocar(abrir ? "abrir" : "fechar");
-    if (abrir) (salva ? resumo() : passo(1));
+    if (abrir) {
+      muralCtl?.fechar();
+      salva ? resumo() : passo(1);
+    }
   });
   caixa.replaceChildren(barra, painel);
   caixa.hidden = false;

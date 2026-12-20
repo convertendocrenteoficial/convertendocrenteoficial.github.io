@@ -2,6 +2,15 @@
 
 O que mudou em cada envio, do mais novo pro mais antigo.
 
+## 20/12/2026: Mural da Turma (Investigação Recíproca)
+
+- Embaixo da análise, depois da Microcalibração, está o "Mural da Turma": perguntas e objeções só para quem é da mesma turma. Cada contribuição leva 1 marcação (Pergunta para pauta, Examinar premissa, Testar consequência ou Pedir fonte), e dá para "Investigar resposta" de um colega, em 1 nível.
+- Reações Fricção, Expandiu, Pediu fonte e Boa objeção, sem números. O Mural segue a ordem de chegada, nunca a popularidade. O admin destaca como Pauta da Turma ou oculta.
+- Meu Perfil: selos "Investigação Recíproca" e "Pauta da Turma", e o card "Minhas contribuições no Mural" com apagar. O botão de apagar dados também apaga o que é seu no Mural.
+- Privacidade: a parte 11 agora descreve o Mural ativo.
+- Banco: as tabelas do Mural já estavam aplicadas (migrations 20261220150000_mural_turma.sql e 20261220140000_seguranca_funcoes_trigger.sql). Cache do app atualizado (VERSAO v21).
+- Arquivos: conteudos.html, js/mural.js (novo), js/conteudos-membros.js, js/perfil-dados.js, js/meu-perfil.js, perfil.css, privacidade.html, sw.js, docs/spec-anamnese-perfil.md, supabase/migrations/20261220150000_mural_turma.sql, supabase/migrations/20261220140000_seguranca_funcoes_trigger.sql, HISTORICO.md.
+
 ## 20/12/2026: Microcalibração semanal (60 segundos)
 
 - Embaixo da análise do Debate 03 apareceu a faixa "Microcalibração · ~60s". São 3 passos rápidos (alcance de uma frase, régua CC-MET num argumento novo e a sua confiança de 0% a 100%) e depois vem uma devolutiva que explica o porquê de cada critério. Sem nota e sem soma.
