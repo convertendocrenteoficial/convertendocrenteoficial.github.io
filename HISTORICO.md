@@ -2,6 +2,13 @@
 
 O que mudou em cada envio, do mais novo pro mais antigo.
 
+## 20/12/2026: Nietzsche geme e fala ao ser tocado
+
+- Meu Perfil, card "Companheiro de Mesa": quando a lente é Nietzsche, tocar no retrato faz ele dar um gemido de dor (som sintetizado no aparelho, Web Audio, sem arquivo) e dizer uma de 5 falas, sorteada a cada toque e nunca a mesma duas vezes seguidas. A fala aparece num balão embaixo do retrato e é lida em voz alta pela voz em português do próprio aparelho. Com "Som desligado", só aparece o balão.
+- As falas ficam em js/perfil-dados.js (campo falas da lente); outra lente pode ganhar falas do mesmo jeito.
+- Cache do app atualizado (VERSAO v24).
+- Arquivos: js/perfil-dados.js, js/meu-perfil.js, js/sons.js, perfil.css, sw.js, HISTORICO.md.
+
 ## 20/12/2026: Retratos das 12 lentes
 
 - Os 12 retratos enviados pelo vivek entraram em assets/filosofos/ (webp 1200×1600). Aparecem no card "Companheiro de Mesa" (recorte no rosto) e no fundo do Card para Stories, no lugar do monograma.

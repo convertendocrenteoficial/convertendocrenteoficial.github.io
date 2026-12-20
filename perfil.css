@@ -399,6 +399,16 @@
 .pf-lente-topo{display:flex;gap:16px;align-items:center;margin-top:12px}
 .pf-lente-retrato{flex:none;display:grid;place-items:center;width:96px;height:120px;border-radius:12px;overflow:hidden;border:1px solid rgba(244,81,92,.4);background:radial-gradient(circle at 50% 35%,#5A0006 0%,#2A0204 55%,#0B0B0B 100%)}
 .pf-lente-retrato img{width:100%;height:100%;object-fit:cover;object-position:50% 0;transform:scale(1.75);transform-origin:50% 22%}
+.pf-lente-falante{flex:none;padding:0;border:0;background:none;border-radius:12px;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.pf-lente-falante:focus-visible{outline:2px solid #F4515C;outline-offset:3px}
+.pf-lente-dor{animation:pf-lente-dor .5s cubic-bezier(.36,.07,.19,.97) both}
+@keyframes pf-lente-dor{0%,100%{transform:none}15%{transform:translateX(-4px) rotate(-3deg) scale(.96)}30%{transform:translateX(4px) rotate(2deg) scale(.96)}45%{transform:translateX(-3px) rotate(-1.5deg)}60%{transform:translateX(2px) rotate(1deg)}80%{transform:translateX(-1px)}}
+.pf-lente-dor .pf-lente-retrato{box-shadow:0 0 0 3px rgba(244,81,92,.55),0 0 22px rgba(244,81,92,.45)}
+.pf-card .pf-lente-balao{position:relative;margin:14px 0 0;padding:12px 14px;border:1px solid rgba(244,81,92,.45);border-radius:14px;background:#1A0A0C;color:#F3F1EF;font:italic 400 clamp(17px,4.6vw,19px)/1.4 var(--f-titulo)}
+.pf-lente-balao::before{content:"";position:absolute;top:-8px;left:38px;width:14px;height:14px;background:#1A0A0C;border-left:1px solid rgba(244,81,92,.45);border-top:1px solid rgba(244,81,92,.45);transform:rotate(45deg)}
+.pf-lente-balao[hidden]{display:none}
+.pf-lente-balao-entra{animation:pf-lente-balao .35s cubic-bezier(.2,.7,.2,1) both}
+@keyframes pf-lente-balao{from{opacity:0;transform:translateY(-6px) scale(.97)}to{opacity:1;transform:none}}
 .pf-lente-mono{font:700 44px/1 var(--f-titulo);color:#E6E1DA;letter-spacing:.02em}
 .pf-card .pf-lente-kicker{color:#F4515C;font:600 11.5px/1.2 var(--f-texto);letter-spacing:.16em;text-transform:uppercase}
 .pf-lente-nome{margin-top:4px;font:700 clamp(26px,7vw,34px)/1.05 var(--f-titulo);color:#F3F1EF}
@@ -440,7 +450,7 @@
 .pf-stories-acoes [hidden]{display:none}
 
 @media (prefers-reduced-motion:reduce){
-  .pf-lente-revela,.pf-lente-revela .pf-lente-retrato{animation:none!important}
+  .pf-lente-revela,.pf-lente-revela .pf-lente-retrato,.pf-lente-dor,.pf-lente-balao-entra{animation:none!important}
   .pf-lente-det summary::after{transition:none}
 }
 @media print{.pf-lente{display:none}}
