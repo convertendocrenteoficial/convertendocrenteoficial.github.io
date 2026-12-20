@@ -329,3 +329,6 @@
   .anamnese-viva{transition:none}
 }
 .an-etapa [tabindex="-1"]:focus{outline:none}
+
+.pf-admin-teste{display:grid;gap:10px;justify-items:start;margin-top:8px;padding:14px;border:1px dashed rgba(245,158,11,.45);border-radius:12px;background:rgba(245,158,11,.06)}
+.pf-admin-teste p{color:#FDE68A!important}

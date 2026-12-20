@@ -1,6 +1,6 @@
 // Autenticação da Área de Membros (Supabase) — site estático em https://convertendocrente.com.br
 // Dois caminhos, os dois sem senha:
-//   1) Código de 6 dígitos no e-mail (signInWithOtp -> verifyOtp type "email"). O modelo de e-mail
+//   1) Código numérico no e-mail (6 a 8 dígitos, conforme o Supabase) (signInWithOtp -> verifyOtp type "email"). O modelo de e-mail
 //      do Supabase envia só {{ .Token }}, então não dependemos de link clicável.
 //   2) "Continuar com Google" (signInWithOAuth), voltando para a mesma página onde a pessoa estava.
 // Usa SOMENTE a chave pública (publishable/anon). A proteção real dos conteúdos é a RLS no Supabase.
@@ -114,7 +114,7 @@ function traduzirErroBase(err) {
   if (msg.includes("unable to validate email") || msg.includes("invalid email") || msg.includes("email address") && msg.includes("invalid"))
     return "Esse e-mail não parece válido. Confira se digitou certinho.";
   if (msg.includes("token has expired") || msg.includes("otp_expired") || (msg.includes("token") && msg.includes("invalid")) || msg.includes("otp") && msg.includes("invalid"))
-    return "Código incorreto ou expirado. Confira os 6 dígitos ou peça um novo código.";
+    return "Código incorreto ou expirado. Confira os números ou peça um novo código.";
   const espera = raw.match(/after (\d+) seconds?/i);
   if (espera) return `Por segurança, aguarde ${espera[1]} segundos antes de pedir outro código.`;
   if (msg.includes("rate limit") || msg.includes("too many requests") || msg.includes("for security purposes"))
@@ -282,7 +282,7 @@ export function validarEmail(email) {
   return e;
 }
 
-// Etapa 1: envia o código de 6 dígitos (cria a conta se for o primeiro acesso).
+// Etapa 1: envia o código (cria a conta se for o primeiro acesso).
 export async function enviarCodigo(email) {
   if (!client) throw new Error(state.configError || "Serviço indisponível.");
   const e = validarEmail(email);
@@ -295,7 +295,7 @@ export async function enviarCodigo(email) {
 export async function verificarCodigo(email, codigo) {
   if (!client) throw new Error(state.configError || "Serviço indisponível.");
   const token = String(codigo || "").replace(/\D/g, "");
-  if (token.length !== 6) throw new Error("Digite os 6 dígitos do código que chegou no seu e-mail.");
+  if (token.length < 6 || token.length > 8) throw new Error("Digite todos os números do código que chegou no seu e-mail.");
   const { data, error } = await client.auth.verifyOtp({ email: validarEmail(email), token, type: "email" });
   if (error) throw error;
   return data;
@@ -438,10 +438,10 @@ function ensureModal() {
       </form>
 
       <form class="caixa-msg-form auth-form" data-auth-etapa="codigo" novalidate hidden>
-        <p class="auth-enviado">Enviamos um código de 6 dígitos para <strong data-auth-email></strong>. Confira também o spam.</p>
+        <p class="auth-enviado">Enviamos um código para <strong data-auth-email></strong>. Confira também o spam.</p>
         <label>
-          Código de 6 dígitos
-          <input name="codigo" class="auth-codigo" type="text" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" maxlength="6" required>
+          Código do e-mail
+          <input name="codigo" class="auth-codigo" type="text" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6,8}" maxlength="8" required>
         </label>
         <p class="caixa-msg-status auth-status" data-auth-status-codigo role="status" aria-live="polite"></p>
         <button type="submit" class="caixa-msg-enviar">Entrar</button>
@@ -544,11 +544,15 @@ function ensureModal() {
     }
   });
 
-  // Aceita colar o código inteiro (até com espaço ou traço); com 6 dígitos, confere sozinho.
+  // Aceita colar o código inteiro (até com espaço ou traço). O Supabase pode mandar 6 ou 8 dígitos:
+  // com 8, confere na hora; com 6, confere se nada mais for digitado em 1,2 s.
+  let esperaCodigo = null;
   inCodigo.addEventListener("input", () => {
-    const d = inCodigo.value.replace(/\D/g, "").slice(0, 6);
+    const d = inCodigo.value.replace(/\D/g, "").slice(0, 8);
     if (inCodigo.value !== d) inCodigo.value = d;
-    if (d.length === 6) formCodigo.requestSubmit();
+    clearTimeout(esperaCodigo);
+    if (d.length === 8) formCodigo.requestSubmit();
+    else if (d.length === 6) esperaCodigo = setTimeout(() => inCodigo.value.length === 6 && formCodigo.requestSubmit(), 1200);
   });
 
   let conferindo = false;
@@ -567,7 +571,7 @@ function ensureModal() {
       } catch (_) {}
       closeAuthModal();
     } catch (err) {
-      status("codigo", err?.message?.startsWith("Digite os 6") ? err.message : traduzirErro(err, { comDetalhe: true }));
+      status("codigo", err?.message?.startsWith("Digite todos") ? err.message : traduzirErro(err, { comDetalhe: true }));
       inCodigo.select();
     } finally {
       conferindo = false;
