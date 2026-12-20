@@ -2,6 +2,15 @@
 
 O que mudou em cada envio, do mais novo pro mais antigo.
 
+## 20/12/2026: Cabeçalho do computador sem sobreposição
+
+- No computador, o nome "Convertendo Crente" encolhia e ficava por cima de "Conteúdos", principalmente em telas grandes (1366 a 1920) e com a conta aberta; o botão do Instagram ficava oval e os espaços do menu, desiguais.
+- Agora o logo nunca encolhe, o cabeçalho do computador tem largura própria (até 1280px) e os itens têm espaço fixo entre si.
+- Em telas médias (760 a 1099px) com a conta aberta, o botão "Meu Perfil" sai do cabeçalho e continua no menu da bolinha da conta; de 980 a 1179px o primeiro nome ao lado da bolinha fica escondido.
+- Celular sem nenhuma mudança. Nenhum texto mudou.
+- Cache do app atualizado (VERSAO v46).
+- Arquivos: style.css, sw.js, HISTORICO.md.
+
 ## 20/12/2026: Vídeo do Popper 1 segundo mais curto
 
 - Cortado o último segundo do vídeo do Karl Popper, a pedido do vivek, com um fade curtinho no som para não estalar.
