@@ -541,9 +541,9 @@ export const LENTES = [
     treina: "Separar o que conforta do que se sustenta.",
     frase_card: "Você acredita nisso porque se sustenta ou porque dói menos do que a alternativa?",
     pergunta_contraponto: "Antes de suspeitar da motivação de quem pensa diferente, qual é a versão mais forte e honesta do argumento dele?",
-    // Boneco em pé (js/boneco-nietzsche.js). Ao tocar: um gemido de dor e uma destas falas, sorteada,
+    // Quadro vivo igual aos outros; ao tocar nele: um gemido de dor e uma destas falas, sorteada,
     // com a voz gravada pelo vivek (assets/nietzsche/frase-N.mp3 na mesma ordem). Textos exatamente como ele escreveu.
-    boneco: true,
+    // (O boneco grande antigo continua em js/boneco-nietzsche.js; volta com boneco: true.)
     nome_curto: "Nietzsche",
     video: "assets/nietzsche/frase-card.mp4",
     video_capa: "assets/nietzsche/frase-card-capa.webp", quadro_vivo: "assets/nietzsche/", quadro: { ar: 0.574, olho: 23.9, pescoco: 40.5 },

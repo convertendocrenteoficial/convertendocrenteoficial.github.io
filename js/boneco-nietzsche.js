@@ -339,3 +339,54 @@ export function abrirRevelacao(lente, { aoFechar } = {}) {
   if (somLigado()) tocar().catch(() => {});
   ouvir.focus();
 }
+
+/**
+ * Voz ao toque sem o boneco grande (Nietzsche no quadradinho, igual aos outros):
+ * cada cutucada dá um dos 5 gemidos e uma das 5 frases gravadas pelo vivek, sorteados sem repetir,
+ * com a frase escrita no balão. Respeita o botão de som.
+ */
+export function vozDaLente(lente) {
+  const balao = el("p", "nz-balao", { role: "status", "aria-live": "polite" });
+  balao.hidden = true;
+  let vez = 0;
+  let balaoT = null;
+  let ultGemido = -1;
+  let ultFala = -1;
+  const calar = () => {
+    vez++;
+    if (player) {
+      player.onended = null;
+      player.pause();
+    }
+  };
+  const tocarLista = (urls) => {
+    const minha = ++vez;
+    const a = tocador();
+    let i = 0;
+    const proximo = () => {
+      if (minha !== vez || i >= urls.length) return;
+      a.onended = () => setTimeout(proximo, 120);
+      a.onerror = () => setTimeout(proximo, 0);
+      a.src = urls[i++];
+      const p = a.play();
+      if (p && p.catch) p.catch(() => {});
+    };
+    proximo();
+  };
+  const cutucar = () => {
+    calar();
+    ultGemido = sortear(GEMIDOS, ultGemido);
+    ultFala = sortear(lente.falas || [], ultFala);
+    balao.textContent = `“${lente.falas[ultFala]}”`;
+    balao.hidden = false;
+    if (!calmo()) {
+      balao.classList.remove("nz-balao-entra");
+      void balao.offsetWidth;
+      balao.classList.add("nz-balao-entra");
+    }
+    clearTimeout(balaoT);
+    balaoT = setTimeout(() => (balao.hidden = true), 10000);
+    if (somLigado()) tocarLista([GEMIDOS[ultGemido], FRASES[ultFala]]);
+  };
+  return { balao, cutucar, calar };
+}

@@ -2,6 +2,15 @@
 
 O que mudou em cada envio, do mais novo pro mais antigo.
 
+## 20/12/2026: Nietzsche igual aos outros no quadradinho
+
+- Nietzsche saiu do boneco grande e passou para o quadradinho vivo, igual aos outros 11: corpo inteiro saindo da moldura, respirando, piscando e girando em 3D.
+- O toque continua: ao tocar nele, ele estremece, fecha os olhos, dá um dos 5 gemidos e fala uma das 5 frases gravadas pelo vivek, com a frase no balão.
+- "▶ Ouvir a frase dele" e o vídeo do fim da anamnese seguem iguais.
+- O boneco grande antigo continua no código (js/boneco-nietzsche.js) e volta com `boneco: true` na lente.
+- Cache do app atualizado (VERSAO v43).
+- Arquivos: js/boneco-nietzsche.js, js/meu-perfil.js, js/perfil-dados.js, perfil.css, sw.js, HISTORICO.md.
+
 ## 20/12/2026: Os 12 filósofos vivos no quadradinho
 
 - O efeito do Popper agora vale para os outros 11: no card Companheiro de Mesa cada filósofo aparece de corpo inteiro saindo do quadradinho, respirando, piscando, mexendo a cabeça e girando de leve em 3D. Feito a partir das 11 artes de corpo inteiro enviadas pelo vivek, recortadas em camadas.
