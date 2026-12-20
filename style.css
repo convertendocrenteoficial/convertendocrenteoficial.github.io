@@ -581,3 +581,27 @@ a,button,summary,label,[role=button]{touch-action:manipulation}
   .topo .marca{font-size:18px;gap:8px}
   .menu a{font-size:13.5px}
 }
+
+/* Cabeçalho no computador (20/12/2026): o logo nunca encolhe por baixo do menu e o cabeçalho
+   ganha largura própria, porque a margem de 5vw apertava os itens justo nas telas maiores */
+@media (min-width:760px){
+  .topo .marca,.topo .wrap > .menu{flex:none}
+  .topo .marca{margin-right:16px}
+}
+/* Telas médias com a conta aberta: "Meu Perfil" continua no menu da bolinha da conta */
+@media (min-width:760px) and (max-width:979px){
+  .topo .wrap{padding-inline:min(var(--gutter),24px)}
+}
+@media (min-width:760px) and (max-width:1099px){
+  .conta .conta-perfil{display:none}
+}
+@media (min-width:980px){
+  .topo .wrap{max-width:1280px;padding-inline:min(var(--gutter),48px)}
+  .topo .marca{margin-right:28px}
+}
+@media (min-width:980px) and (max-width:1179px){
+  .menu{gap:0 16px}
+  .menu .nav-entrar{padding:0 16px}
+  .topo .conta-nome{display:none}
+  .topo .conta-botao{padding-right:2px}
+}
