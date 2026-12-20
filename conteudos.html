@@ -163,6 +163,22 @@ body:has(dialog[open]) .topo{view-transition-name:none}
 .auth-form[hidden]{display:none}
 .auth-link:disabled{opacity:.6;cursor:default;text-decoration:none}
 .item-midia{margin:4px 0 14px}
+/* Card de conteúdo como botão 3D: relevo, luz no topo e afundar ao tocar */
+.item-conteudo.card-clicavel{position:relative;cursor:pointer;-webkit-tap-highlight-color:transparent;
+  background:linear-gradient(180deg,#262626 0%,var(--grafite-2) 38%,#171717 100%);
+  border:1px solid var(--linha-2);border-bottom-color:#0E0E0E;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.09),inset 0 -2px 0 rgba(0,0,0,.45),0 6px 0 #0D0D0D,0 7px 0 rgba(148,0,8,.55),0 18px 34px rgba(0,0,0,.55);
+  transform:translateY(0);transition:transform .16s ease,box-shadow .16s ease,border-color .16s ease}
+.item-conteudo.card-clicavel::before{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;
+  background:radial-gradient(120% 60% at 50% 0%,rgba(244,81,92,.10),transparent 60%)}
+.item-conteudo.card-clicavel > *{position:relative}
+@media (hover:hover){.item-conteudo.card-clicavel:hover{border-color:rgba(244,81,92,.45);transform:translateY(-2px);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.11),inset 0 -2px 0 rgba(0,0,0,.45),0 8px 0 #0D0D0D,0 9px 0 rgba(176,0,15,.7),0 24px 40px rgba(0,0,0,.6)}}
+.item-conteudo.card-clicavel:active{transform:translateY(5px);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.06),inset 0 -1px 0 rgba(0,0,0,.45),0 1px 0 #0D0D0D,0 2px 0 rgba(148,0,8,.55),0 6px 14px rgba(0,0,0,.5)}
+.item-conteudo.card-clicavel:focus-within{border-color:rgba(244,81,92,.55)}
+.item-conteudo.card-clicavel .item-acoes .link-seta{font-weight:600}
+@media (prefers-reduced-motion:reduce){.item-conteudo.card-clicavel,.item-conteudo.card-clicavel:hover,.item-conteudo.card-clicavel:active{transition:none;transform:none}}
 .bloco-turma{display:grid;gap:14px;margin:0 0 28px}
 .bloco-turma-titulo{margin:0;padding:0 0 8px;border-bottom:1px solid var(--linha);font:700 clamp(20px,3vw,24px)/1.2 var(--f-titulo);color:var(--texto)}
 .bloco-turma-itens{display:grid;gap:16px}

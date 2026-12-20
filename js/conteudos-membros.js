@@ -484,7 +484,20 @@ function cardConteudo({ rotulo, titulo, subtitulo, resumo, meta, status, acoes, 
   if (resumo) card.append(el("p", { text: resumo }));
   if (meta) card.append(el("p", { class: "meta", text: meta }));
   if (acoes.length) card.append(el("div", { class: "item-acoes" }, ...acoes));
+  tornarClicavel(card, acoes[0]);
   return card;
+}
+
+// O card inteiro vira um botão: tocar em qualquer parte dele faz o mesmo que a ação principal
+// ("Ler a análise", "Abrir o guia"…). Vídeo, áudio, links e outros botões continuam com o próprio clique.
+function tornarClicavel(card, acao) {
+  if (!acao) return;
+  card.classList.add("card-clicavel");
+  card.addEventListener("click", (ev) => {
+    if (ev.target.closest("a, button, audio, video, iframe, input, select, textarea, .item-midia, [data-sem-clique]")) return;
+    if (window.getSelection && String(window.getSelection()).length) return;
+    acao.click();
+  });
 }
 
 function botaoAbrir(texto, item, tipo) {

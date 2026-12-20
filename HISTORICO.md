@@ -2,6 +2,13 @@
 
 O que mudou em cada envio, do mais novo pro mais antigo.
 
+## 20/12/2026: card da análise vira botão 3D
+
+- Na página Conteúdos, cada card de análise e de guia agora tem relevo 3D (luz no topo, borda vermelha embaixo) e afunda ao ser tocado, mostrando que é um botão.
+- Tocar em qualquer parte do card abre o conteúdo, igual a "Ler a análise". O vídeo dentro do card continua tocando ali mesmo, menor, como antes.
+- Nenhum texto mudou. Cache do app atualizado (VERSAO v16).
+- Arquivos: conteudos.html, js/conteudos-membros.js, sw.js, HISTORICO.md.
+
 ## 20/12/2026: Conteúdos em blocos por turma e análise sempre no modo escuro
 
 - Aba Análises: as análises dos Debates Temáticos, do Clube do Livro e dos Guias de Leitura e Fricção agora aparecem juntas num bloco para cada turma (ex.: "Turma 1 — A Semente"). Os filtros por turma saíram; ficaram os filtros por tipo (Tudo, Debates Temáticos, Clube do Livro, Guias de Leitura e Fricção).
