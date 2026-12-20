@@ -2,6 +2,13 @@
 
 O que mudou em cada envio, do mais novo pro mais antigo.
 
+## 20/12/2026: Vídeo do Tomás de Aquino na frase do card
+
+- Card com lente Tomás de Aquino: "▶ Ouvir a frase dele" abre o vídeo do vivek com som; fim da anamnese em Tomás de Aquino mostra o vídeo com "Ouvir Tomás de Aquino". Mesmo tratamento dos outros.
+- Vídeo 720×1280 (1,8 MB) e capa em assets/tomas-de-aquino/.
+- Cache do app atualizado (VERSAO v32).
+- Arquivos: assets/tomas-de-aquino/frase-card.mp4 + frase-card-capa.webp (novos), js/perfil-dados.js, sw.js, HISTORICO.md.
+
 ## 20/12/2026: Vídeo do Sócrates na frase do card
 
 - Card com lente Sócrates: "▶ Ouvir a frase dele" abre o vídeo do vivek com som; fim da anamnese em Sócrates mostra o vídeo com "Ouvir Sócrates". Mesmo tratamento do Nietzsche e do Aristóteles.
