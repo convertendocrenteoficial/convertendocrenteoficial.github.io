@@ -105,26 +105,47 @@ export function montarMural(caixa, { slug, turmaId, aoAbrir }) {
     return null;
   }
 
+  // Resposta otimista: a pílula muda na hora; se o banco recusar, volta ao que era.
+  const reagindo = new Set();
   async function reagir(post, tipo) {
+    const chave = post.id + "|" + tipo;
+    if (reagindo.has(chave)) return; // o pedido desta mesma pílula ainda está em andamento
+    reagindo.add(chave);
     const minha = (post.minhas || []).includes(tipo);
-    const q = client.from("mural_reacoes");
-    const { error } = minha
-      ? await q.delete().eq("post_id", post.id).eq("user_id", uid).eq("tipo", tipo)
-      : await q.insert({ post_id: post.id, user_id: uid, tipo });
-    if (error) {
-      tocar("erro");
-      return;
-    }
-    tocar(minha ? "desmarcar" : "check");
-    post.minhas = minha ? post.minhas.filter((x) => x !== tipo) : [...(post.minhas || []), tipo];
+    const antes = { minhas: post.minhas, reacoes: post.reacoes };
+    post.minhas = minha ? (post.minhas || []).filter((x) => x !== tipo) : [...(post.minhas || []), tipo];
     // "Presente" = alguém da turma usou. Sem a minha, só recarregando para saber se outra pessoa usou.
     if (!minha && !(post.reacoes || []).includes(tipo)) post.reacoes = [...(post.reacoes || []), tipo];
-    if (minha) {
-      const { data } = await listar();
-      const atual = (data || []).find((p) => p.id === post.id);
-      if (atual) post.reacoes = atual.reacoes || [];
-    }
+    tocar(minha ? "desmarcar" : "check");
     pintar();
+    const q = client.from("mural_reacoes");
+    try {
+      const { error } = minha
+        ? await q.delete().eq("post_id", post.id).eq("user_id", uid).eq("tipo", tipo)
+        : await q.insert({ post_id: post.id, user_id: uid, tipo });
+      if (error) {
+        post.minhas = antes.minhas;
+        post.reacoes = antes.reacoes;
+        tocar("erro");
+        pintar();
+        return;
+      }
+      if (minha) {
+        const { data } = await listar();
+        const atual = (data || []).find((p) => p.id === post.id);
+        if (atual) {
+          post.reacoes = atual.reacoes || [];
+          pintar();
+        }
+      }
+    } catch (_) {
+      post.minhas = antes.minhas;
+      post.reacoes = antes.reacoes;
+      tocar("erro");
+      pintar();
+    } finally {
+      reagindo.delete(chave);
+    }
   }
 
   async function atualizar(post, campos) {
