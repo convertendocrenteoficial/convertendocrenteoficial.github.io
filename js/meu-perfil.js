@@ -133,9 +133,13 @@ function animarLargura(elemento, pct) {
 function quadroVivo(lente) {
   const b = lente.quadro_vivo;
   const camada = (nome) => el("img", { class: `pq-${nome}`, src: `${b}${nome}.webp`, alt: "", "aria-hidden": "true", decoding: "async", draggable: "false" });
+  // Tamanho e pontos de giro vêm de lente.quadro (proporção da figura, altura dos olhos e do pescoço em %).
+  const q = lente.quadro || { ar: 0.465, olho: 21.5, pescoco: 38.2 };
+  const alt = Math.min(206, 150 / q.ar);
+  const estilo = `--pq-alt:${alt.toFixed(0)}px;--pq-larg:${(alt * q.ar).toFixed(0)}px;--pq-olho:${(q.olho - 2.5).toFixed(1)}%;--pq-pesc:${q.pescoco}%`;
   return el(
     "div",
-    { class: "pf-lente-retrato pq", role: "img", "aria-label": `${lente.nome}, de corpo inteiro` },
+    { class: "pf-lente-retrato pq", role: "img", "aria-label": `${lente.nome}, de corpo inteiro`, style: estilo },
     el("div", { class: "pq-moldura" }, camada("fundo")),
     el("div", { class: "pq-sombra", "aria-hidden": "true" }),
     el(

@@ -2,6 +2,14 @@
 
 O que mudou em cada envio, do mais novo pro mais antigo.
 
+## 20/12/2026: Os 12 filósofos vivos no quadradinho
+
+- O efeito do Popper agora vale para os outros 11: no card Companheiro de Mesa cada filósofo aparece de corpo inteiro saindo do quadradinho, respirando, piscando, mexendo a cabeça e girando de leve em 3D. Feito a partir das 11 artes de corpo inteiro enviadas pelo vivek, recortadas em camadas.
+- Nietzsche continua com o boneco grande que reage ao toque e fala; as camadas dele já estão prontas caso o vivek prefira o quadradinho.
+- Cada lente ganhou `quadro_vivo` e `quadro` (proporção, altura dos olhos e do pescoço) em js/perfil-dados.js.
+- Cache do app atualizado (VERSAO v42).
+- Arquivos: assets/<filósofo>/corpo.webp, cabeca.webp, palpebras.webp, fundo.webp (novos, 11 filósofos), js/meu-perfil.js, js/perfil-dados.js, perfil.css, sw.js, HISTORICO.md.
+
 ## 20/12/2026: Popper vivo no quadradinho (teste)
 
 - Saiu o efeito do vídeo flutuando em 3D (PR 55): "▶ Ouvir a frase dele" do Popper voltou a abrir o vídeo como antes.
