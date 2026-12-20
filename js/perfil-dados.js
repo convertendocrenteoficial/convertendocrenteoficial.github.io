@@ -487,7 +487,7 @@ export const LENTES = [
     pergunta_contraponto: "Se você tivesse que escrever sua tese principal em duas premissas e uma conclusão, qual palavra precisaria definir primeiro?",
     // Vídeo enviado pelo vivek: "Ouvir a frase dele" e o fim da anamnese.
     video: "assets/socrates/frase-card.mp4",
-    video_capa: "assets/socrates/frase-card-capa.webp" },
+    video_capa: "assets/socrates/frase-card-capa.webp", quadro_vivo: "assets/socrates/", quadro: { ar: 0.473, olho: 24.9, pescoco: 46.8 } },
   { slug: "popper", nome: "Karl Popper", subtitulo: "Caçador de Refutações", contraponto_slug: "montaigne",
     criterio_gatilho: "Hábito firme de dizer o que faria revisar uma convicção (item 9); suficiência bem calibrada.",
     treina: "Dizer de antemão o que faria você mudar de ideia.",
@@ -495,7 +495,7 @@ export const LENTES = [
     pergunta_contraponto: "Onde você pode estar exigindo certeza demais num tema em que suspender o juízo por enquanto seria mais honesto?",
     // Vídeo enviado pelo vivek: "Ouvir a frase dele" e o fim da anamnese.
     video: "assets/popper/frase-card.mp4",
-    video_capa: "assets/popper/frase-card-capa.webp", quadro_vivo: "assets/popper/" },
+    video_capa: "assets/popper/frase-card-capa.webp", quadro_vivo: "assets/popper/", quadro: { ar: 0.465, olho: 21.5, pescoco: 38.2 } },
   { slug: "tomas-de-aquino", nome: "Tomás de Aquino", subtitulo: "Advogado da Melhor Objeção", contraponto_slug: "nietzsche",
     criterio_gatilho: "Hábito firme de reconstruir a melhor versão do argumento contrário (item 7).",
     treina: "Defender a tese do outro melhor do que ele antes de discordar.",
@@ -503,7 +503,7 @@ export const LENTES = [
     pergunta_contraponto: "Essa síntese que parece resolver o conflito realmente se sustenta ou só alivia a tensão rápido demais?",
     // Vídeo enviado pelo vivek: "Ouvir a frase dele" e o fim da anamnese.
     video: "assets/tomas-de-aquino/frase-card.mp4",
-    video_capa: "assets/tomas-de-aquino/frase-card-capa.webp" },
+    video_capa: "assets/tomas-de-aquino/frase-card-capa.webp", quadro_vivo: "assets/tomas-de-aquino/", quadro: { ar: 0.469, olho: 13.4, pescoco: 27.9 } },
   { slug: "aristoteles", nome: "Aristóteles", subtitulo: "Construtor de Premissas", contraponto_slug: "socrates",
     criterio_gatilho: "Habilidade-foco em argumentar; clareza perto da referência e régua bem calibrada nas calibrações.",
     treina: "Definir os termos e montar as premissas antes da briga.",
@@ -511,7 +511,7 @@ export const LENTES = [
     pergunta_contraponto: "Qual premissa escondida você está tratando como óbvia sem ter testado com a segunda pergunta?",
     // Vídeo enviado pelo vivek: "Ouvir a frase dele" e o fim da anamnese.
     video: "assets/aristoteles/frase-card.mp4",
-    video_capa: "assets/aristoteles/frase-card-capa.webp" },
+    video_capa: "assets/aristoteles/frase-card-capa.webp", quadro_vivo: "assets/aristoteles/", quadro: { ar: 0.471, olho: 19.2, pescoco: 35.0 } },
   { slug: "hume", nome: "David Hume", subtitulo: "Guardião do Alcance", contraponto_slug: "peirce",
     criterio_gatilho: "Acerto no alcance (possibilidade, frequência, garantia); hábito de lembrar dos casos que não conhece (item 11).",
     treina: "Medir até onde um dado realmente vai.",
@@ -519,7 +519,7 @@ export const LENTES = [
     pergunta_contraponto: "Depois de apontar o limite da amostra, que hipótese concreta você colocaria na mesa para a turma testar junto?",
     // Vídeo enviado pelo vivek: "Ouvir a frase dele" e o fim da anamnese.
     video: "assets/hume/frase-card.mp4",
-    video_capa: "assets/hume/frase-card-capa.webp" },
+    video_capa: "assets/hume/frase-card-capa.webp", quadro_vivo: "assets/hume/", quadro: { ar: 0.683, olho: 19.1, pescoco: 34.6 } },
   { slug: "arendt", fem: true, nome: "Hannah Arendt", subtitulo: "Antídoto ao Automático", contraponto_slug: "hipatia",
     criterio_gatilho: "Hábito firme de usar a mesma régua para as ideias de que gosta e as de que discorda (item 8).",
     treina: "Pensar por conta própria em vez de repetir a frase pronta do grupo.",
@@ -527,7 +527,7 @@ export const LENTES = [
     pergunta_contraponto: "Para além de sair do bordão do grupo, qual fonte primária concreta sustenta o que você quer afirmar?",
     // Vídeo enviado pelo vivek: "Ouvir a frase dele" e o fim da anamnese.
     video: "assets/arendt/frase-card.mp4",
-    video_capa: "assets/arendt/frase-card-capa.webp" },
+    video_capa: "assets/arendt/frase-card-capa.webp", quadro_vivo: "assets/arendt/", quadro: { ar: 0.393, olho: 23.0, pescoco: 37.8 } },
   { slug: "montaigne", nome: "Michel de Montaigne", subtitulo: "Ensaísta da Cautela", contraponto_slug: "popper",
     criterio_gatilho: "Habilidade-foco em lidar com dúvida; cautela maior que a confiança na calibração.",
     treina: "Sustentar o “ainda não sei” sem ansiedade.",
@@ -535,7 +535,7 @@ export const LENTES = [
     pergunta_contraponto: "Mesmo com cautela, qual critério objetivo te faria sair do 'ainda não sei' e descartar uma das hipóteses?",
     // Vídeo enviado pelo vivek: "Ouvir a frase dele" e o fim da anamnese.
     video: "assets/montaigne/frase-card.mp4",
-    video_capa: "assets/montaigne/frase-card-capa.webp" },
+    video_capa: "assets/montaigne/frase-card-capa.webp", quadro_vivo: "assets/montaigne/", quadro: { ar: 0.645, olho: 18.9, pescoco: 34.2 } },
   { slug: "nietzsche", nome: "Friedrich Nietzsche", subtitulo: "Detector de Conforto", contraponto_slug: "tomas-de-aquino",
     criterio_gatilho: "Hábito firme de separar o conforto de uma crença da pergunta sobre se ela se sustenta (item 10); relevância bem calibrada.",
     treina: "Separar o que conforta do que se sustenta.",
@@ -546,7 +546,7 @@ export const LENTES = [
     boneco: true,
     nome_curto: "Nietzsche",
     video: "assets/nietzsche/frase-card.mp4",
-    video_capa: "assets/nietzsche/frase-card-capa.webp",
+    video_capa: "assets/nietzsche/frase-card-capa.webp", quadro_vivo: "assets/nietzsche/", quadro: { ar: 0.574, olho: 23.9, pescoco: 40.5 },
     falas: [
       "Deus está morto.",
       "Aquilo que não me mata me faz mais forte.",
@@ -561,7 +561,7 @@ export const LENTES = [
     pergunta_contraponto: "Mesmo mantendo a cabeça fria, o que essa ideia exige mudar na prática da vida real se ela estiver certa?",
     // Vídeo enviado pelo vivek: "Ouvir a frase dele" e o fim da anamnese.
     video: "assets/spinoza/frase-card.mp4",
-    video_capa: "assets/spinoza/frase-card-capa.webp" },
+    video_capa: "assets/spinoza/frase-card-capa.webp", quadro_vivo: "assets/spinoza/", quadro: { ar: 0.45, olho: 18.9, pescoco: 35.6 } },
   { slug: "beauvoir", fem: true, nome: "Simone de Beauvoir", subtitulo: "Investigadora da Dúvida", contraponto_slug: "spinoza",
     criterio_gatilho: "Habilidade-foco em mudar de ideia sem culpa.",
     treina: "Revisar uma ideia sem tratar isso como traição.",
@@ -569,7 +569,7 @@ export const LENTES = [
     pergunta_contraponto: "Tirando o peso emocional da mudança, quais razões permanecem de pé quando você olha o argumento de fora?",
     // Vídeo enviado pelo vivek: "Ouvir a frase dela" e o fim da anamnese.
     video: "assets/beauvoir/frase-card.mp4",
-    video_capa: "assets/beauvoir/frase-card-capa.webp" },
+    video_capa: "assets/beauvoir/frase-card-capa.webp", quadro_vivo: "assets/beauvoir/", quadro: { ar: 0.478, olho: 23.0, pescoco: 39.4 } },
   { slug: "hipatia", fem: true, nome: "Hipátia de Alexandria", subtitulo: "Curadora de Fontes", contraponto_slug: "hume",
     criterio_gatilho: "Hábito firme de saber por que confia nas suas fontes (item 12); habilidade-foco em checar fontes; exatidão bem calibrada.",
     treina: "Ir à fonte original antes de repetir um dado.",
@@ -577,7 +577,7 @@ export const LENTES = [
     pergunta_contraponto: "Mesmo com a fonte original na mão, o dado autoriza uma garantia geral ou apenas uma frequência restrita àquela amostra?",
     // Vídeo enviado pelo vivek: "Ouvir a frase dela" e o fim da anamnese.
     video: "assets/hipatia/frase-card.mp4",
-    video_capa: "assets/hipatia/frase-card-capa.webp" },
+    video_capa: "assets/hipatia/frase-card-capa.webp", quadro_vivo: "assets/hipatia/", quadro: { ar: 0.736, olho: 15.7, pescoco: 27.8 } },
   { slug: "peirce", nome: "Charles S. Peirce", subtitulo: "Investigador Recíproco", contraponto_slug: "arendt",
     criterio_gatilho: "Calibração alinhada (confiança combinando com a prática); habilidade-foco em ouvir o outro lado.",
     treina: "Levar a ideia para a mesa e deixar a turma achar o furo.",
@@ -585,7 +585,7 @@ export const LENTES = [
     pergunta_contraponto: "O consenso que se formou na conversa veio de investigação real ou de um atalho confortável que ninguém questionou?",
     // Vídeo enviado pelo vivek: "Ouvir a frase dele" e o fim da anamnese.
     video: "assets/peirce/frase-card.mp4",
-    video_capa: "assets/peirce/frase-card-capa.webp" },
+    video_capa: "assets/peirce/frase-card-capa.webp", quadro_vivo: "assets/peirce/", quadro: { ar: 0.813, olho: 14.2, pescoco: 27.6 } },
 ];
 export const lenteDe = (slug) => LENTES.find((l) => l.slug === slug) || null;
 export const imagemLente = (slug) => `assets/filosofos/${slug}.webp`;
