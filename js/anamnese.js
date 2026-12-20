@@ -86,6 +86,8 @@ function pilulas({ nome, escala, valor, onMudar, rotulo }) {
 /* ---------- barra de progresso + micro-feedback ---------- */
 let barra, feedback, rotuloEtapa, corpo, timerFeedback;
 function montarCasca() {
+  document.body.classList.add("anamnese-viva");
+  if (!document.querySelector(".an-aura")) document.body.prepend(el("div", { class: "an-aura", "aria-hidden": "true" }, el("i"), el("i"), el("i")));
   rotuloEtapa = el("span", { text: "" });
   const pct = el("b", { text: "" });
   barra = el("i");
@@ -131,6 +133,15 @@ function fracaoEtapa(n) {
 }
 const etapaCompleta = (n) => fracaoEtapa(n) >= 1;
 
+/* ---------- clima de cada etapa ---------- */
+const CLIMAS = ["Convite", "Acolhimento", "Espelho", "Desafio", "Compromisso"];
+function numeral(n) {
+  return el("span", { class: "an-numeral", "aria-hidden": "true", text: `0${n}` });
+}
+function clima(n) {
+  return el("span", { class: "an-clima", text: CLIMAS[n] });
+}
+
 /* ---------- etapas ---------- */
 function navegacao({ podeVoltar = true, textoAvancar = "Continuar", onAvancar, extra = null }) {
   const erro = el("p", { class: "an-erro", role: "alert" });
@@ -166,6 +177,7 @@ function abertura() {
     el(
       "div",
       { class: "an-cabeca" },
+      clima(0),
       el("p", { class: "dossie-kicker", text: `Ciclo 1 · Anamnese${nome ? ` de ${nome}` : ""}` }),
       el("h1", { id: "an-t0", text: "Vamos montar o seu dossiê de estudo." }),
       el("p", { class: "dossie-lead" }, "Não medimos fé nem inteligência, e ninguém aqui é ranqueado contra ninguém — ", el("em", { text: "a única régua é a sua própria evolução." }))
@@ -241,7 +253,7 @@ function etapa1() {
   const sec = el(
     "section",
     { class: "an-etapa", "aria-labelledby": "an-t1" },
-    el("div", { class: "an-cabeca" }, el("p", { class: "dossie-kicker", text: "Etapa 1 · Bloco A" }), el("h2", { id: "an-t1", text: "Seu Ritmo e Contexto" })),
+    el("div", { class: "an-cabeca" }, numeral(1), clima(1), el("p", { class: "dossie-kicker", text: "Etapa 1 · Bloco A" }), el("h2", { id: "an-t1", text: "Seu Ritmo e Contexto" })),
     pergunta("Quanto tempo real por semana você consegue dedicar sem se frustrar?", cartoes({ nome: "tempo", opcoes: TEMPOS, valor: r.tempo, classe: "duas", onMudar: (v) => ((r.tempo = v), sincronizar()) })),
     pergunta("O que você mais busca aqui dentro?", cartoes({ nome: "objetivo", opcoes: OBJETIVOS, valor: r.objetivo, onMudar: (v) => ((r.objetivo = v), sincronizar()) })),
     detalhes,
@@ -277,7 +289,7 @@ function etapa2() {
     el(
       "div",
       { class: "an-cabeca" },
-      el("p", { class: "dossie-kicker", text: "Etapa 2 · Bloco B" }),
+      numeral(2), clima(2), el("p", { class: "dossie-kicker", text: "Etapa 2 · Bloco B" }),
       el("h2", { id: "an-t2", text: "Seus Hábitos de Raciocínio" }),
       el("p", { class: "dossie-lead", text: "De 1 (discordo totalmente) a 6 (concordo totalmente). Não existe meio-termo de propósito: escolha o lado para onde você pende." })
     ),
@@ -329,7 +341,7 @@ function etapa3() {
     el(
       "div",
       { class: "an-cabeca" },
-      el("p", { class: "dossie-kicker", text: "Etapa 3 · Bloco C" }),
+      numeral(3), clima(3), el("p", { class: "dossie-kicker", text: "Etapa 3 · Bloco C" }),
       el("h2", { id: "an-t3", text: "Desafio Prático de Calibração" }),
       el("p", { class: "dossie-lead", text: "Aqui não é opinião: é prática. Leia com calma." })
     ),
@@ -381,7 +393,7 @@ function etapa4() {
     el(
       "div",
       { class: "an-cabeca" },
-      el("p", { class: "dossie-kicker", text: "Etapa 4 · Bloco D" }),
+      numeral(4), clima(4), el("p", { class: "dossie-kicker", text: "Etapa 4 · Bloco D" }),
       el("h2", { id: "an-t4", text: "Seu Compromisso de 90 Dias" })
     ),
     pergunta("16a. Qual habilidade você quer afiar neste primeiro ciclo de 90 dias?", cartoes({ nome: "habilidade", opcoes: HABILIDADES, valor: r.habilidade, onMudar: (v) => ((r.habilidade = v), sincronizar()) })),
@@ -418,6 +430,8 @@ function ir(n, voltando = false) {
   etapaFundo(etapa);
   const sec = RENDER[etapa]();
   if (voltando) sec.classList.add("volta");
+  [...sec.children].forEach((c, i) => c.style.setProperty("--n", String(Math.min(i, 12))));
+  document.body.dataset.fase = String(etapa);
   corpo.replaceChildren(sec);
   atualizarProgresso();
   scrollTo({ top: 0, behavior: calmo() ? "auto" : "smooth" });
@@ -444,6 +458,7 @@ function montagem() {
     { class: "an-montagem", role: "status", "aria-live": "polite" },
     el("div", { class: "an-montagem-caixa" }, el("div", { class: "an-selo-anim", "aria-hidden": "true" }), el("div", { class: "an-frases" }, ...frases), el("div", { class: "an-montagem-trilha", "aria-hidden": "true" }, el("i")))
   );
+  document.body.dataset.fase = "4";
   document.body.append(tela);
   frases[0].classList.add("on");
   pararFundo(1.6);
