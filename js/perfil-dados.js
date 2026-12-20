@@ -520,7 +520,9 @@ export const LENTES = [
     treina: "Separar o que conforta do que se sustenta.",
     frase_card: "Você acredita nisso porque se sustenta ou porque dói menos do que a alternativa?",
     pergunta_contraponto: "Antes de suspeitar da motivação de quem pensa diferente, qual é a versão mais forte e honesta do argumento dele?",
-    // Ao tocar no retrato: um gemido de dor e uma destas falas, sorteada (textos do vivek, exatamente como escritos).
+    // Boneco em pé (js/boneco-nietzsche.js). Ao tocar: um gemido de dor e uma destas falas, sorteada,
+    // com a voz gravada pelo vivek (assets/nietzsche/frase-N.mp3 na mesma ordem). Textos exatamente como ele escreveu.
+    boneco: true,
     falas: [
       "Deus está morto.",
       "Aquilo que não me mata me faz mais forte.",

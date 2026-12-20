@@ -10,7 +10,8 @@ import {
   LEITURAS_MICRO, microDe, direcaoCalibracao, MURAL_TAGS,
   lenteDe, calcularLenteDoCiclo, contrapontoDe, imagemLente, SLUG_CONTRAPONTO, LENTES,
 } from "./perfil-dados.js";
-import { tocar, botaoSom, falar } from "./sons.js";
+import { tocar, botaoSom } from "./sons.js";
+import { criarBoneco, abrirRevelacao } from "./boneco-nietzsche.js";
 import { abrirCardStories, iniciaisLente } from "./card-stories.js";
 
 const raiz = document.querySelector("[data-perfil]");
@@ -136,37 +137,6 @@ function retratoLente(lente) {
   return box;
 }
 
-// Retrato que fala: em lentes com "falas", cada toque dá um gemido de dor e uma fala sorteada
-// (nunca a mesma duas vezes seguidas). A fala aparece num balão e é lida em voz alta se o som estiver ligado.
-function retratoQueFala(lente) {
-  const box = retratoLente(lente);
-  if (!lente.falas?.length) return { retrato: box, balao: null };
-  const botao = el("button", { type: "button", class: "pf-lente-falante", "aria-label": `Tocar no retrato de ${lente.nome}` }, box);
-  const balao = el("p", { class: "pf-lente-balao", role: "status", "aria-live": "polite", hidden: true });
-  let ultima = -1;
-  let tempo = null;
-  botao.addEventListener("click", () => {
-    let i = Math.floor(Math.random() * lente.falas.length);
-    if (lente.falas.length > 1 && i === ultima) i = (i + 1 + Math.floor(Math.random() * (lente.falas.length - 1))) % lente.falas.length;
-    ultima = i;
-    const fala = lente.falas[i];
-    tocar("gemido");
-    falar(fala, { atraso: 650 });
-    balao.textContent = `“${fala}”`;
-    balao.hidden = false;
-    if (!calmo()) {
-      botao.classList.remove("pf-lente-dor");
-      balao.classList.remove("pf-lente-balao-entra");
-      void botao.offsetWidth;
-      botao.classList.add("pf-lente-dor");
-      balao.classList.add("pf-lente-balao-entra");
-    }
-    clearTimeout(tempo);
-    tempo = setTimeout(() => (balao.hidden = true), 9000);
-  });
-  return { retrato: botao, balao };
-}
-
 function cardLente() {
   const cicloNum = perfil?.anamnese_ciclo_atual || 1;
   const base = calcularLenteDoCiclo(perfil, ciclo, []);
@@ -234,14 +204,19 @@ function cardLente() {
     tocar("check");
   });
 
-  const falante = retratoQueFala(lente);
+  // Lente com boneco (Nietzsche): em pé, animado, com a voz gravada; o retrato pequeno sai do topo.
+  const boneco = lente.boneco ? criarBoneco(lente) : null;
+  if (boneco && revelarLente) {
+    revelarLente = false;
+    setTimeout(() => abrirRevelacao(lente), calmo() ? 0 : 400);
+  }
   const c = card(
     `pf-lente${revelarLente && !calmo() ? " pf-lente-revela" : ""}`,
     el("p", { class: "pf-rotulo", text: `Companheiro de Mesa · Ciclo ${cicloNum}` }),
     el(
       "div",
       { class: "pf-lente-topo" },
-      falante.retrato,
+      boneco ? null : retratoLente(lente),
       el(
         "div",
         {},
@@ -250,7 +225,12 @@ function cardLente() {
         el("p", { class: "pf-lente-sub", text: lente.subtitulo })
       )
     ),
-    falante.balao,
+    boneco ? boneco.palco : null,
+    boneco ? el("p", { class: "nz-dica", text: "Toque nele." }) : null,
+    boneco
+      ? el("div", { class: "nz-play-linha" }, el("button", { type: "button", class: "nz-play", "aria-label": `Ouvir a frase de ${lente.nome}`, onClick: () => boneco.falarCard() }, el("span", { class: "nz-play-ico", "aria-hidden": "true", text: "▶" }), "Ouvir a frase dele"))
+      : null,
+    boneco ? boneco.balao : null,
     el("blockquote", { class: "pf-lente-frase", text: `“${lente.frase_card}”` }),
     el("p", { class: "pf-lente-treina" }, el("strong", { text: "Neste ciclo, a lente treina: " }), lente.treina),
     el(
