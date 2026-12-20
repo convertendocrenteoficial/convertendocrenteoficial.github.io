@@ -6,6 +6,7 @@ import { initAuth, getClient, getState, getDisplayName, traduzirErro } from "./a
 import {
   TEMPOS, OBJETIVOS, POSICOES, INFANCIA, INFLUENCIAS, BLOCO_B, ESCALA_B, CENARIO_13, ALCANCES, FRASES_13,
   ARGUMENTO_14, CCMET, ESCALA_CCMET, HABILIDADES, CHAVE_ADIADA, avatarDe, buscarTurma, calmo, guardarLocal,
+  calcularLenteDoCiclo,
 } from "./perfil-dados.js";
 import { tocar, botaoSom, iniciarFundo, etapaFundo, pararFundo } from "./sons.js";
 
@@ -521,6 +522,16 @@ async function salvar() {
   const concluida = perfilBase?.anamnese_concluida_em && perfilBase?.anamnese_ciclo_atual >= 1 ? perfilBase.anamnese_concluida_em : new Date().toISOString();
   res = await client.from("perfis_membros").update({ anamnese_ciclo_atual: 1, anamnese_concluida_em: concluida }).eq("user_id", uidAtual);
   if (res.error) throw res.error;
+
+  // Lente do Ciclo: só Bloco B, Bloco C e Bloco D (habilidade-foco). Nunca dados sensíveis.
+  // Gravada à parte: se falhar, a anamnese continua valendo e o perfil grava depois.
+  try {
+    const { lente } = calcularLenteDoCiclo({ habilidade_foco: r.habilidade }, { bloco_b: blocoB, bloco_c: blocoC }, []);
+    await Promise.all([
+      client.from("anamnese_ciclos").update({ lente_slug: lente.slug }).eq("user_id", uidAtual).eq("ciclo_num", 1),
+      client.from("perfis_membros").update({ lente_atual: lente.slug }).eq("user_id", uidAtual),
+    ]);
+  } catch (_) {}
 
   guardarLocal({ ciclo: 1, turma: turma || "" });
 }

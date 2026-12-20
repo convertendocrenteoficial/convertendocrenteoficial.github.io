@@ -182,3 +182,13 @@ Abertura: "Vamos montar o seu dossiê de estudo. Não medimos fé nem inteligên
   - Admin: "Destacar como Pauta da Turma" e "Ocultar".
 - **Tags e reações** ficam em `MURAL_TAGS` / `MURAL_REACOES` (`js/perfil-dados.js`).
 - **Meu Perfil:** selos "Investigação Recíproca" (respondeu a um colega) e "Pauta da Turma" (contribuição destacada), e o card "Minhas contribuições no Mural" com apagar. "Apagar meus dados" inclui `mural_reacoes` e `mural_posts`.
+
+## PR 4 (20/12/2026): 12 Lentes Filosóficas, Contraponto de Treino e Card para Stories
+
+- Dados: `LENTES` (12, textos fixos aprovados), `calcularLenteDoCiclo(perfil, ciclo, calibracoes)` e `contrapontoDe(lente, ciclo, cal)` em `js/perfil-dados.js`.
+- Regra dura: o cálculo usa só Bloco B (hábitos), Bloco C (alcance e critérios CC-MET, sempre separados), Bloco D (habilidade-foco) e `calibracoes`. Nunca `anamnese_dados_sensiveis`.
+- Pesos (afinidade, empate pela ordem fixa de `LENTES`, sem sorteio): hábito 5–6 soma v−3, hábito 4 soma 1; habilidade-foco +3 na lente principal e +1 na secundária; alcance 3/3 Hume +2; cada critério perto da referência +1 na lente do critério; 4+ critérios perto Sócrates +2; espelho rigor Montaigne +2, alinhada Peirce +3; calibração mais recente +1 por sinal. Simulação de 3000 perfis: as 12 lentes aparecem.
+- A lente fica estável no ciclo: gravada em `anamnese_ciclos.lente_slug` e `perfis_membros.lente_atual` ao concluir a anamnese (ou no primeiro acesso ao perfil). O contraponto é recalculado a cada visita (calibração mais recente > anamnese > hábito mais fraco); sem ponto fraco, vale o contraponto clássico da lente.
+- Resposta ao contraponto: `caderno_friccao` com `conteudo_slug = contraponto-ciclo-<n>` e `caixa_id = <slug do pensador>`.
+- Card para Stories: `js/card-stories.js`, canvas 1080×1920 no aparelho; só nome, subtítulo e frase da lente. Retratos esperados em `assets/filosofos/<slug>.webp` (retrato vertical); sem arquivo, monograma.
+- Mural: `cc_mural_listar` devolve `autor_lente`; pílula "Estágio · Lente". Admin pode apagar (policy `cc_mural_posts_delete` com `cc_eh_admin()`).
