@@ -2,6 +2,14 @@
 
 O que mudou em cada envio, do mais novo pro mais antigo.
 
+## 20/12/2026: Popper vivo no quadradinho (teste)
+
+- Saiu o efeito do vídeo flutuando em 3D (PR 55): "▶ Ouvir a frase dele" do Popper voltou a abrir o vídeo como antes.
+- No card Companheiro de Mesa, o retrato do Popper virou um boneco de corpo inteiro saindo do quadradinho: a cabeça passa da moldura, ele respira, pisca, mexe a cabeça e gira de leve em 3D, com sombra. Feito a partir da arte de corpo inteiro enviada pelo vivek (recortada em camadas).
+- Para outro filósofo: camadas corpo/cabeca/palpebras/fundo.webp em assets/<slug>/ e `quadro_vivo` na lente.
+- Cache do app atualizado (VERSAO v41).
+- Arquivos: assets/popper/corpo.webp, cabeca.webp, palpebras.webp, fundo.webp (novos), js/meu-perfil.js, js/boneco-nietzsche.js, js/perfil-dados.js, perfil.css, sw.js, HISTORICO.md.
+
 ## 20/12/2026: Vídeo do Popper sai da tela em 3D (teste)
 
 - Só na lente Karl Popper: "▶ Ouvir a frase dele" não abre mais uma tela por cima. O vídeo nasce do retrato do card, salta em 3D (inclina, cresce e flutua) por cima da página e, ao terminar ou no ×, volta para dentro do retrato. No fim da anamnese acontece o mesmo, com "Sua Lente do Ciclo" em cima.
