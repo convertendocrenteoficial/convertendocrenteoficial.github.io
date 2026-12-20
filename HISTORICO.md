@@ -2,6 +2,12 @@
 
 O que mudou em cada envio, do mais novo pro mais antigo.
 
+## 20/12/2026: Vídeo novo do Karl Popper
+
+- O vídeo do Popper ("▶ Ouvir a frase dele" e fim da anamnese) foi trocado pelo novo que o vivek mandou; o antigo foi apagado (mesmo arquivo, substituído).
+- Cache do app atualizado (VERSAO v44).
+- Arquivos: assets/popper/frase-card.mp4 + frase-card-capa.webp (substituídos), sw.js, HISTORICO.md.
+
 ## 20/12/2026: Nietzsche igual aos outros no quadradinho
 
 - Nietzsche saiu do boneco grande e passou para o quadradinho vivo, igual aos outros 11: corpo inteiro saindo da moldura, respirando, piscando e girando em 3D.
