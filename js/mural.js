@@ -217,7 +217,7 @@ export function montarMural(caixa, { slug, turmaId, aoAbrir }) {
       }
     });
     conferir();
-    return el(
+    const form = el(
       "div",
       { class: `mural-form${parentId ? " resposta" : ""}` },
       pilulas,
@@ -226,6 +226,15 @@ export function montarMural(caixa, { slug, turmaId, aoAbrir }) {
       el("div", { class: "mural-form-rodape" }, conta, el("div", { class: "micro-acoes" }, aoCancelar ? el("button", { type: "button", class: "micro-bt-2", text: "Cancelar", onClick: aoCancelar }) : null, enviar)),
       erro
     );
+    // Preenche o campo (chips das questões em aberto e "Levar minha afirmação"). A marcação continua com o membro.
+    form.preencher = (texto) => {
+      area.value = String(texto).slice(0, MURAL_TEXTO_MAX);
+      conferir();
+      area.focus({ preventScroll: true });
+      area.setSelectionRange(area.value.length, area.value.length);
+      form.scrollIntoView({ block: "nearest", behavior: "smooth" });
+    };
+    return form;
   }
 
   /* ---------- um post ---------- */
@@ -391,14 +400,49 @@ export function montarMural(caixa, { slug, turmaId, aoAbrir }) {
     );
   }
 
+  /* ---------- ponte com o leitor: questões em aberto e afirmação da Seção 7 ---------- */
+  const formPrincipal = formulario();
+  const questoes = el("div", { class: "mural-questoes", hidden: true });
+  const levar = el("button", { type: "button", class: "mural-levar", hidden: true, text: "Levar minha afirmação para o Mural da Turma" });
+  let tese = null;
+  const preencher = (texto) => {
+    if (painel.hidden) abrirFechar(true);
+    formPrincipal.preencher(texto);
+  };
+  levar.addEventListener("click", () => {
+    if (!tese) return;
+    tocar("abrir");
+    preencher([tese.texto, tese.classe ? `Classificação: ${tese.classe}` : "", tese.evidencia ? `Evidência necessária: ${tese.evidencia}` : ""].filter(Boolean).join("\n"));
+  });
+
   painel.replaceChildren(
     el("p", { class: "micro-kicker", text: "Investigação Recíproca" }),
     el("p", { class: "mural-intro", text: "Perguntas e objeções da sua turma sobre este conteúdo. Só quem é da turma vê. A ordem é sempre a de chegada: aqui não tem placar." }),
-    formulario(),
+    questoes,
+    formPrincipal,
     filtros,
     lista
   );
-  caixa.replaceChildren(barra, painel);
+  caixa.replaceChildren(barra, levar, painel);
   caixa.hidden = false;
-  return { fechar: () => abrirFechar(false) };
+  return {
+    fechar: () => abrirFechar(false),
+    // Chips clicáveis com as questões em aberto do documento: a contribuição parte de uma delas.
+    questoes(itens) {
+      questoes.replaceChildren(
+        el("p", { class: "mural-questoes-rot", text: "O que permanece em aberto" }),
+        el(
+          "div",
+          { class: "mural-chips", role: "group", "aria-label": "Questões em aberto" },
+          ...itens.slice(0, 6).map((t) => el("button", { type: "button", class: "mural-chip", text: t, onClick: () => (tocar("toque"), preencher(`${t}: `)) }))
+        )
+      );
+      questoes.hidden = false;
+    },
+    // A afirmação da Seção 7 ficou pronta: aparece o botão de 1 toque.
+    tese(t) {
+      tese = t;
+      levar.hidden = false;
+    },
+  };
 }

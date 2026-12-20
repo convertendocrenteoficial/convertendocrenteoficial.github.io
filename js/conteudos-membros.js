@@ -24,6 +24,7 @@ import { montarMidia } from "./molde-midia.js";
 import { CCMET, ALCANCES, ESCALA_CCMET, LEITURAS_MICRO, microDe, semanaIso, comparaCriterio, direcaoCalibracao } from "./perfil-dados.js";
 import { tocar } from "./sons.js";
 import { montarMural } from "./mural.js";
+import { SCRIPT_CHECKPOINTS, CHAVES_CHECKPOINT, metaDoLeitor, montarSync } from "./leitor-percurso.js";
 
 // Categorias das Análises (bloco de cada turma).
 const CATEGORIAS = {
@@ -170,7 +171,7 @@ function ensureLeitor() {
       el("button", { type: "button", class: "leitor-fechar", "aria-label": "Fechar leitura", text: "Fechar", onClick: fecharLeitor })
     )
   );
-  dialog.append(topo, el("div", { class: "leitor-corpo", "data-leitor-corpo": "" }), el("div", { class: "micro", "data-micro": "", hidden: true }), el("div", { class: "micro mural", "data-mural": "", hidden: true }));
+  dialog.append(topo, el("div", { class: "leitor-sync", "data-sync": "", hidden: true }), el("div", { class: "leitor-corpo", "data-leitor-corpo": "" }), el("div", { class: "micro", "data-micro": "", hidden: true }), el("div", { class: "micro mural", "data-mural": "", hidden: true }));
   dialog.addEventListener("close", limparLeitor);
   document.body.appendChild(dialog);
   leitorEl = dialog;
@@ -180,6 +181,9 @@ function ensureLeitor() {
 
 function limparLeitor() {
   ponte = null;
+  syncCtl?.destruir();
+  syncCtl = null;
+  pendentesSync.length = 0;
   for (const m of leitorEl?.querySelectorAll("[data-micro], [data-mural]") || []) {
     m.hidden = true;
     m.classList.remove("aberta");
@@ -281,13 +285,14 @@ addEventListener("message",function(e){if(e.source!==P)return;var d=e.data;if(!d
 
 // Prepara o HTML do documento: tema escolhido, texto de corpo mais suave no escuro (#E6E1DA,
 // títulos continuam mais claros) e a ponte do Caderno.
-function prepararDocumento(html) {
+function prepararDocumento(html, slug = null) {
   const tema = temaLeitor();
   const marcado = tema === "papel" ? "th-l" : "th-d";
   // A escolha já vem marcada no próprio botão do documento (evita piscar no tema errado).
   html = html.replace(new RegExp(`(<input[^>]*id="${marcado}"[^>]*?)(\\s*/?>)`, "i"), "$1 checked$2");
-  html = html.replace(/<html([^>]*)>/i, (m, a) => `<html${a.replace(/\sdata-(cc-tema|theme)="[^"]*"/gi, "")} data-cc-tema="${tema}" data-theme="${tema === "papel" ? "light" : "dark"}">`);
-  const cabeca = "<script>" + SCRIPT_PONTE + "<\/script>";
+  html = html.replace(/<html([^>]*)>/i, (m, a) => `<html${a.replace(/\sdata-(cc-tema|theme)="[^"]*"/gi, "")} data-cc-tema="${tema}" data-theme="${tema === "papel" ? "light" : "dark"}"${slug ? ` data-cc-debate="${slug}"` : ""}>`);
+  // Ponte do Caderno + ponte padrão de checkpoints (só observa o documento; ver js/leitor-percurso.js).
+  const cabeca = "<script>" + SCRIPT_PONTE + "<\/script><script>" + SCRIPT_CHECKPOINTS + "<\/script>";
   const estilo = "<style>body{color:light-dark(#141416,#E6E1DA)}h1,h2,h3{color:light-dark(#141416,#F5F3EF)}</style>";
   html = /<head[^>]*>/i.test(html) ? html.replace(/<head[^>]*>/i, (m) => m + cabeca) : cabeca + html;
   return /<\/head>/i.test(html) ? html.replace(/<\/head>/i, estilo + "</head>") : html + estilo;
@@ -301,8 +306,8 @@ function iframeIsolado(titulo, { src, srcdoc }, item = null) {
   f.setAttribute("referrerpolicy", "no-referrer");
   f.setAttribute("title", titulo);
   if (srcdoc) {
-    f.srcdoc = prepararDocumento(srcdoc);
     const slug = slugDoItem(item);
+    f.srcdoc = prepararDocumento(srcdoc, slug);
     ponte = slug ? { frame: f, slug } : { frame: f, slug: null };
   } else f.src = src;
   return f;
@@ -353,8 +358,45 @@ addEventListener("message", async (ev) => {
     if (lente != null && (typeof lente !== "string" || lente.length > 160)) return;
     const ok = await salvarCaderno(p.slug, caixa, lente, texto);
     if (ponte === p) responder({ tipo: "salvo", caixa, ok });
+  } else if (d.tipo === "checkpoint") {
+    // Ponte padrão de checkpoints: só chaves conhecidas; o debate é sempre o do leitor aberto (p.slug).
+    if (!p.slug || !CHAVES_CHECKPOINT.includes(d.chave)) return;
+    noSync((c) => c.checkpoint(d.chave));
+  } else if (d.tipo === "checkpoint_mapa") {
+    if (!Array.isArray(d.chaves)) return;
+    const chaves = d.chaves.filter((k) => typeof k === "string" && CHAVES_CHECKPOINT.includes(k));
+    noSync((c) => c.mapa(chaves));
+  } else if (d.tipo === "questoes_abertas") {
+    if (!Array.isArray(d.itens)) return;
+    const itens = d.itens.filter((t) => typeof t === "string" && t.trim() && t.length <= 300).slice(0, 6);
+    if (itens.length) muralCtl?.questoes?.(itens);
+  } else if (d.tipo === "tese_pronta") {
+    const { texto, classe, evidencia } = d;
+    if (typeof texto !== "string" || texto.trim().length < 10 || texto.length > 1200) return;
+    if (typeof classe !== "string" || classe.length > 40 || typeof evidencia !== "string" || evidencia.length > 1200) return;
+    muralCtl?.tese?.({ texto: texto.trim(), classe: classe.trim(), evidencia: evidencia.trim() });
   }
 });
+
+/* ---------- Leitor sincronizado (vídeo + Percurso do Debate) ---------- */
+let syncCtl = null;
+async function montarSyncDo(item) {
+  const caixa = leitorEl?.querySelector("[data-sync]");
+  const slug = slugDoItem(item);
+  const p = ponte;
+  if (!caixa || !slug || !p) return;
+  const meta = await metaDoLeitor(item);
+  if (ponte !== p) return; // o leitor fechou ou mudou de conteúdo
+  syncCtl?.destruir();
+  syncCtl = montarSync(caixa, { slug, meta, enviarAoDoc: (o) => p.frame.contentWindow?.postMessage({ cc: "site", ...o }, "*") });
+  for (const m of pendentesSync.splice(0)) if (syncCtl) m(syncCtl);
+}
+// Mensagens do documento que chegam antes da faixa existir (o mapa sai no DOMContentLoaded).
+const pendentesSync = [];
+function noSync(fn) {
+  if (syncCtl) fn(syncCtl);
+  else if (pendentesSync.length < 20) pendentesSync.push(fn);
+}
 
 // tipo: "principal" (HTML/texto/arquivo do item), "pdf" ou "audio"
 async function abrirItem(item, tipo = "principal") {
@@ -388,6 +430,7 @@ async function abrirItem(item, tipo = "principal") {
     const html = extrairHtml(item);
     if (html) {
       corpo.replaceChildren(iframeIsolado(titulo, { srcdoc: html }, item));
+      montarSyncDo(item);
       montarMicro(item);
       montarMuralDo(item);
       return;
@@ -401,6 +444,7 @@ async function abrirItem(item, tipo = "principal") {
         const resp = await fetch(url, { cache: "no-store" });
         if (!resp.ok) throw new Error("Arquivo indisponível.");
         corpo.replaceChildren(iframeIsolado(titulo, { srcdoc: await resp.text() }, item));
+        montarSyncDo(item);
         montarMicro(item);
         montarMuralDo(item);
       } else {
