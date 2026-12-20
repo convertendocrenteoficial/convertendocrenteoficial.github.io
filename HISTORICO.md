@@ -2,6 +2,16 @@
 
 O que mudou em cada envio, do mais novo pro mais antigo.
 
+## 20/12/2026: Leitor sincronizado com o vídeo e Percurso do Debate
+
+- No leitor do Debate 03, uma faixa "Vídeo do debate" abre o vídeo com os 3 capítulos (Contexto e Régua, Checagens e Produtos, Espelho e Prática) e a nota de fontes do vídeo embaixo.
+- Aos 3:53 o vídeo pausa com o aviso "Hora do teste real" enquanto o Exercício 7 não for destravado; dá para ir direto ao exercício ou assistir mesmo assim. Destravou a Devolutiva, o vídeo segue livre.
+- Barra "Percurso do Debate" com 3 blocos que acendem conforme a pessoa conclui cada parte (guardado no aparelho, pronto para ir ao banco depois).
+- No Mural da Turma: as 3 questões em aberto viram botões que começam uma contribuição, e quem termina a afirmação da Seção 7 ganha o botão "Levar minha afirmação para o Mural da Turma".
+- O texto da análise continua fora do GitHub e o banco não mudou: o site só observa o documento. Molde para os próximos debates em docs/ponte-checkpoints.md.
+- Cache do app atualizado (VERSAO v50).
+- Arquivos: js/leitor-percurso.js (novo), js/conteudos-membros.js, js/mural.js, membros.css, conteudos.json, sw.js, docs/ponte-checkpoints.md (novo), HISTORICO.md.
+
 ## 20/12/2026: Visual escuro luminoso e Área de Membros com cara de app (PR A)
 
 - Cores novas no site todo: fundo mais profundo, linhas translúcidas e um vermelho carmesim mais vivo. Os títulos passaram para a fonte Newsreader (guardada no próprio site); a Bodoni ficou só no jogo da home, no Card para Stories e na impressão do Caderno.

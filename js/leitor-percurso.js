@@ -1,0 +1,462 @@
+// Leitor sincronizado dos Debates Temáticos (vídeo do YouTube + HTML da análise) e Percurso do Debate.
+// Molde reutilizável: vale para qualquer debate cujo HTML siga o template do Debate 03
+// (contrato completo em docs/ponte-checkpoints.md).
+//
+// Como funciona:
+// 1. O HTML da análise vem do banco e roda isolado num iframe sandbox (sem allow-same-origin).
+//    O site injeta no srcdoc o SCRIPT_CHECKPOINTS abaixo, que só OBSERVA o documento e avisa o site
+//    por postMessage {cc:"leitor", tipo:"checkpoint"|"checkpoint_mapa"|"questoes_abertas"|"tese_pronta"}.
+//    O texto da análise nunca entra no GitHub e o banco não é alterado.
+// 2. O site confere a origem e cada campo (em js/conteudos-membros.js) e guarda o progresso em
+//    localStorage["cc-progresso-debates"] (por conta e por debate; pronto para ir ao Supabase depois).
+// 3. Acima do documento fica a faixa "Vídeo do debate" (YouTube IFrame Player API, capítulos, pausa
+//    antes do encerramento e errata) e a barra "Percurso do Debate" com 3 blocos.
+
+import { getState } from "./auth.js";
+import { tocar } from "./sons.js";
+import { extrairYoutubeId } from "./molde-midia.js";
+
+function el(tag, attrs = {}, ...filhos) {
+  const n = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs)) {
+    if (v === null || v === undefined || v === false) continue;
+    if (k === "class") n.className = v;
+    else if (k === "text") n.textContent = v;
+    else if (k === "hidden") n.hidden = Boolean(v);
+    else if (k.startsWith("on") && typeof v === "function") n.addEventListener(k.slice(2).toLowerCase(), v);
+    else if (v === true) n.setAttribute(k, "");
+    else n.setAttribute(k, String(v));
+  }
+  for (const f of filhos) if (f !== null && f !== undefined && f !== false) n.append(typeof f === "string" ? document.createTextNode(f) : f);
+  return n;
+}
+
+/* ===================== CHECKPOINTS ===================== */
+
+// Marcos que o documento pode emitir. "exercicio_destravado" = a Devolutiva (#fbd) foi aberta.
+export const CHAVES_CHECKPOINT = ["bloco_1_concluido", "bloco_2_concluido", "espelho_protocolo_ok", "exercicio_destravado", "exercicio_transferencia_ok"];
+const LIBERA_VIDEO = ["exercicio_destravado", "exercicio_transferencia_ok"];
+// 3 blocos do Percurso. "alvo" = id da seção do template onde o bloco começa (toque leva até ela).
+const BLOCOS = [
+  { chaves: ["bloco_1_concluido"], alvo: "contexto" },
+  { chaves: ["bloco_2_concluido"], alvo: "checagens" },
+  { chaves: ["espelho_protocolo_ok", "exercicio_transferencia_ok"], alvo: "espelho" },
+];
+
+// Script injetado no documento isolado. Não lê nada do site e não muda o documento:
+// só observa os campos do template e avisa o site. Seletores do template oficial:
+// Régua #ruler (rádios name="cr", ids cr0..cr4), pausas name="p1".."p4" (div[data-pause]),
+// seções #checagens e #produtos (percorrida = o fim da seção passou pela tela), reflexões textarea[data-save="l1|l2|l3"], protocolo [data-step="1..5"],
+// Exercício 7: name="opt" + #just + details#fbd (Etapa A) e #claim + name="cls" + #evid (Etapa B),
+// questões em aberto .open > div (o <small> de rótulo é descartado).
+export const SCRIPT_CHECKPOINTS = String.raw`(function(){
+var P=window.parent;if(!P||P===window)return;
+var D=document.documentElement.getAttribute("data-cc-debate")||"";
+var RXID=/^[A-Za-z][A-Za-z0-9_-]{0,60}$/;
+function msg(o){o.cc="leitor";o.debate=D;try{P.postMessage(o,"*")}catch(e){}}
+function q(s){return document.querySelector(s)}
+function qa(s){return Array.prototype.slice.call(document.querySelectorAll(s))}
+function tem(n){return !!q('input[name="'+n+'"]')}
+function marcado(n){return !!q('input[name="'+n+'"]:checked')}
+function valor(n){var i=q('input[name="'+n+'"]:checked');return i?String(i.value||i.id||""):""}
+function txt(s){var e=q(s);return e?String(e.value||"").trim():""}
+var feitos={},crs={},vistas={},tmT=0,ultT="";
+function cp(k){if(feitos[k])return;feitos[k]=1;msg({tipo:"checkpoint",chave:k,meta:{}})}
+function mapa(){var m=[];
+ if(q("#ruler")&&tem("p1")&&tem("p2")&&tem("p3"))m.push("bloco_1_concluido");
+ if(tem("p4")&&q("#checagens")&&q("#produtos"))m.push("bloco_2_concluido");
+ if(q('textarea[data-save="l1"],textarea[data-save="l2"],textarea[data-save="l3"]')&&q("[data-step]"))m.push("espelho_protocolo_ok");
+ if(q("#fbd")){m.push("exercicio_destravado");if(q("#claim")&&q("#evid")&&tem("cls"))m.push("exercicio_transferencia_ok")}
+ return m}
+function destravado(){var f=q("#fbd");return !!(f&&f.open&&marcado("opt")&&txt("#just").length>=10)}
+function etapaB(){return txt("#claim").length>=10&&marcado("cls")&&txt("#evid").length>=5}
+function checar(){
+ qa('#ruler input[name="cr"]:checked').forEach(function(i){crs[i.id]=1});
+ var todosCr=qa('#ruler input[name="cr"]');
+ if(q("#ruler")&&todosCr.length&&todosCr.every(function(i){return crs[i.id]})&&marcado("p1")&&marcado("p2")&&marcado("p3"))cp("bloco_1_concluido");
+ if(marcado("p4")&&vistas.checagens&&vistas.produtos)cp("bloco_2_concluido");
+ var refl=["l1","l2","l3"].some(function(k){var t=q('textarea[data-save="'+k+'"]');return t&&String(t.value||"").trim().length>=10});
+ var passos=qa("[data-step]");
+ if(refl&&passos.length&&passos.every(function(c){return c.checked}))cp("espelho_protocolo_ok");
+ if(destravado()){cp("exercicio_destravado");
+  if(etapaB()){cp("exercicio_transferencia_ok");
+   clearTimeout(tmT);tmT=setTimeout(function(){if(!etapaB())return;var o={texto:txt("#claim").slice(0,1200),classe:valor("cls").slice(0,40),evidencia:txt("#evid").slice(0,1200)};var s=JSON.stringify(o);if(s===ultT)return;ultT=s;o.tipo="tese_pronta";msg(o)},700)}}
+}
+function ir(alvo){if(!RXID.test(alvo))return;var e=document.getElementById(alvo);if(!e)return;try{if(location.hash!=="#"+alvo)location.hash=alvo}catch(x){}setTimeout(function(){try{e.scrollIntoView({block:"start"})}catch(x){}},30)}
+addEventListener("DOMContentLoaded",function(){
+ qa('#ruler input[name="cr"]:checked').forEach(function(i){crs[i.id]=1});
+ document.addEventListener("change",checar,true);
+ document.addEventListener("input",checar,true);
+ var f=q("#fbd");if(f)f.addEventListener("toggle",function(){setTimeout(checar,0)});
+ var pedido=0;function rolou(){pedido=0;var novo=0;["checagens","produtos"].forEach(function(id){var s=document.getElementById(id);if(!s||vistas[id])return;var r=s.getBoundingClientRect();if(r.height>0&&r.bottom<=innerHeight+40&&r.bottom>=-innerHeight){vistas[id]=1;novo=1}});if(novo)checar()}
+ function agenda(){if(!pedido){pedido=1;requestAnimationFrame(rolou)}}
+ addEventListener("scroll",agenda,{passive:true});addEventListener("hashchange",function(){setTimeout(agenda,60)});addEventListener("resize",agenda);
+ var m=mapa();if(m.length)msg({tipo:"checkpoint_mapa",chaves:m});
+ var itens=qa(".open > div").map(function(d){var c=d.cloneNode(true);var sm=c.querySelectorAll("small");for(var i=0;i<sm.length;i++)sm[i].remove();return String(c.textContent||"").replace(/\s+/g," ").trim().slice(0,300)}).filter(Boolean).slice(0,6);
+ if(itens.length)msg({tipo:"questoes_abertas",itens:itens});
+ checar();
+});
+addEventListener("message",function(e){if(e.source!==P)return;var d=e.data;if(!d||typeof d!=="object"||d.cc!=="site")return;
+ if(d.tipo==="ir"&&typeof d.alvo==="string")ir(d.alvo);
+ else if(d.tipo==="carregar")setTimeout(checar,60);
+});
+})();`;
+
+/* ---------- progresso local: localStorage["cc-progresso-debates"] ----------
+   { "<user id>": { "<slug do debate>": { checkpoints: { "<chave>": "<ISO>" }, atualizado: "<ISO>" } } } */
+const CHAVE_PROGRESSO = "cc-progresso-debates";
+const conta = () => getState().user?.id || "anonimo";
+
+function lerTudo() {
+  try {
+    const v = JSON.parse(localStorage.getItem(CHAVE_PROGRESSO) || "{}");
+    return v && typeof v === "object" && !Array.isArray(v) ? v : {};
+  } catch (_) {
+    return {};
+  }
+}
+
+export function progressoDe(slug) {
+  const cps = lerTudo()?.[conta()]?.[slug]?.checkpoints;
+  return cps && typeof cps === "object" ? cps : {};
+}
+
+export function marcarCheckpoint(slug, chave) {
+  if (!slug || !CHAVES_CHECKPOINT.includes(chave)) return false;
+  const tudo = lerTudo();
+  const minha = (tudo[conta()] ||= {});
+  const deb = (minha[slug] ||= { checkpoints: {} });
+  if (!deb.checkpoints || typeof deb.checkpoints !== "object") deb.checkpoints = {};
+  if (deb.checkpoints[chave]) return false;
+  const agora = new Date().toISOString();
+  deb.checkpoints[chave] = agora;
+  deb.atualizado = agora;
+  try {
+    localStorage.setItem(CHAVE_PROGRESSO, JSON.stringify(tudo));
+  } catch (_) {}
+  return true;
+}
+
+/* ===================== METADADOS DO VÍDEO =====================
+   Vêm do próprio item (conteudo_json no banco) ou, se faltar, do item de mesmo slug/título em conteudos.json:
+   capitulos [{id, titulo, inicio}], pausa_antes_exercicio (s), errata_video (texto), alvo_exercicio (id da seção). */
+let jsonPromise = null;
+function conteudosJson() {
+  jsonPromise ||= fetch("conteudos.json", { cache: "no-cache" })
+    .then((r) => (r.ok ? r.json() : []))
+    .catch(() => []);
+  return jsonPromise;
+}
+
+const RX_ID = /^[A-Za-z][A-Za-z0-9_-]{0,60}$/;
+function capitulosValidos(v) {
+  if (!Array.isArray(v)) return null;
+  const caps = v
+    .filter((c) => c && typeof c === "object" && typeof c.titulo === "string" && c.titulo.trim() && Number.isFinite(Number(c.inicio)) && Number(c.inicio) >= 0)
+    .slice(0, 12)
+    .map((c, i) => ({ id: RX_ID.test(String(c.id || "")) ? String(c.id) : `c${i + 1}`, titulo: c.titulo.trim().slice(0, 80), inicio: Math.floor(Number(c.inicio)) }))
+    .sort((a, b) => a.inicio - b.inicio);
+  return caps.length ? caps : null;
+}
+
+export async function metaDoLeitor(item) {
+  const lista = await conteudosJson();
+  const extra = (Array.isArray(lista) ? lista : []).find((i) => i && ((item.slug && i.slug === item.slug) || (item.titulo && i.titulo === item.titulo))) || {};
+  const pega = (k) => (item[k] !== undefined && item[k] !== null && item[k] !== "" ? item[k] : extra[k]);
+  const pausa = Number(pega("pausa_antes_exercicio"));
+  const errata = pega("errata_video");
+  const alvo = String(pega("alvo_exercicio") || "exercicio");
+  return {
+    youtubeId: extrairYoutubeId(item.youtube_id || extra.youtube_id),
+    capitulos: capitulosValidos(item.capitulos) || capitulosValidos(extra.capitulos),
+    pausa: Number.isFinite(pausa) && pausa > 0 ? pausa : null,
+    errata: typeof errata === "string" && errata.trim() ? errata.trim().slice(0, 500) : null,
+    alvoExercicio: RX_ID.test(alvo) ? alvo : "exercicio",
+  };
+}
+
+/* ===================== YOUTUBE IFRAME PLAYER API ===================== */
+let apiYT = null;
+function carregarApiYT() {
+  if (window.YT?.Player) return Promise.resolve(window.YT);
+  if (apiYT) return apiYT;
+  apiYT = new Promise((ok, falha) => {
+    const anterior = window.onYouTubeIframeAPIReady;
+    window.onYouTubeIframeAPIReady = () => {
+      try {
+        anterior?.();
+      } catch (_) {}
+      ok(window.YT);
+    };
+    const s = document.createElement("script");
+    s.src = "https://www.youtube.com/iframe_api";
+    s.async = true;
+    s.onerror = () => {
+      apiYT = null;
+      falha(new Error("Não deu para carregar o player do YouTube."));
+    };
+    document.head.append(s);
+    setTimeout(() => falha(new Error("O player do YouTube demorou demais.")), 15000);
+  });
+  return apiYT;
+}
+
+const mmss = (s) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, "0")}`;
+
+/* ===================== FAIXA DO LEITOR (vídeo + percurso) ===================== */
+/**
+ * @param {HTMLElement} caixa  div[data-sync] do leitor
+ * @param {{slug:string, meta:object, enviarAoDoc:(o:object)=>void}} opcoes
+ */
+export function montarSync(caixa, { slug, meta, enviarAoDoc }) {
+  if (!caixa || !slug) return null;
+  let destruido = false;
+  let player = null;
+  let pronto = false;
+  let pendente = null; // segundo pedido antes de o player ficar pronto
+  let relogio = 0;
+  let ignorouPausa = false;
+  let mapa = [];
+
+  const liberado = () => LIBERA_VIDEO.some((k) => progressoDe(slug)[k]);
+
+  /* ---------- Percurso do Debate (3 blocos) ---------- */
+  const rotuloBloco = (i) => {
+    const t = meta.capitulos?.[i]?.titulo;
+    return t ? t.replace(/^\s*\d+\s*[.)·-]\s*/, "") : `Bloco ${i + 1}`;
+  };
+  const contaPerc = el("small", { class: "percurso-conta" });
+  const segs = BLOCOS.map((b, i) =>
+    el(
+      "button",
+      { type: "button", class: "percurso-seg", onClick: () => (tocar("toque"), enviarAoDoc({ tipo: "ir", alvo: b.alvo })) },
+      el("span", { class: "percurso-num", "aria-hidden": "true", text: String(i + 1) }),
+      el("span", { class: "percurso-nome", text: rotuloBloco(i) })
+    )
+  );
+  const percurso = el(
+    "nav",
+    { class: "percurso", "aria-label": "Percurso do Debate", hidden: true },
+    el("span", { class: "percurso-rot" }, el("span", { class: "percurso-rot-t", text: "Percurso do Debate" }), contaPerc),
+    el("div", { class: "percurso-segs" }, ...segs)
+  );
+  function pintarPercurso() {
+    const cps = progressoDe(slug);
+    let feitos = 0;
+    BLOCOS.forEach((b, i) => {
+      const validas = b.chaves.filter((k) => mapa.includes(k));
+      const n = validas.filter((k) => cps[k]).length;
+      const estado = validas.length && n === validas.length ? "feito" : n ? "meio" : "";
+      if (estado === "feito") feitos++;
+      segs[i].dataset.estado = estado;
+      segs[i].setAttribute("aria-label", `Bloco ${i + 1}: ${rotuloBloco(i)}. ${estado === "feito" ? "Concluído" : estado === "meio" ? "Em andamento" : "A fazer"}`);
+    });
+    contaPerc.textContent = `${feitos}/${BLOCOS.length}`;
+  }
+
+  /* ---------- Vídeo com capítulos e pausa ---------- */
+  const temVideo = Boolean(meta.youtubeId);
+  const btVideo = temVideo
+    ? el(
+        "button",
+        { type: "button", class: "sync-video-bt", "aria-expanded": "false", "aria-controls": "sync-painel" },
+        el("span", { class: "sync-video-ico", "aria-hidden": "true" }),
+        el("span", { class: "sync-video-txt", text: "Vídeo do debate" }),
+        meta.capitulos ? el("small", { text: `${meta.capitulos.length} capítulos` }) : null
+      )
+    : null;
+  const alvoPlayer = el("div", { class: "sync-player" });
+  const aviso = el(
+    "div",
+    { class: "sync-aviso", role: "alert", hidden: true },
+    el("p", { text: "Hora do teste real: responda às Lentes e destrave o Exercício 7 abaixo para liberar o encerramento em vídeo" }),
+    el(
+      "div",
+      { class: "sync-aviso-acoes" },
+      el("button", { type: "button", class: "micro-bt", text: "Ir para o Exercício 7", onClick: irParaExercicio }),
+      el("button", { type: "button", class: "sync-link", text: "Assistir fecho mesmo assim", onClick: assistirMesmoAssim })
+    )
+  );
+  const caps = (meta.capitulos || []).map((c) =>
+    el("button", { type: "button", class: "sync-cap", "aria-pressed": "false", onClick: () => (tocar("toque"), irPara(c.inicio)) }, el("span", { class: "sync-cap-t", text: c.titulo }), el("small", { text: mmss(c.inicio) }))
+  );
+  const painel = el(
+    "section",
+    { class: "sync-painel", id: "sync-painel", hidden: true, "aria-label": "Vídeo do debate" },
+    el("div", { class: "sync-player-box" }, alvoPlayer, aviso),
+    caps.length ? el("div", { class: "sync-caps", role: "group", "aria-label": "Capítulos do vídeo" }, ...caps) : null,
+    meta.errata ? el("p", { class: "sync-errata", text: meta.errata }) : null
+  );
+
+  function marcarCapitulo(t) {
+    let atual = -1;
+    (meta.capitulos || []).forEach((c, i) => {
+      if (t >= c.inicio) atual = i;
+    });
+    caps.forEach((b, i) => b.setAttribute("aria-pressed", String(i === atual)));
+  }
+
+  function mostrarAviso(sim) {
+    aviso.hidden = !sim;
+    painel.classList.toggle("com-aviso", sim);
+  }
+
+  function vigiar() {
+    if (!player || !pronto) return;
+    let t = 0;
+    try {
+      t = Number(player.getCurrentTime()) || 0;
+    } catch (_) {
+      return;
+    }
+    marcarCapitulo(t);
+    if (meta.pausa && !ignorouPausa && !liberado() && t >= meta.pausa) {
+      try {
+        player.pauseVideo();
+      } catch (_) {}
+      if (aviso.hidden) tocar("trava");
+      mostrarAviso(true);
+    }
+  }
+
+  function aoMudarEstado(ev) {
+    clearInterval(relogio);
+    relogio = 0;
+    if (ev.data === 1) {
+      vigiar();
+      relogio = setInterval(vigiar, 400);
+    }
+  }
+
+  function criarFallback(inicio = 0) {
+    // Sem a API (rede bloqueada): player simples, sem trava, para o vídeo continuar acessível.
+    const f = el("iframe", {
+      src: `https://www.youtube-nocookie.com/embed/${meta.youtubeId}?rel=0&playsinline=1${inicio ? "&autoplay=1&start=" + inicio : ""}`,
+      title: "Vídeo do debate",
+      allow: "accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share",
+      allowfullscreen: true,
+      referrerpolicy: "strict-origin-when-cross-origin",
+    });
+    alvoPlayer.replaceChildren(f);
+    player = { fallback: true, irPara: (s) => (f.src = `https://www.youtube-nocookie.com/embed/${meta.youtubeId}?rel=0&playsinline=1&autoplay=1&start=${s}`) };
+  }
+
+  async function criarPlayer() {
+    if (player) return;
+    player = { carregando: true };
+    alvoPlayer.replaceChildren(el("p", { class: "sync-carregando", text: "Carregando o vídeo…" }));
+    let YT;
+    try {
+      YT = await carregarApiYT();
+    } catch (_) {
+      if (destruido) return;
+      player = null;
+      criarFallback(pendente || 0);
+      pendente = null;
+      return;
+    }
+    if (destruido) return;
+    const div = el("div");
+    alvoPlayer.replaceChildren(div);
+    player = new YT.Player(div, {
+      host: "https://www.youtube-nocookie.com",
+      videoId: meta.youtubeId,
+      width: "100%",
+      height: "100%",
+      playerVars: { playsinline: 1, rel: 0, modestbranding: 1 },
+      events: {
+        onReady: () => {
+          pronto = true;
+          if (pendente != null) {
+            irPara(pendente);
+            pendente = null;
+          }
+        },
+        onStateChange: aoMudarEstado,
+      },
+    });
+  }
+
+  function irPara(s) {
+    if (painel.hidden) abrirPainel(true);
+    if (player?.fallback) return player.irPara(s);
+    if (!player || !pronto) {
+      pendente = s;
+      criarPlayer();
+      return;
+    }
+    // Voltar para antes da pausa tira o aviso; passar dela sem destravar mostra de novo (vigiar).
+    if (meta.pausa && s < meta.pausa) mostrarAviso(false);
+    try {
+      player.seekTo(s, true);
+      player.playVideo();
+    } catch (_) {}
+  }
+
+  function abrirPainel(abrir) {
+    if (!btVideo) return;
+    painel.hidden = !abrir;
+    btVideo.setAttribute("aria-expanded", String(abrir));
+    caixa.classList.toggle("aberta", abrir);
+    if (abrir) criarPlayer();
+    else if (player && pronto) {
+      try {
+        player.pauseVideo();
+      } catch (_) {}
+    }
+  }
+  btVideo?.addEventListener("click", () => {
+    const abrir = painel.hidden;
+    tocar(abrir ? "abrir" : "fechar");
+    abrirPainel(abrir);
+  });
+
+  function irParaExercicio() {
+    tocar("avancar");
+    mostrarAviso(false);
+    abrirPainel(false);
+    enviarAoDoc({ tipo: "ir", alvo: meta.alvoExercicio });
+  }
+
+  function assistirMesmoAssim() {
+    ignorouPausa = true;
+    mostrarAviso(false);
+    try {
+      player.playVideo();
+    } catch (_) {}
+  }
+
+  const faixa = el("div", { class: "sync-faixa" }, btVideo, percurso);
+  caixa.replaceChildren(faixa, painel);
+  caixa.hidden = !temVideo; // sem vídeo, a faixa só aparece quando o documento disser que tem Percurso
+
+  return {
+    mapa(chaves) {
+      mapa = chaves.filter((k) => CHAVES_CHECKPOINT.includes(k));
+      if (!mapa.length) return;
+      percurso.hidden = false;
+      caixa.hidden = false;
+      pintarPercurso();
+    },
+    checkpoint(chave) {
+      const novo = marcarCheckpoint(slug, chave);
+      if (!mapa.includes(chave)) mapa.push(chave);
+      percurso.hidden = false;
+      caixa.hidden = false;
+      pintarPercurso();
+      if (novo) tocar(chave === "exercicio_destravado" ? "revelar" : "completo");
+      if (LIBERA_VIDEO.includes(chave)) mostrarAviso(false);
+    },
+    destruir() {
+      destruido = true;
+      clearInterval(relogio);
+      try {
+        player?.destroy?.();
+      } catch (_) {}
+      player = null;
+      caixa.replaceChildren();
+      caixa.hidden = true;
+      caixa.classList.remove("aberta");
+    },
+  };
+}

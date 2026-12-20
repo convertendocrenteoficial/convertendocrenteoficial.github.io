@@ -1,6 +1,7 @@
 [
   {
     "serie": "debate",
+    "slug": "debate-03-a-mesma-regua",
     "titulo": "Crer e pensar criticamente: a mesma régua para todos?",
     "origem": "Debate 03 da Semente 🌱",
     "resumo": "Uma leitura crítica sobre convicções, evidências e as armadilhas do próprio raciocínio.",
@@ -9,6 +10,25 @@
     "data_texto": "8 e 9 de dezembro de 2026",
     "leitura": "cerca de 15 min",
     "arquivo": "conteudos.html#analises",
-    "video": "vídeo de 4 min 30"
+    "video": "vídeo de 4 min 30",
+    "capitulos": [
+      {
+        "id": "p1",
+        "titulo": "1. Contexto e Régua",
+        "inicio": 0
+      },
+      {
+        "id": "p2",
+        "titulo": "2. Checagens e Produtos",
+        "inicio": 88
+      },
+      {
+        "id": "p3",
+        "titulo": "3. Espelho e Prática",
+        "inicio": 178
+      }
+    ],
+    "pausa_antes_exercicio": 233,
+    "errata_video": "Nota de fontes do vídeo: a referência citada em 1m40s é Harris (2012); os dados citados em 2m00s correspondem a Koenig (2012) e Pew (2014)."
   }
 ]
