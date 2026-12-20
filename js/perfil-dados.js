@@ -473,3 +473,209 @@ export const MURAL_REACOES = [
 ];
 export const MURAL_TEXTO_MIN = 10;
 export const MURAL_TEXTO_MAX = 1200;
+
+/* ===================== 12 LENTES FILOSÓFICAS · COMPANHEIRO DE MESA =====================
+   Enquadramento pedagógico e temporário: "Lente do Ciclo X", nunca rótulo de personalidade.
+   Cálculo SÓ com Bloco B (hábitos), Bloco C (prática e critérios CC-MET, separados),
+   Bloco D (habilidade-foco) e calibracoes. NUNCA com o Bloco A (dados sensíveis).
+   Frases de card travadas (aprovadas pelo vivek em 20/12/2026). */
+export const LENTES = [
+  { slug: "socrates", nome: "Sócrates", subtitulo: "Arquiteto da Pergunta", contraponto_slug: "aristoteles",
+    criterio_gatilho: "Força inferencial e critérios perto da referência; habilidade-foco em argumentar ou lidar com dúvida.",
+    treina: "Fazer a segunda pergunta antes de aceitar uma conclusão.",
+    frase_card: "Você tem certeza absoluta ou só ninguém te fez a segunda pergunta ainda?",
+    pergunta_contraponto: "Se você tivesse que escrever sua tese principal em duas premissas e uma conclusão, qual palavra precisaria definir primeiro?" },
+  { slug: "popper", nome: "Karl Popper", subtitulo: "Caçador de Refutações", contraponto_slug: "montaigne",
+    criterio_gatilho: "Hábito firme de dizer o que faria revisar uma convicção (item 9); suficiência bem calibrada.",
+    treina: "Dizer de antemão o que faria você mudar de ideia.",
+    frase_card: "Se nada no mundo te faria mudar de ideia, você não tem um argumento — tem um álibi.",
+    pergunta_contraponto: "Onde você pode estar exigindo certeza demais num tema em que suspender o juízo por enquanto seria mais honesto?" },
+  { slug: "tomas-de-aquino", nome: "Tomás de Aquino", subtitulo: "Advogado da Melhor Objeção", contraponto_slug: "nietzsche",
+    criterio_gatilho: "Hábito firme de reconstruir a melhor versão do argumento contrário (item 7).",
+    treina: "Defender a tese do outro melhor do que ele antes de discordar.",
+    frase_card: "Se eu não consigo defender a sua tese melhor do que você, ainda não ganhei o direito de discordar.",
+    pergunta_contraponto: "Essa síntese que parece resolver o conflito realmente se sustenta ou só alivia a tensão rápido demais?" },
+  { slug: "aristoteles", nome: "Aristóteles", subtitulo: "Construtor de Premissas", contraponto_slug: "socrates",
+    criterio_gatilho: "Habilidade-foco em argumentar; clareza perto da referência e régua bem calibrada nas calibrações.",
+    treina: "Definir os termos e montar as premissas antes da briga.",
+    frase_card: "Antes de a gente brigar, define a palavra — metade das discussões são só dois dicionários diferentes.",
+    pergunta_contraponto: "Qual premissa escondida você está tratando como óbvia sem ter testado com a segunda pergunta?" },
+  { slug: "hume", nome: "David Hume", subtitulo: "Guardião do Alcance", contraponto_slug: "peirce",
+    criterio_gatilho: "Acerto no alcance (possibilidade, frequência, garantia); hábito de lembrar dos casos que não conhece (item 11).",
+    treina: "Medir até onde um dado realmente vai.",
+    frase_card: "Conheceu três casos na sua bolha e já decretou lei universal pra 8 bilhões de pessoas.",
+    pergunta_contraponto: "Depois de apontar o limite da amostra, que hipótese concreta você colocaria na mesa para a turma testar junto?" },
+  { slug: "arendt", nome: "Hannah Arendt", subtitulo: "Antídoto ao Automático", contraponto_slug: "hipatia",
+    criterio_gatilho: "Hábito firme de usar a mesma régua para as ideias de que gosta e as de que discorda (item 8).",
+    treina: "Pensar por conta própria em vez de repetir a frase pronta do grupo.",
+    frase_card: "Você pensou nisso sozinho ou só deu Ctrl+C na frase pronta do seu grupo?",
+    pergunta_contraponto: "Para além de sair do bordão do grupo, qual fonte primária concreta sustenta o que você quer afirmar?" },
+  { slug: "montaigne", nome: "Michel de Montaigne", subtitulo: "Ensaísta da Cautela", contraponto_slug: "popper",
+    criterio_gatilho: "Habilidade-foco em lidar com dúvida; cautela maior que a confiança na calibração.",
+    treina: "Sustentar o “ainda não sei” sem ansiedade.",
+    frase_card: "Opinião forte sobre tudo em 15 segundos? Prefiro o luxo raro de dizer 'ainda não sei'.",
+    pergunta_contraponto: "Mesmo com cautela, qual critério objetivo te faria sair do 'ainda não sei' e descartar uma das hipóteses?" },
+  { slug: "nietzsche", nome: "Friedrich Nietzsche", subtitulo: "Detector de Conforto", contraponto_slug: "tomas-de-aquino",
+    criterio_gatilho: "Hábito firme de separar o conforto de uma crença da pergunta sobre se ela se sustenta (item 10); relevância bem calibrada.",
+    treina: "Separar o que conforta do que se sustenta.",
+    frase_card: "Você acredita nisso porque se sustenta ou porque dói menos do que a alternativa?",
+    pergunta_contraponto: "Antes de suspeitar da motivação de quem pensa diferente, qual é a versão mais forte e honesta do argumento dele?" },
+  { slug: "spinoza", nome: "Baruch Spinoza", subtitulo: "Lente Sem Armadura", contraponto_slug: "beauvoir",
+    criterio_gatilho: "Hábito firme de separar a crítica à ideia da crítica à pessoa (item 6); habilidade-foco em ouvir o outro lado.",
+    treina: "Examinar uma crítica sem vestir armadura.",
+    frase_card: "Criticaram a minha ideia, não o meu CPF — dá pra respirar e examinar sem vestir armadura.",
+    pergunta_contraponto: "Mesmo mantendo a cabeça fria, o que essa ideia exige mudar na prática da vida real se ela estiver certa?" },
+  { slug: "beauvoir", nome: "Simone de Beauvoir", subtitulo: "Investigadora da Dúvida", contraponto_slug: "spinoza",
+    criterio_gatilho: "Habilidade-foco em mudar de ideia sem culpa.",
+    treina: "Revisar uma ideia sem tratar isso como traição.",
+    frase_card: "Mudar de ideia não é traição — às vezes é só a primeira vez que você pensou sem o roteiro pronto.",
+    pergunta_contraponto: "Tirando o peso emocional da mudança, quais razões permanecem de pé quando você olha o argumento de fora?" },
+  { slug: "hipatia", nome: "Hipátia de Alexandria", subtitulo: "Curadora de Fontes", contraponto_slug: "hume",
+    criterio_gatilho: "Hábito firme de saber por que confia nas suas fontes (item 12); habilidade-foco em checar fontes; exatidão bem calibrada.",
+    treina: "Ir à fonte original antes de repetir um dado.",
+    frase_card: "'Vi num corte de podcast' não é fonte — manda o original que eu mesmo confiro.",
+    pergunta_contraponto: "Mesmo com a fonte original na mão, o dado autoriza uma garantia geral ou apenas uma frequência restrita àquela amostra?" },
+  { slug: "peirce", nome: "Charles S. Peirce", subtitulo: "Investigador Recíproco", contraponto_slug: "arendt",
+    criterio_gatilho: "Calibração alinhada (confiança combinando com a prática); habilidade-foco em ouvir o outro lado.",
+    treina: "Levar a ideia para a mesa e deixar a turma achar o furo.",
+    frase_card: "Sozinho na minha bolha eu sou um gênio; só descubro onde furei quando coloco a ideia na mesa.",
+    pergunta_contraponto: "O consenso que se formou na conversa veio de investigação real ou de um atalho confortável que ninguém questionou?" },
+];
+export const lenteDe = (slug) => LENTES.find((l) => l.slug === slug) || null;
+export const imagemLente = (slug) => `assets/filosofos/${slug}.webp`;
+// A pergunta "na voz" de um pensador Y é a pergunta_contraponto da lente cujo contraponto é Y
+// (os 12 pares formam uma troca completa). Assim qualquer par lente × contraponto (132) tem pergunta.
+export const perguntaNaVozDe = (slug) => LENTES.find((l) => l.contraponto_slug === slug)?.pergunta_contraponto || "";
+export const SLUG_CONTRAPONTO = (ciclo = 1) => `contraponto-ciclo-${ciclo}`;
+
+// Hábito do Bloco B -> lente que ele alimenta (e que puxa como contraponto quando está fraco).
+const LENTE_DO_HABITO = { i6: "spinoza", i7: "tomas-de-aquino", i8: "arendt", i9: "popper", i10: "nietzsche", i11: "hume", i12: "hipatia" };
+// Bloco D (habilidade-foco) -> [lente principal, lente secundária]
+const LENTE_DA_HABILIDADE = {
+  ouvir: ["spinoza", "peirce"],
+  argumentar: ["aristoteles", "socrates"],
+  fontes: ["hipatia", "hume"],
+  duvida: ["montaigne", "socrates"],
+  mudar_sem_culpa: ["beauvoir", "popper"],
+};
+// Critério CC-MET -> lente que treina aquele critério
+const LENTE_DO_CRITERIO = { clareza: "aristoteles", relevancia: "nietzsche", suficiencia: "popper", forca_inferencial: "socrates", exatidao: "hipatia" };
+
+/**
+ * Lente do Ciclo + Contraponto de Treino. Afinidade qualitativa: os pesos ficam só aqui dentro;
+ * a tela mostra apenas frases ("por que apareceu" / "por que este contraponto te desafia").
+ * @param {object} perfil   perfis_membros (usa só habilidade_foco = Bloco D)
+ * @param {object} ciclo    anamnese_ciclos (bloco_b, bloco_c)
+ * @param {object[]} calibracoes  linhas de calibracoes (a mais recente primeiro)
+ */
+export function calcularLenteDoCiclo(perfil, ciclo, calibracoes = []) {
+  const pontos = Object.fromEntries(LENTES.map((l) => [l.slug, 0]));
+  const motivos = Object.fromEntries(LENTES.map((l) => [l.slug, []]));
+  const somar = (slug, p, motivo) => {
+    pontos[slug] += p;
+    if (motivo && !motivos[slug].includes(motivo)) motivos[slug].push(motivo);
+  };
+
+  // Bloco B: hábitos que você já traz firmes.
+  const habitos = BLOCO_B.map((it) => ({ it, v: habitoAjustado(it, ciclo?.bloco_b?.[it.k]) })).filter((h) => h.v !== null);
+  for (const { it, v } of habitos) {
+    if (v >= 5) somar(LENTE_DO_HABITO[it.k], v - 3, `Você marcou como hábito firme: “${it.habito}”.`);
+    else if (v === 4) somar(LENTE_DO_HABITO[it.k], 1, `Hábito em construção que já aparece: “${it.habito}”.`);
+  }
+
+  // Bloco D: habilidade-foco do ciclo.
+  const hab = HABILIDADES.find((h) => h.v === perfil?.habilidade_foco);
+  if (hab && LENTE_DA_HABILIDADE[hab.v]) {
+    const [a, b] = LENTE_DA_HABILIDADE[hab.v];
+    somar(a, 3, `A habilidade que você escolheu treinar neste ciclo: ${hab.t}.`);
+    somar(b, 1, `A habilidade que você escolheu treinar neste ciclo: ${hab.t}.`);
+  }
+
+  // Bloco C: prática (alcance e critérios CC-MET, cada um separado).
+  const blocoC = ciclo?.bloco_c || {};
+  if (acertosAlcance(blocoC) === 3) somar("hume", 2, "No desafio, você leu o alcance das três frases como a referência.");
+  const m = blocoC.ccmet || {};
+  for (const c of CCMET) {
+    const v = Number(m[c.k]);
+    if (v >= 1 && Math.abs(v - c.ref) <= 1) somar(LENTE_DO_CRITERIO[c.k], 1, `Seu critério “${c.t}” ficou perto da referência no desafio.`);
+  }
+  if (criteriosPerto(blocoC) >= 4) somar("socrates", 2, "No desafio, quatro ou cinco critérios ficaram perto da referência: você já faz a segunda pergunta.");
+  const esp = espelho(ciclo?.bloco_b, blocoC);
+  if (esp.tipo === "rigor") somar("montaigne", 2, "Sua cautela ficou maior que a confiança que você marcou.");
+  if (esp.tipo === "alinhada") somar("peirce", 3, "Sua confiança combinou com o que a prática mostrou.");
+
+  // Calibrações semanais (a mais recente).
+  const cal = (calibracoes || [])[0] || null;
+  const dir = direcaoCalibracao(cal);
+  if (dir) {
+    if (cal.acerto_alcance) somar("hume", 1, "Na microcalibração mais recente, você leu o alcance como a referência.");
+    if (dir.perto >= 4) somar("aristoteles", 1, "Na microcalibração mais recente, sua régua ficou perto da referência na maioria dos critérios.");
+    if (dir.tipo === "rigor") somar("montaigne", 1, "Na microcalibração mais recente, sua cautela ficou maior que a confiança.");
+    if (dir.tipo === "alinhada") somar("peirce", 1, "Na microcalibração mais recente, sua confiança combinou com a sua análise.");
+  }
+
+  // Lente: maior afinidade; empate decidido pela ordem fixa da matriz (sem sorteio).
+  let lente = LENTES[0];
+  for (const l of LENTES) if (pontos[l.slug] > pontos[lente.slug]) lente = l;
+  const porque = motivos[lente.slug].slice(0, 3);
+  if (!porque.length) porque.push("Você está no começo do ciclo: esta é a lente de partida, para abrir a conversa com perguntas.");
+
+  return { lente, porque, contraponto: contrapontoDe(lente, ciclo, cal) };
+}
+
+// Contraponto de Treino: parte do contraponto clássico da lente e muda para outro pensador
+// quando há um ponto específico mais fraco na prática ou no Bloco B.
+export function contrapontoDe(lente, ciclo, cal) {
+  let alvo = null;
+  let motivo = "";
+  const blocoC = ciclo?.bloco_c || {};
+
+  // 1) Prática: a microcalibração mais recente pesa mais (é mais nova).
+  const micro = cal ? microDe(cal.conteudo_slug) : null;
+  if (micro) {
+    if (cal.acerto_alcance === false) {
+      alvo = "hume";
+      motivo = "Na microcalibração mais recente, o alcance da frase escapou: o treino agora é medir até onde um dado vai.";
+    } else {
+      const longe = CCMET.map((c) => ({ c, d: Math.abs(Number(cal[c.k]) - micro.ref[c.k]) })).filter((x) => x.d >= 2).sort((a, b) => b.d - a.d)[0];
+      if (longe) {
+        alvo = LENTE_DO_CRITERIO[longe.c.k];
+        motivo = `Na microcalibração mais recente, o critério “${longe.c.t}” ficou longe da referência.`;
+      }
+    }
+  }
+  // 2) Anamnese: alcance da frase de garantia ou critério longe da referência.
+  if (!alvo) {
+    if (blocoC.alcance && blocoC.alcance.c !== "garantia") {
+      alvo = "hume";
+      motivo = "No desafio da anamnese, a frase de garantia (“todo jovem…”) passou como outra coisa: o treino é medir o alcance.";
+    } else {
+      const m = blocoC.ccmet || {};
+      const longe = CCMET.map((c) => ({ c, d: Math.abs(Number(m[c.k]) - c.ref) })).filter((x) => x.d >= 2).sort((a, b) => b.d - a.d)[0];
+      if (longe) {
+        alvo = LENTE_DO_CRITERIO[longe.c.k];
+        motivo = `No desafio da anamnese, o critério “${longe.c.t}” ficou longe da referência.`;
+      }
+    }
+  }
+  // 3) Bloco B: o hábito menos firme (só se for de fato fraco).
+  if (!alvo) {
+    const fracos = BLOCO_B.map((it) => ({ it, v: habitoAjustado(it, ciclo?.bloco_b?.[it.k]) })).filter((h) => h.v !== null && h.v <= 3).sort((a, b) => a.v - b.v);
+    if (fracos.length) {
+      alvo = LENTE_DO_HABITO[fracos[0].it.k];
+      motivo = `O hábito que você marcou como menos firme: “${fracos[0].it.habito}”.`;
+    }
+  }
+
+  const padrao = lenteDe(lente.contraponto_slug);
+  const pensador = alvo && alvo !== lente.slug ? lenteDe(alvo) : padrao;
+  const dinamico = pensador.slug !== padrao.slug;
+  return {
+    pensador,
+    pergunta: perguntaNaVozDe(pensador.slug),
+    dinamico,
+    porque: dinamico
+      ? `${motivo} ${pensador.nome} puxa exatamente para esse ponto.`
+      : `É o contraponto clássico da sua lente: onde ${lente.nome} é forte, ${pensador.nome} pergunta o que ficou de fora.${motivo ? ` ${motivo}` : ""}`,
+  };
+}

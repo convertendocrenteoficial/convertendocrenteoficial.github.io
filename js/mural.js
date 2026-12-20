@@ -6,7 +6,7 @@
 // (supabase/migrations/20261220150000_mural_turma.sql); este arquivo só organiza a experiência.
 
 import { getClient, getState, traduzirErro } from "./auth.js";
-import { MURAL_TAGS, MURAL_REACOES, MURAL_TEXTO_MIN, MURAL_TEXTO_MAX, iniciais } from "./perfil-dados.js";
+import { MURAL_TAGS, MURAL_REACOES, MURAL_TEXTO_MIN, MURAL_TEXTO_MAX, iniciais, lenteDe } from "./perfil-dados.js";
 import { tocar } from "./sons.js";
 
 function el(tag, attrs = {}, ...filhos) {
@@ -26,6 +26,7 @@ function el(tag, attrs = {}, ...filhos) {
 
 const tagDe = (v) => MURAL_TAGS.find((t) => t.v === v) || { t: v, d: "" };
 const ehAdmin = () => getState().role === "admin";
+const estagioDe = (p) => String(p.autor_estagio || "semente").replace(/^./, (c) => c.toUpperCase());
 const quando = (v) => {
   const d = new Date(v);
   return Number.isNaN(d.getTime()) ? "" : d.toLocaleString("pt-BR", { day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit" });
@@ -133,9 +134,17 @@ export function montarMural(caixa, { slug, turmaId, aoAbrir }) {
     return null;
   }
 
+  let erroApagar = "";
   async function apagar(post) {
-    const { error } = await client.from("mural_posts").delete().eq("id", post.id);
-    if (error) return traduzirErro(error);
+    erroApagar = "";
+    const { data, error } = await client.from("mural_posts").delete().eq("id", post.id).select("id");
+    if (error || !data?.length) {
+      // Sem linha apagada = o banco não deixou (RLS). Mostra o aviso na própria confirmação.
+      erroApagar = error ? traduzirErro(error) : "O banco não permitiu apagar esta contribuição.";
+      tocar("erro");
+      pintar();
+      return erroApagar;
+    }
     tocar("apagar");
     apagando = null;
     await carregar();
@@ -217,7 +226,14 @@ export function montarMural(caixa, { slug, turmaId, aoAbrir }) {
         "div",
         { class: "mural-quem" },
         el("strong", { text: p.autor_nome || "Membro" }),
-        el("small", { text: [String(p.autor_estagio || "semente").replace(/^./, (c) => c.toUpperCase()), quando(p.created_at)].filter(Boolean).join(" · ") })
+        lenteDe(p.autor_lente)
+          ? el(
+              "small",
+              { class: "mural-quem-linha" },
+              el("span", { class: "mural-lente", title: "Estágio · Lente do Ciclo", text: `${estagioDe(p)} · ${lenteDe(p.autor_lente).nome}` }),
+              quando(p.created_at)
+            )
+          : el("small", { text: [estagioDe(p), quando(p.created_at)].filter(Boolean).join(" · ") })
       )
     );
     const selos = el(
@@ -284,6 +300,7 @@ export function montarMural(caixa, { slug, turmaId, aoAbrir }) {
       acoes.append(el("button", { type: "button", class: "micro-link", text: "Apagar", onClick: () => ((apagando = p.id), pintar()) }));
     }
     if (ehAdmin()) {
+      if (!p.eh_meu) acoes.append(el("button", { type: "button", class: "micro-link admin", text: "Apagar (moderação)", onClick: () => ((apagando = p.id), (erroApagar = ""), pintar()) }));
       acoes.append(
         el("button", { type: "button", class: "micro-link admin", text: p.destaque_pauta ? "Tirar da Pauta" : "Destacar como Pauta da Turma", onClick: () => atualizar(p, { destaque_pauta: !p.destaque_pauta }) }),
         el("button", { type: "button", class: "micro-link admin", text: p.oculto_moderacao ? "Mostrar de novo" : "Ocultar", onClick: () => atualizar(p, { oculto_moderacao: !p.oculto_moderacao }) })
@@ -299,9 +316,10 @@ export function montarMural(caixa, { slug, turmaId, aoAbrir }) {
             el(
               "div",
               { class: "micro-acoes" },
-              el("button", { type: "button", class: "micro-bt-2", text: "Cancelar", onClick: () => ((apagando = null), pintar()) }),
+              el("button", { type: "button", class: "micro-bt-2", text: "Cancelar", onClick: () => ((apagando = null), (erroApagar = ""), pintar()) }),
               el("button", { type: "button", class: "micro-bt", text: "Apagar", onClick: () => apagar(p) })
-            )
+            ),
+            erroApagar ? el("p", { class: "mural-erro", text: erroApagar }) : null
           )
         : null;
 

@@ -2,6 +2,17 @@
 
 O que mudou em cada envio, do mais novo pro mais antigo.
 
+## 20/12/2026: 12 Lentes Filosóficas, Contraponto de Treino e Card para Stories
+
+- Meu Perfil: logo abaixo do topo aparece o card "Companheiro de Mesa · Ciclo 1", com a Lente do Ciclo (um de 12 pensadores), a frase da lente, "Por que esta lente apareceu no seu Ciclo" e "Seu Contraponto de Treino" (a pergunta de outro pensador, escolhida pelo ponto mais fraco da sua prática). A resposta ao contraponto vai para o Caderno de Fricção pelo botão "Responder no meu Caderno".
+- A lente usa só hábitos (Bloco B), a prática do desafio (Bloco C, critérios separados), a habilidade-foco (Bloco D) e as microcalibrações. Nunca usa dados sensíveis. Sem nota, sem ranking.
+- "Gerar card para Stories": imagem 1080×1920 feita no aparelho, com o nome da lente e a frase dela. Sem e-mail, Cofre, Caderno ou números. Compartilhar direto (quando o aparelho deixa) ou baixar a imagem. Enquanto não houver retratos em assets/filosofos/, entra um monograma em Bodoni Moda sobre degradê carmim.
+- Anamnese: ao terminar, a lente é calculada e gravada, e o card aparece com animação no Meu Perfil.
+- Mural: a pílula "Estágio · Lente" ao lado do nome, e o admin agora também pode apagar contribuições ("Apagar (moderação)").
+- Privacidade: parte 09 explica a Lente e o card; parte 11 diz que a administração também pode apagar.
+- Banco: migration 20261220160000_lentes_filosoficas.sql (colunas lente_slug e lente_atual, apagar do admin no Mural, autor_lente na listagem). Cache do app atualizado (VERSAO v22).
+- Arquivos: js/perfil-dados.js, js/meu-perfil.js, js/card-stories.js (novo), js/anamnese.js, js/mural.js, conteudos.html, perfil.css, privacidade.html, sw.js, docs/spec-anamnese-perfil.md, supabase/migrations/20261220160000_lentes_filosoficas.sql, HISTORICO.md.
+
 ## 20/12/2026: Mural da Turma (Investigação Recíproca)
 
 - Embaixo da análise, depois da Microcalibração, está o "Mural da Turma": perguntas e objeções só para quem é da mesma turma. Cada contribuição leva 1 marcação (Pergunta para pauta, Examinar premissa, Testar consequência ou Pedir fonte), e dá para "Investigar resposta" de um colega, em 1 nível.

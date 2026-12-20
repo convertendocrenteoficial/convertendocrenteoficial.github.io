@@ -8,8 +8,10 @@ import {
   CCMET, CICLO_DIAS, HABILIDADES, LEITURAS_ESPELHO, PROTOCOLO, SELOS, SLUG_COFRE, CHAVE_ADIADA,
   achar, avatarDe, buscarTurma, calmo, diaDoCiclo, espelho, fraseTrilha, guardarLocal, iniciais, proximoPasso,
   LEITURAS_MICRO, microDe, direcaoCalibracao, MURAL_TAGS,
+  lenteDe, calcularLenteDoCiclo, contrapontoDe, imagemLente, SLUG_CONTRAPONTO,
 } from "./perfil-dados.js";
 import { tocar, botaoSom } from "./sons.js";
+import { abrirCardStories, iniciaisLente } from "./card-stories.js";
 
 const raiz = document.querySelector("[data-perfil]");
 
@@ -46,6 +48,8 @@ let calibracao = null; // microcalibração semanal mais recente (calibracoes)
 let meusPosts = []; // minhas contribuições no Mural (mural_posts, só as minhas)
 let titulos = new Map(); // slug -> título do conteúdo
 let cardIdx = 0;
+let cadernoCard = null; // para redesenhar o Caderno quando o Contraponto é respondido
+let revelarLente = false; // true logo após concluir a anamnese
 function card(classe, ...filhos) {
   const c = el("section", { class: `pf-card ${classe || ""}`.trim() }, ...filhos);
   if (!calmo()) {
@@ -117,6 +121,114 @@ function animarLargura(elemento, pct) {
   const fazer = () => (elemento.style.width = `${Math.max(0, Math.min(100, pct)).toFixed(1)}%`);
   if (calmo()) fazer();
   else requestAnimationFrame(() => setTimeout(fazer, 350));
+}
+
+/* ---------- 1b. Companheiro de Mesa · Lente do Ciclo ---------- */
+// Só usa Bloco B (hábitos), Bloco C (prática), Bloco D (habilidade-foco) e calibracoes.
+// Nada do Bloco A (dados sensíveis). Não é rótulo de personalidade nem nota.
+function retratoLente(lente) {
+  const box = el("div", { class: "pf-lente-retrato" });
+  const fallback = () => box.replaceChildren(el("span", { class: "pf-lente-mono", "aria-hidden": "true", text: iniciaisLente(lente.nome) }));
+  const img = el("img", { src: imagemLente(lente.slug), alt: `Retrato de ${lente.nome}`, width: "112", height: "140", loading: "lazy", decoding: "async" });
+  img.addEventListener("error", fallback);
+  box.append(img);
+  return box;
+}
+
+function cardLente() {
+  const cicloNum = perfil?.anamnese_ciclo_atual || 1;
+  const base = calcularLenteDoCiclo(perfil, ciclo, []);
+  const guardada = lenteDe(ciclo?.lente_slug) || lenteDe(perfil?.lente_atual);
+  const lente = guardada || base.lente;
+  const porque = lente.slug === base.lente.slug ? base.porque : [`${lente.nome} foi a lente calculada quando você concluiu a anamnese deste ciclo.`];
+  const cp = contrapontoDe(lente, ciclo, calibracao);
+
+  // Quem fez a anamnese antes das lentes existirem: grava agora (falha em silêncio se a coluna ainda não existir).
+  if (!guardada && usuario) {
+    const client = getClient();
+    client.from("anamnese_ciclos").update({ lente_slug: lente.slug }).eq("user_id", usuario.id).eq("ciclo_num", cicloNum).then(() => {}, () => {});
+    client.from("perfis_membros").update({ lente_atual: lente.slug }).eq("user_id", usuario.id).then(() => {}, () => {});
+  }
+
+  const slugCad = SLUG_CONTRAPONTO(cicloNum);
+  const existente = caderno.find((r) => r.conteudo_slug === slugCad && r.caixa_id === cp.pensador.slug);
+  const area = el("textarea", { rows: "5", maxlength: "4000", "aria-label": `Sua resposta à pergunta de ${cp.pensador.nome}`, placeholder: "Escreva com calma. Fica só no seu Caderno." });
+  area.value = existente?.texto || "";
+  const aviso = el("p", { class: "pf-lente-msg", role: "status" });
+  const salvar = el("button", { type: "button", class: "an-btn", text: "Salvar no Caderno" });
+  const form = el("div", { class: "pf-lente-resp", hidden: true }, area, el("div", { class: "pf-lente-acoes" }, salvar), aviso);
+  const abrirResp = el("button", {
+    type: "button",
+    class: "an-btn-2",
+    text: existente?.texto ? "Ver minha resposta no Caderno" : "Responder no meu Caderno",
+    "aria-expanded": "false",
+    onClick: () => {
+      form.hidden = !form.hidden;
+      abrirResp.setAttribute("aria-expanded", String(!form.hidden));
+      if (!form.hidden) area.focus();
+      tocar("toque");
+    },
+  });
+  salvar.addEventListener("click", async () => {
+    const texto = area.value.trim();
+    if (!texto) {
+      aviso.textContent = "Escreva sua resposta antes de salvar.";
+      return;
+    }
+    salvar.disabled = true;
+    aviso.textContent = "Salvando…";
+    const linha = { user_id: usuario.id, conteudo_slug: slugCad, caixa_id: cp.pensador.slug, lente: `Contraponto de Treino · ${cp.pensador.nome}`.slice(0, 160), texto };
+    const { data, error } = await getClient().from("caderno_friccao").upsert(linha, { onConflict: "user_id,conteudo_slug,caixa_id" }).select().maybeSingle();
+    salvar.disabled = false;
+    if (error) {
+      aviso.textContent = `Não deu para salvar agora. ${traduzirErro(error)}`;
+      return;
+    }
+    const nova = data || { ...linha, updated_at: new Date().toISOString() };
+    caderno = [nova, ...caderno.filter((r) => !(r.conteudo_slug === slugCad && r.caixa_id === cp.pensador.slug))];
+    if (cadernoCard) desenharCaderno(cadernoCard);
+    aviso.textContent = "Salvo no seu Caderno de Fricção.";
+    abrirResp.textContent = "Ver minha resposta no Caderno";
+    tocar("check");
+  });
+
+  const c = card(
+    `pf-lente${revelarLente && !calmo() ? " pf-lente-revela" : ""}`,
+    el("p", { class: "pf-rotulo", text: `Companheiro de Mesa · Ciclo ${cicloNum}` }),
+    el(
+      "div",
+      { class: "pf-lente-topo" },
+      retratoLente(lente),
+      el(
+        "div",
+        {},
+        el("p", { class: "pf-lente-kicker", text: `Lente do Ciclo ${cicloNum}` }),
+        el("h3", { class: "pf-lente-nome", text: lente.nome }),
+        el("p", { class: "pf-lente-sub", text: lente.subtitulo })
+      )
+    ),
+    el("blockquote", { class: "pf-lente-frase", text: `“${lente.frase_card}”` }),
+    el("p", { class: "pf-lente-treina" }, el("strong", { text: "Neste ciclo, a lente treina: " }), lente.treina),
+    el(
+      "details",
+      { class: "pf-lente-det" },
+      el("summary", { text: "Por que esta lente apareceu no seu Ciclo" }),
+      el("ul", {}, ...porque.map((t) => el("li", { text: t }))),
+      el("p", { class: "pf-lente-nota", text: "A lente sai só dos seus hábitos, da sua prática no desafio, da habilidade que você escolheu e das microcalibrações. Não usa nada do que você contou sobre fé ou trajetória. Não é nota nem rótulo: é a companhia de mesa deste ciclo e muda com o seu treino." })
+    ),
+    el(
+      "details",
+      { class: "pf-lente-det" },
+      el("summary", { text: "Seu Contraponto de Treino" }),
+      el("p", { class: "pf-lente-cp" }, el("strong", { text: `${cp.pensador.nome} pergunta:` })),
+      el("blockquote", { class: "pf-lente-pergunta", text: cp.pergunta }),
+      el("p", { class: "pf-lente-porque" }, el("strong", { text: "Por que este contraponto te desafia agora: " }), cp.porque),
+      el("div", { class: "pf-lente-acoes" }, abrirResp),
+      form
+    ),
+    el("div", { class: "pf-lente-acoes" }, el("button", { type: "button", class: "an-btn-2", text: "Gerar card para Stories", onClick: () => (tocar("toque"), abrirCardStories(lente, cicloNum)) }))
+  );
+  return c;
 }
 
 /* ---------- 2. Próximo passo ---------- */
@@ -386,6 +498,8 @@ function formConviccao(c) {
 /* ---------- 6. Caderno de Fricção + exportação portátil ---------- */
 function tituloDe(slug) {
   if (titulos.has(slug)) return titulos.get(slug);
+  const cp = /^contraponto-ciclo-(\d+)$/.exec(slug);
+  if (cp) return `Contraponto de Treino · Ciclo ${cp[1]}`;
   return String(slug).replace(/^a-/, "").replace(/[-_]+/g, " ").replace(/^./, (c) => c.toUpperCase());
 }
 function dataCurta(v) {
@@ -404,6 +518,7 @@ function gruposCaderno() {
 
 function cardCaderno() {
   const c = card("pf-caderno");
+  cadernoCard = c;
   desenharCaderno(c);
   return c;
 }
@@ -441,7 +556,7 @@ function desenharCaderno(c) {
           el(
             "section",
             { class: "pf-caderno-grupo", "aria-label": tituloDe(slug) },
-            el("div", { class: "pf-caderno-grupo-topo" }, el("h4", { text: tituloDe(slug) }), el("a", { class: "link-seta", href: `conteudos.html#ler=${encodeURIComponent(slug)}`, text: "Voltar ao debate" })),
+            el("div", { class: "pf-caderno-grupo-topo" }, el("h4", { text: tituloDe(slug) }), slug.startsWith("contraponto-") ? null : el("a", { class: "link-seta", href: `conteudos.html#ler=${encodeURIComponent(slug)}`, text: "Voltar ao debate" })),
             el(
               "ol",
               { class: "pf-linha-tempo" },
@@ -789,12 +904,14 @@ function estado(texto, tipo = "", ...extra) {
   const turma = perfil.turma || (await buscarTurma(usuario, st.profile));
   guardarLocal({ ciclo: perfil.anamnese_ciclo_atual, turma: turma || "" });
   try {
+    revelarLente = sessionStorage.getItem("cc-membros-perfil-novo") === "1";
     sessionStorage.removeItem("cc-membros-perfil-novo");
   } catch (_) {}
 
   cardIdx = 0;
   raiz.replaceChildren(
     hero(turma),
+    cardLente(),
     el("div", { class: "pf-grade" }, cardProximoPasso(), cardRegua(), cardEspelho(), cardCofre(), cardCaderno(), cardMinhasMural(), cardSelos()),
     rodapeLgpd()
   );
