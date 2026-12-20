@@ -206,7 +206,7 @@ function cardLente() {
 
   // Lente com boneco (Nietzsche): em pé, animado, com a voz gravada; o retrato pequeno sai do topo.
   const boneco = lente.boneco ? criarBoneco(lente) : null;
-  if (boneco && revelarLente) {
+  if (lente.video && revelarLente) {
     revelarLente = false;
     setTimeout(() => abrirRevelacao(lente), calmo() ? 0 : 400);
   }
@@ -227,8 +227,8 @@ function cardLente() {
     ),
     boneco ? boneco.palco : null,
     boneco ? el("p", { class: "nz-dica", text: "Toque nele." }) : null,
-    boneco
-      ? el("div", { class: "nz-play-linha" }, el("button", { type: "button", class: "nz-play", "aria-label": `Ouvir a frase de ${lente.nome}`, onClick: () => (boneco.calar(), abrirVideoFrase(lente)) }, el("span", { class: "nz-play-ico", "aria-hidden": "true", text: "▶" }), "Ouvir a frase dele"))
+    lente.video
+      ? el("div", { class: "nz-play-linha" }, el("button", { type: "button", class: "nz-play", "aria-label": `Ouvir a frase de ${lente.nome}`, onClick: () => (boneco?.calar(), abrirVideoFrase(lente)) }, el("span", { class: "nz-play-ico", "aria-hidden": "true", text: "▶" }), "Ouvir a frase dele"))
       : null,
     boneco ? boneco.balao : null,
     el("blockquote", { class: "pf-lente-frase", text: `“${lente.frase_card}”` }),

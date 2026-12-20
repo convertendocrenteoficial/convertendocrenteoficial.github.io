@@ -499,7 +499,10 @@ export const LENTES = [
     criterio_gatilho: "Habilidade-foco em argumentar; clareza perto da referência e régua bem calibrada nas calibrações.",
     treina: "Definir os termos e montar as premissas antes da briga.",
     frase_card: "Antes de a gente brigar, define a palavra — metade das discussões são só dois dicionários diferentes.",
-    pergunta_contraponto: "Qual premissa escondida você está tratando como óbvia sem ter testado com a segunda pergunta?" },
+    pergunta_contraponto: "Qual premissa escondida você está tratando como óbvia sem ter testado com a segunda pergunta?",
+    // Vídeo enviado pelo vivek: "Ouvir a frase dele" e o fim da anamnese.
+    video: "assets/aristoteles/frase-card.mp4",
+    video_capa: "assets/aristoteles/frase-card-capa.webp" },
   { slug: "hume", nome: "David Hume", subtitulo: "Guardião do Alcance", contraponto_slug: "peirce",
     criterio_gatilho: "Acerto no alcance (possibilidade, frequência, garantia); hábito de lembrar dos casos que não conhece (item 11).",
     treina: "Medir até onde um dado realmente vai.",
@@ -523,6 +526,9 @@ export const LENTES = [
     // Boneco em pé (js/boneco-nietzsche.js). Ao tocar: um gemido de dor e uma destas falas, sorteada,
     // com a voz gravada pelo vivek (assets/nietzsche/frase-N.mp3 na mesma ordem). Textos exatamente como ele escreveu.
     boneco: true,
+    nome_curto: "Nietzsche",
+    video: "assets/nietzsche/frase-card.mp4",
+    video_capa: "assets/nietzsche/frase-card-capa.webp",
     falas: [
       "Deus está morto.",
       "Aquilo que não me mata me faz mais forte.",
