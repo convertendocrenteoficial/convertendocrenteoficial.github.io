@@ -216,6 +216,9 @@ function cardLente() {
     ),
     boneco ? boneco.palco : null,
     boneco ? el("p", { class: "nz-dica", text: "Toque nele." }) : null,
+    boneco
+      ? el("div", { class: "nz-play-linha" }, el("button", { type: "button", class: "nz-play", "aria-label": `Ouvir a frase de ${lente.nome}`, onClick: () => boneco.falarCard() }, el("span", { class: "nz-play-ico", "aria-hidden": "true", text: "▶" }), "Ouvir a frase dele"))
+      : null,
     boneco ? boneco.balao : null,
     el("blockquote", { class: "pf-lente-frase", text: `“${lente.frase_card}”` }),
     el("p", { class: "pf-lente-treina" }, el("strong", { text: "Neste ciclo, a lente treina: " }), lente.treina),
