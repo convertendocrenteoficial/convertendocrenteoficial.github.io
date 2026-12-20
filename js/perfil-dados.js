@@ -519,7 +519,15 @@ export const LENTES = [
     criterio_gatilho: "Hábito firme de separar o conforto de uma crença da pergunta sobre se ela se sustenta (item 10); relevância bem calibrada.",
     treina: "Separar o que conforta do que se sustenta.",
     frase_card: "Você acredita nisso porque se sustenta ou porque dói menos do que a alternativa?",
-    pergunta_contraponto: "Antes de suspeitar da motivação de quem pensa diferente, qual é a versão mais forte e honesta do argumento dele?" },
+    pergunta_contraponto: "Antes de suspeitar da motivação de quem pensa diferente, qual é a versão mais forte e honesta do argumento dele?",
+    // Ao tocar no retrato: um gemido de dor e uma destas falas, sorteada (textos do vivek, exatamente como escritos).
+    falas: [
+      "Deus está morto.",
+      "Aquilo que não me mata me faz mais forte.",
+      "Torna-te aquilo que és.",
+      "É preciso ter ainda caos dentro de si para poder dar à luz uma estrela dançante.",
+      "As convicções são inimigas mais perigosas da verdade do que as mentiras.",
+    ] },
   { slug: "spinoza", nome: "Baruch Spinoza", subtitulo: "Lente Sem Armadura", contraponto_slug: "beauvoir",
     criterio_gatilho: "Hábito firme de separar a crítica à ideia da crítica à pessoa (item 6); habilidade-foco em ouvir o outro lado.",
     treina: "Examinar uma crítica sem vestir armadura.",
