@@ -2,6 +2,12 @@
 
 O que mudou em cada envio, do mais novo pro mais antigo.
 
+## 20/12/2026: Vídeo do Popper 1 segundo mais curto
+
+- Cortado o último segundo do vídeo do Karl Popper, a pedido do vivek, com um fade curtinho no som para não estalar.
+- Cache do app atualizado (VERSAO v45).
+- Arquivos: assets/popper/frase-card.mp4, sw.js, HISTORICO.md.
+
 ## 20/12/2026: Vídeo novo do Karl Popper
 
 - O vídeo do Popper ("▶ Ouvir a frase dele" e fim da anamnese) foi trocado pelo novo que o vivek mandou; o antigo foi apagado (mesmo arquivo, substituído).
