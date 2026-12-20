@@ -2,6 +2,13 @@
 
 O que mudou em cada envio, do mais novo pro mais antigo.
 
+## 20/12/2026: Feed da pupila mais sensível e mais nítido
+
+- O feed dentro do olho na Privacidade agora anda 3 vezes mais a cada rolagem da página (dedo ou roda do mouse), então qualquer movimento já aparece.
+- Os posts dentro da pupila ganharam um realce de nitidez leve, para as letras e avatares ficarem mais definidos enquanto rolam. Nenhum texto mudou.
+- Cache do app atualizado (VERSAO v48).
+- Arquivos: privacidade.html, sw.js, HISTORICO.md.
+
 ## 20/12/2026: Feed na pupila do olho rola junto com a página
 
 - Na abertura da página Privacidade, o feed do celular refletido na pupila agora rola junto com a página: quando a pessoa desce com o dedo (celular) ou com a roda do mouse (PC), os posts sobem dentro do olho, sincronizados.
