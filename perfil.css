@@ -194,8 +194,8 @@
 .pf-cofre{border-color:var(--linha-2);background:linear-gradient(180deg,#141010,var(--grafite))}
 .pf-cofre-topo{display:flex;align-items:center;gap:12px;margin-bottom:14px}
 .pf-conviccao{position:relative;padding:16px 18px;border:1px solid var(--linha-2);border-radius:12px;background:var(--preto)}
-.pf-conviccao blockquote{margin:0;font:italic 400 18px/1.5 var(--f-titulo);color:var(--texto);filter:blur(7px);user-select:none;transition:filter .35s}
-.pf-conviccao.revelada blockquote{filter:none;user-select:text}
+.pf-conviccao blockquote{margin:0;font:italic 400 18px/1.5 var(--f-titulo);color:var(--texto);filter:blur(10px);opacity:.75;user-select:none;transition:filter 420ms var(--ease-unveil),opacity 420ms var(--ease-unveil)}
+.pf-conviccao.revelada blockquote{filter:blur(0);opacity:1;user-select:text}
 .pf-revelar{display:inline-flex;align-items:center;gap:8px;margin-top:12px}
 .pf-revelar svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
 .pf-protocolo{display:grid;gap:6px;margin-top:18px}
@@ -548,3 +548,283 @@
 @keyframes pq-ai{0%{transform:none}15%{transform:translateX(-4px) rotate(-3deg) scale(.96)}35%{transform:translateX(4px) rotate(2.5deg)}55%{transform:translateX(-2px) rotate(-1deg)}100%{transform:none}}
 @keyframes pq-aperta{0%,70%{transform:scaleY(1)}100%{transform:scaleY(0)}}
 @media (prefers-reduced-motion:reduce){.pq-ai,.pq-ai .pq-rig .pq-palpebras{animation:none!important}}
+
+/* =====================================================================
+   PR B · Meu Perfil em 4 abas: topo enxuto, Palco da Lente, abas segmentadas
+   sticky e métricas auto-referenciadas. Tudo some com prefers-reduced-motion.
+   ===================================================================== */
+.dossie[data-perfil]{padding-top:clamp(14px,4vw,28px)}
+@media (min-width:900px){.dossie[data-perfil]{max-width:60rem}}
+.pf-card p{max-width:72ch}
+.pf-card p.pf-rotulo{margin:0 0 10px;color:var(--vermelho-claro);font:600 11px/1.35 var(--f-texto);letter-spacing:.14em;text-transform:uppercase}
+.pf-crit-topo{flex-wrap:wrap}
+.pf-crit-topo .pf-tend{white-space:normal}
+
+/* Classes que substituem os estilos inline antigos */
+.pf-rotulo-justo{margin:0!important}
+.pf-card .pf-kicker-suave{color:var(--texto-2)}
+.pf-consent-justo{margin-top:0}
+.pf-campo-espaco{margin-top:12px}
+.pf-lgpd-link{color:var(--texto-2)}
+
+/* Véu da chegada (crossfade da montagem da anamnese até a revelação da Lente) */
+html.pf-chegando body::after{content:"";position:fixed;inset:0;z-index:999;pointer-events:none;background:radial-gradient(circle at 50% 30%,#2A0204 0%,var(--preto) 70%);transition:opacity .6s var(--ease-unveil)}
+html.pf-chegou body::after{opacity:0}
+
+/* ---------- Topo enxuto ---------- */
+.pf-topo{display:flex;align-items:center;gap:14px;margin:0 0 16px}
+.pf-topo .pf-avatar{width:48px;height:48px;font-size:19px;box-shadow:0 0 0 3px color-mix(in srgb,var(--vermelho) 15%,transparent)}
+.pf-topo-txt{flex:1 1 auto;min-width:0}
+.pf-topo .dossie-kicker{margin:0 0 2px}
+.dossie .pf-topo .pf-nome{margin:0;font:600 clamp(24px,6.4vw,34px)/1.1 var(--f-titulo);letter-spacing:-.01em;overflow-wrap:anywhere}
+.pf-topo .pf-selos-id{margin-top:8px}
+@media (max-width:620px){.pf-topo{align-items:flex-start}.pf-topo .pf-avatar{width:40px;height:40px;font-size:16px;margin-top:4px}.pf-topo .pf-chip{padding:4px 8px;font-size:10.5px}}
+.pf-chip-suave{color:var(--texto-2)}
+.pf-topo .pf-som{position:static;flex:none;align-self:flex-start}
+@media (min-width:900px){body.app-membro .pf-topo .pf-som{display:none}} /* o som fica no cabeçalho do app */
+
+/* ---------- Palco da Lente Filosófica ---------- */
+.pf-palco{position:relative;isolation:isolate;display:grid;gap:16px;padding:24px 18px 22px;border:1px solid color-mix(in srgb,var(--vermelho-claro) 20%,transparent);border-radius:calc(var(--raio) + 6px);background:#0A0B0F;overflow:hidden;box-shadow:0 30px 60px rgba(0,0,0,.45)}
+.pf-palco:has(.pf-palco-admin){padding-top:58px}
+.pf-palco-halo{position:absolute;inset:0;z-index:-1;pointer-events:none;background:radial-gradient(52% 46% at 50% 30%,color-mix(in srgb,var(--vermelho) 30%,transparent),transparent 72%),radial-gradient(130% 70% at 50% 115%,rgba(0,0,0,.7),transparent 60%)}
+.pf-palco-halo::after{content:"";position:absolute;inset:0;background-image:var(--grao);opacity:.06;mix-blend-mode:overlay}
+.pf-palco-fig{display:grid;justify-items:center;align-content:end;min-width:0}
+.pf-palco-escala{--esc:1.3;position:relative;width:calc(118px * var(--esc));height:calc(214px * var(--esc))}
+.pf-palco-zoom{position:absolute;left:50%;bottom:0;width:112px;height:140px;margin-left:-56px;transform:scale(var(--esc));transform-origin:50% 100%}
+.pf-palco-zoom>.pf-lente-retrato:not(.pq){width:112px;height:140px}
+.pf-palco .nz-dica{margin-top:10px}
+.pf-palco .nz-balao{position:relative;max-width:340px;margin:12px auto 0;padding:12px 14px;border:1px solid color-mix(in srgb,var(--vermelho-claro) 45%,transparent);border-radius:14px;background:#1A0A0C;color:var(--texto);font:italic 400 clamp(17px,4.6vw,19px)/1.4 var(--f-titulo);text-align:center}
+.pf-palco .nz-palco{margin-top:0}
+.pf-palco-txt{display:grid;gap:6px;justify-items:center;text-align:center;min-width:0}
+.pf-palco-kicker{margin:0;color:var(--vermelho-claro);font:600 11px/1.35 var(--f-texto);letter-spacing:.16em;text-transform:uppercase}
+.dossie .pf-palco-nome{margin:2px 0 0;font:600 clamp(34px,9.5vw,52px)/1 var(--f-titulo);letter-spacing:-.015em;color:var(--texto)}
+.pf-palco-sub{margin:0;color:var(--texto-2);font:italic 400 18px/1.3 var(--f-titulo)}
+.pf-palco-frase{margin:10px 0 0;max-width:32ch;color:var(--texto-corpo);font:italic 400 clamp(19px,5vw,23px)/1.42 var(--f-titulo);text-wrap:balance}
+.pf-palco-acoes{display:grid;grid-template-columns:1fr 1fr;gap:10px;width:100%;max-width:420px;margin-top:14px}
+.pf-palco-acoes>:only-child{grid-column:1 / -1}
+@media (max-width:400px){.pf-palco-bt{gap:6px;padding-inline:8px;font-size:14px;white-space:nowrap}.pf-palco-stories .pf-palco-bt-ico{display:none}}
+.pf-palco-bt{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:48px;padding:10px 14px;border-radius:var(--pilula);font:600 14.5px/1.1 var(--f-texto);cursor:pointer;-webkit-tap-highlight-color:transparent;transition:transform .14s var(--ease-tactile),background-color .2s,border-color .2s,box-shadow .2s}
+.pf-palco-bt:active{transform:scale(.97)}
+.pf-palco-bt:focus-visible{outline:2px solid var(--vermelho-claro);outline-offset:3px}
+.pf-palco-bt-ico{display:inline-grid;place-items:center}
+.pf-palco-bt-ico svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.pf-palco-ouvir .pf-palco-bt-ico svg{fill:currentColor;stroke:none;width:16px;height:16px}
+.pf-palco-ouvir{border:1px solid var(--vermelho-claro);background:var(--vermelho);color:#fff;box-shadow:0 10px 26px color-mix(in srgb,var(--vermelho) 35%,transparent)}
+.pf-palco-ouvir:hover{background:var(--vermelho-vivo)}
+.pf-palco-stories{border:1px solid var(--linha-2);background:color-mix(in srgb,#fff 4%,transparent);color:var(--texto)}
+.pf-palco-stories:hover{border-color:var(--texto-2)}
+/* Pulso carmesim enquanto a frase toca (no botão e na moldura do vídeo) */
+.pf-palco-ouvir.tocando{animation:pf-pulso 1.4s var(--ease-editorial) infinite}
+.nz-video-caixa.pf-pulsando{animation:pf-pulso-moldura 1.6s ease-in-out infinite}
+@keyframes pf-pulso{0%{box-shadow:0 0 0 0 color-mix(in srgb,var(--vermelho-claro) 60%,transparent)}100%{box-shadow:0 0 0 16px color-mix(in srgb,var(--vermelho-claro) 0%,transparent)}}
+@keyframes pf-pulso-moldura{0%,100%{box-shadow:0 24px 60px rgba(0,0,0,.7),0 0 0 1px color-mix(in srgb,var(--vermelho-claro) 40%,transparent)}50%{box-shadow:0 24px 60px rgba(0,0,0,.7),0 0 0 4px color-mix(in srgb,var(--vermelho-claro) 55%,transparent),0 0 40px color-mix(in srgb,var(--vermelho-claro) 35%,transparent)}}
+/* Seletor de lente do admin, discreto no canto do palco */
+.pf-palco-admin{position:absolute;top:10px;right:10px;z-index:3;display:flex;align-items:center;gap:6px;padding:3px 3px 3px 10px;border:1px dashed rgba(245,158,11,.45);border-radius:12px;background:rgba(10,11,15,.78)}
+.pf-palco-admin span{color:#FDE68A;font:600 10px/1 var(--f-texto);letter-spacing:.14em;text-transform:uppercase}
+.pf-palco-admin .pf-previa-sel{width:auto;max-width:170px;min-height:38px;padding:4px 8px;border-radius:9px}
+/* Revelação 35mm (chegada da anamnese): borrado -> nítido */
+.pf-palco-espera .pf-palco-fig,.pf-palco-espera .pf-palco-txt{filter:blur(16px);opacity:.25;transform:scale(1.03)}
+.pf-palco-revela .pf-palco-fig{animation:pf-35mm 1.5s var(--ease-unveil) both}
+.pf-palco-revela .pf-palco-txt{animation:pf-35mm 1.5s .18s var(--ease-unveil) both}
+.pf-palco-revela .pf-palco-halo{animation:pf-halo 1.9s var(--ease-unveil) both}
+@keyframes pf-35mm{from{filter:blur(16px) brightness(1.35);opacity:.25;transform:scale(1.03)}to{filter:blur(0) brightness(1);opacity:1;transform:none}}
+@keyframes pf-halo{from{opacity:0;transform:scale(.85)}to{opacity:1;transform:none}}
+@media (min-width:900px){
+  .pf-palco{grid-template-columns:minmax(200px,.75fr) 1.25fr;align-items:center;gap:clamp(18px,2.4vw,30px);padding:30px clamp(22px,2.6vw,36px)}
+  .pf-palco:has(.pf-palco-admin){padding-top:58px}
+  .dossie .pf-palco-nome{font-size:clamp(32px,3.6vw,52px)}
+  .pf-palco-frase{font-size:clamp(18px,1.8vw,23px)}
+  .pf-palco-halo{background:radial-gradient(38% 62% at 24% 46%,color-mix(in srgb,var(--vermelho) 30%,transparent),transparent 72%),radial-gradient(130% 70% at 50% 115%,rgba(0,0,0,.7),transparent 60%)}
+  .pf-palco-escala{--esc:1.5}
+  .pf-palco-txt{justify-items:start;text-align:left}
+  .pf-palco-acoes{display:flex;flex-wrap:wrap;justify-content:flex-start}
+  .pf-palco-bt{padding-inline:20px;white-space:nowrap}
+}
+@media (min-width:900px) and (max-width:1149px){.pf-palco-escala{--esc:1.3}}
+@media (min-width:900px) and (max-height:760px){.pf-palco-escala{--esc:1.3}.pf-palco{padding-bottom:22px}}
+
+/* ---------- Abas segmentadas sticky ---------- */
+.pf-abas-ancora{display:block;height:0;scroll-margin-top:-34px}
+.pf-abas-wrap{position:sticky;top:0;z-index:12;margin:14px calc(var(--gutter) * -1) 4px;padding:calc(8px + env(safe-area-inset-top,0px)) var(--gutter) 12px;background:linear-gradient(var(--preto) 78%,color-mix(in srgb,var(--preto) 0%,transparent))}
+@media (min-width:900px){.pf-abas-wrap{margin-inline:0;padding-inline:0}}
+.pf-abas{position:relative;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));padding:4px;border:1px solid var(--linha-2);border-radius:14px;background:var(--grafite);box-shadow:0 10px 24px rgba(0,0,0,.35)}
+.pf-abas-ind{position:absolute;top:4px;bottom:4px;left:4px;width:calc((100% - 8px) / 4);border-radius:10px;background:linear-gradient(180deg,var(--vermelho),var(--vermelho-escuro));box-shadow:0 6px 16px color-mix(in srgb,var(--vermelho) 35%,transparent),inset 0 1px 0 rgba(255,255,255,.14);transform:translateX(calc(var(--idx,0) * 100%));transition:transform .38s var(--ease-editorial)}
+.pf-aba{position:relative;z-index:1;min-height:44px;padding:0 4px;border:0;border-radius:10px;background:transparent;color:var(--texto-2);font:600 14px/1 var(--f-texto);cursor:pointer;-webkit-tap-highlight-color:transparent;transition:color .2s var(--ease-tactile),transform .14s var(--ease-tactile)}
+.pf-aba:hover{color:var(--texto)}
+.pf-aba:active{transform:scale(.97)}
+.pf-aba[aria-selected="true"]{color:#fff}
+.pf-aba:focus-visible{outline:2px solid var(--vermelho-claro);outline-offset:2px}
+.pf-painel{display:grid;gap:16px;padding-top:4px;scroll-margin-top:80px}
+.pf-painel:focus{outline:none}
+.pf-painel-entra{animation:pf-painel .42s var(--ease-editorial) both}
+@keyframes pf-painel{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+.pf-painel>.pf-lgpd{margin-top:6px}
+
+/* ---------- Aba Lente ---------- */
+.pf-lente-det-card .pf-lente-treina{margin-top:0;color:var(--texto-corpo)}
+.pf-acordeao{display:grid;margin-top:12px;border-top:1px solid var(--linha)}
+.pf-ac{border-bottom:1px solid var(--linha)}
+.pf-ac-bt{display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;min-height:52px;padding:10px 0;border:0;background:transparent;color:var(--texto);font:600 15.5px/1.3 var(--f-texto);text-align:left;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.pf-ac-bt:focus-visible{outline:2px solid var(--vermelho-claro);outline-offset:2px;border-radius:8px}
+.pf-ac-ico{position:relative;flex:none;width:14px;height:14px}
+.pf-ac-ico::before,.pf-ac-ico::after{content:"";position:absolute;left:0;right:0;top:50%;height:1.5px;margin-top:-.75px;background:var(--vermelho-claro);border-radius:2px;transition:transform .32s var(--ease-editorial)}
+.pf-ac-ico::after{transform:rotate(90deg)}
+.pf-ac.aberto .pf-ac-ico::after{transform:rotate(0)}
+.pf-ac-painel{display:grid;grid-template-rows:0fr;transition:grid-template-rows .42s var(--ease-editorial)}
+.pf-ac.aberto .pf-ac-painel{grid-template-rows:1fr}
+.pf-ac-inner{min-height:0;overflow:hidden}
+.pf-ac-inner>:last-child{margin-bottom:16px}
+.pf-lente-lista{margin:0;padding-left:20px;color:var(--texto-corpo);font:400 15px/1.55 var(--f-texto)}
+.pf-lente-lista li+li{margin-top:6px}
+.pf-lentes-conta{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:8px 10px;padding:4px 0;color:var(--texto-2);font:500 12.5px/1.2 var(--f-texto);letter-spacing:.03em}
+.pf-lentes-pontos{display:inline-flex;gap:4px}
+.pf-lentes-pontos i{width:6px;height:6px;border-radius:50%;background:var(--linha-2)}
+.pf-lentes-pontos i.on{background:var(--vermelho-claro);box-shadow:0 0 8px var(--vermelho-claro)}
+
+/* ---------- Aba Régua: Cadência do Ciclo ---------- */
+.pf-cadencia-card .pf-ciclo-topo{flex-wrap:wrap;gap:4px 12px}
+.pf-cadencia{list-style:none;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px;margin:14px 0 6px;padding:0}
+@media (min-width:620px){.pf-cadencia{grid-template-columns:repeat(12,minmax(0,1fr))}}
+.pf-semana{display:grid;place-items:center;aspect-ratio:1;border:1px solid var(--linha-2);border-radius:10px;background:var(--preto);color:var(--texto-2);font:600 11px/1 var(--f-texto);transition:background-color .5s var(--ease-editorial),border-color .5s,box-shadow .5s,color .5s,transform .5s var(--ease-tactile);transition-delay:calc(var(--w,0) * 60ms)}
+.pf-semana.futura{border-style:dashed;opacity:.5}
+.pf-semana.atual{outline:1px solid var(--texto-2);outline-offset:2px}
+.acesa .pf-semana.ativa{border-color:var(--vermelho-claro);background:radial-gradient(circle at 50% 35%,var(--vermelho-claro),var(--vermelho) 72%);color:#fff;box-shadow:0 0 16px color-mix(in srgb,var(--vermelho-claro) 55%,transparent)}
+.pf-cadencia-card .pf-trilha-selo{margin-top:14px}
+
+/* ---------- Régua CC-MET: fantasma da entrada × barra atual ---------- */
+.pf-regua-trilho{position:relative;display:block;height:10px;margin-top:12px;border-radius:10px;background:var(--grafite-2)}
+.pf-regua-fill{position:absolute;left:0;top:0;bottom:0;width:0;border-radius:10px;background:linear-gradient(90deg,var(--vermelho-escuro),var(--vermelho-claro));box-shadow:0 0 12px color-mix(in srgb,var(--vermelho-claro) 35%,transparent);transition:width 1s var(--ease-editorial)}
+.pf-regua-ref{position:absolute;top:-5px;bottom:-5px;left:var(--ref);width:2px;margin-left:-1px;border-radius:2px;background:var(--texto);opacity:.75}
+.pf-regua-ref-entrada{position:absolute;top:-5px;bottom:-5px;left:var(--ref-entrada);width:0;margin-left:-1px;border-left:2px dotted var(--texto-2);opacity:.6}
+.pf-regua-fantasma{position:absolute;top:50%;left:0;width:16px;height:16px;margin:-8px 0 0 -8px;border:1.5px dashed color-mix(in srgb,var(--texto) 75%,transparent);border-radius:50%;background:color-mix(in srgb,var(--preto) 55%,transparent);opacity:0;transition:left 1s var(--ease-editorial),opacity .5s}
+.viva .pf-regua-fill{width:var(--hoje)}
+.viva .pf-regua-fantasma{left:var(--entrada);opacity:1}
+.pf-crit:nth-child(2) .pf-regua-fill,.pf-crit:nth-child(2) .pf-regua-fantasma{transition-delay:70ms}
+.pf-crit:nth-child(3) .pf-regua-fill,.pf-crit:nth-child(3) .pf-regua-fantasma{transition-delay:140ms}
+.pf-crit:nth-child(4) .pf-regua-fill,.pf-crit:nth-child(4) .pf-regua-fantasma{transition-delay:210ms}
+.pf-crit:nth-child(5) .pf-regua-fill,.pf-crit:nth-child(5) .pf-regua-fantasma{transition-delay:280ms}
+.pf-crit .pf-barra-rot{display:flex;flex-wrap:wrap;justify-content:space-between;gap:2px 12px}
+.pf-legenda .fant::before{width:10px;height:10px;border:1.5px dashed var(--texto);border-radius:50%}
+.pf-tend.igual{color:var(--texto-2)}
+
+/* ---------- 3 Indicadores de Prática ---------- */
+.pf-inds{display:grid;gap:12px;margin-top:14px}
+@media (min-width:900px){.pf-inds{grid-template-columns:repeat(3,minmax(0,1fr))}}
+.pf-ind{padding:14px;border:1px solid var(--linha);border-radius:14px;background:var(--preto);min-width:0}
+.pf-ind h4{margin:0;font:600 18px/1.2 var(--f-titulo);color:var(--texto)}
+.pf-card .pf-ind-desc{margin:4px 0 0;font-size:13.5px}
+.pf-ind-debate{display:grid;gap:6px;margin-top:10px;padding-top:10px;border-top:1px solid var(--linha)}
+.pf-ind-debate>small{color:var(--texto-2);font:500 12px/1.3 var(--f-texto);overflow-wrap:anywhere}
+.pf-marcos{display:flex;flex-wrap:wrap;gap:6px;margin:0;padding:0;list-style:none}
+.pf-marcos li{display:inline-flex;align-items:center;gap:6px;padding:4px 10px 4px 7px;border:1px solid var(--linha-2);border-radius:var(--pilula);color:var(--texto-2);font:500 12px/1.2 var(--f-texto)}
+.pf-marcos i{width:8px;height:8px;border:1.5px solid var(--linha-2);border-radius:50%;transition:background-color .4s,border-color .4s,box-shadow .4s}
+.pf-marcos li.feito{border-color:color-mix(in srgb,var(--vermelho-claro) 40%,transparent);color:var(--texto)}
+.viva .pf-marcos li.feito i{border-color:var(--vermelho-claro);background:var(--vermelho-claro);box-shadow:0 0 8px var(--vermelho-claro)}
+.pf-ind-barra{display:block;height:6px;overflow:hidden;border-radius:6px;background:var(--grafite-2)}
+.pf-ind-barra i{display:block;width:0;height:100%;background:linear-gradient(90deg,var(--vermelho-escuro),var(--vermelho-claro));transition:width 1s var(--ease-editorial)}
+.viva .pf-ind-barra i{width:var(--p)}
+.pf-ind-rot{color:var(--texto-2);font:500 12px/1.3 var(--f-texto)}
+.pf-card .pf-ind-vazio{margin-top:10px;font-size:13.5px}
+.pf-ind-nums{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:12px}
+.pf-ind-num{display:grid;gap:4px;padding:10px 6px;border:1px solid var(--linha);border-radius:12px;text-align:center}
+.pf-ind-num b{color:var(--texto);font:600 26px/1 var(--f-titulo)}
+.pf-ind-num span{color:var(--texto-2);font:500 11.5px/1.25 var(--f-texto)}
+
+/* ---------- Selos epistêmicos pessoais (cards editoriais) ---------- */
+.pf-selos-card .pf-selos{grid-template-columns:1fr;gap:10px;margin-top:14px}
+@media (min-width:620px){.pf-selos-card .pf-selos{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (min-width:1100px){.pf-selos-card .pf-selos{grid-template-columns:repeat(3,minmax(0,1fr))}}
+.pf-selos-card .pf-selo{grid-template-columns:auto 1fr;grid-template-areas:"ic txt" "ic est";justify-items:start;align-items:start;gap:4px 14px;padding:14px 16px;text-align:left;border-radius:14px;background:color-mix(in srgb,var(--grafite) 55%,var(--preto));transition:border-color .3s,box-shadow .3s,opacity .3s,filter .3s}
+.pf-selos-card .pf-selo-icone{grid-area:ic;width:44px;height:44px;border:1px solid var(--linha-2);border-radius:12px;background:var(--preto)}
+.pf-selos-card .pf-selo-icone svg{width:22px;height:22px;stroke-width:1.4}
+.pf-selo-txt{grid-area:txt;display:grid;gap:3px}
+.pf-selos-card .pf-selo strong{color:var(--texto);font:600 15px/1.25 var(--f-titulo)}
+.pf-selos-card .pf-selo small{opacity:1;font-size:12.5px;line-height:1.4}
+.pf-selo-estado{grid-area:est;margin-top:4px;color:var(--texto-2);font:600 10.5px/1 var(--f-texto);letter-spacing:.14em;text-transform:uppercase}
+.pf-selos-card .pf-selo:not(.ativo){opacity:.62;filter:saturate(.35)}
+.pf-selos-card .pf-selo.ativo{border-color:color-mix(in srgb,var(--vermelho-claro) 70%,transparent);background:linear-gradient(160deg,color-mix(in srgb,var(--vermelho) 16%,transparent),var(--preto) 70%);box-shadow:0 0 0 1px color-mix(in srgb,var(--vermelho-claro) 22%,transparent),0 0 24px color-mix(in srgb,var(--vermelho-claro) 18%,transparent)}
+.pf-selos-card .pf-selo.ativo .pf-selo-icone{border-color:var(--vermelho-claro);background:color-mix(in srgb,var(--vermelho) 22%,transparent);color:var(--vermelho-claro)}
+.pf-selo.ativo .pf-selo-estado{color:var(--vermelho-claro)}
+
+/* Slots das próximas etapas (Sementes/Pauta na Lente; Expedições de Fricção na Régua) */
+.pf-slot{padding:18px 20px;border:1px dashed var(--linha-2);border-radius:var(--raio)}
+.pf-slot .pf-rotulo{margin-bottom:4px;color:var(--texto-2)}
+.pf-slot p:last-child{margin:0;color:var(--texto-2);font:400 14px/1.5 var(--f-texto)}
+
+/* ---------- Aba Cofre ---------- */
+.pf-protocolo-barra{display:block;height:4px;margin:2px 0 8px;overflow:hidden;border-radius:4px;background:var(--grafite-2)}
+.pf-protocolo-barra i{display:block;width:var(--p,0%);height:100%;background:linear-gradient(90deg,var(--vermelho-escuro),var(--vermelho-claro));transition:width .6s var(--ease-tactile)}
+.pf-caderno-filtros{display:flex;flex-wrap:wrap;gap:6px;margin-top:14px}
+.pf-filtro{max-width:100%;min-height:38px;padding:6px 14px;overflow:hidden;border:1px solid var(--linha-2);border-radius:var(--pilula);background:transparent;color:var(--texto-2);font:500 13.5px/1.2 var(--f-texto);text-overflow:ellipsis;white-space:nowrap;cursor:pointer;transition:background-color .2s,border-color .2s,color .2s}
+.pf-filtro[aria-pressed="true"]{border-color:color-mix(in srgb,var(--vermelho-claro) 55%,transparent);background:color-mix(in srgb,var(--vermelho) 22%,transparent);color:var(--texto)}
+
+/* ---------- Aba Conta ---------- */
+.pf-pref{display:flex;align-items:center;justify-content:space-between;gap:12px 16px;padding:14px 0;border-top:1px solid var(--linha)}
+.pf-prefs .pf-rotulo+.pf-pref{border-top:0;padding-top:4px}
+.pf-pref strong{display:block;color:var(--texto);font:600 15px/1.3 var(--f-texto)}
+.pf-pref small{color:var(--texto-2);font:400 13px/1.4 var(--f-texto)}
+.pf-seg{display:inline-grid;grid-auto-flow:column;flex:none;padding:3px;border:1px solid var(--linha-2);border-radius:var(--pilula);background:var(--preto)}
+.pf-seg-op{min-height:38px;padding:0 14px;border:0;border-radius:var(--pilula);background:transparent;color:var(--texto-2);font:600 13px/1 var(--f-texto);white-space:nowrap;cursor:pointer;transition:background-color .2s,color .2s}
+.pf-seg-op[aria-checked="true"]{background:var(--vermelho);color:#fff}
+.pf-seg-op:focus-visible{outline:2px solid var(--vermelho-claro);outline-offset:2px}
+@media (max-width:460px){.pf-pref{flex-direction:column;align-items:flex-start}}
+.pf-reav .pf-admin-teste{margin-top:14px}
+
+@media (prefers-reduced-motion:reduce){
+  .pf-palco-revela .pf-palco-fig,.pf-palco-revela .pf-palco-txt,.pf-palco-revela .pf-palco-halo,.pf-painel-entra,.pf-palco-ouvir.tocando,.nz-video-caixa.pf-pulsando{animation:none!important}
+  .pf-palco-espera .pf-palco-fig,.pf-palco-espera .pf-palco-txt{filter:none;opacity:1;transform:none}
+  .pf-abas-ind,.pf-aba,.pf-ac-painel,.pf-ac-ico::before,.pf-ac-ico::after,.pf-semana,.pf-regua-fill,.pf-regua-fantasma,.pf-marcos i,.pf-ind-barra i,.pf-protocolo-barra i,.pf-palco-bt,.pf-selos-card .pf-selo,.pf-filtro,.pf-seg-op{transition:none!important}
+  .pf-palco-ouvir.tocando{box-shadow:0 0 0 3px color-mix(in srgb,var(--vermelho-claro) 55%,transparent)}
+  html.pf-chegando body::after{display:none}
+}
+@media print{.pf-palco,.pf-abas-wrap{display:none}}
+
+/* =====================================================================
+   PR B · Anamnese imersiva: fio de progresso elástico carmesim, transição
+   direcional entre etapas, toque tátil nos cards, aura por fase e crossfade
+   da montagem para a revelação da Lente.
+   ===================================================================== */
+.an-cofre-corpo{border-top:0;padding-top:16px}
+.an-cofre-titulo{display:flex;align-items:center;gap:12px}
+.an-consent-justo{margin-top:0}
+
+/* Fio de progresso: fino, carmesim, com leve elástico ao avançar */
+.anamnese-viva .an-trilha{height:3px;background:rgba(255,255,255,.07);overflow:visible}
+.anamnese-viva .an-trilha i{border-radius:3px;background:linear-gradient(90deg,var(--vermelho-escuro),var(--vermelho),var(--vermelho-claro));box-shadow:0 0 12px color-mix(in srgb,var(--vermelho-claro) 65%,transparent),0 0 2px color-mix(in srgb,var(--f1) 80%,transparent);transition:width .75s cubic-bezier(.34,1.56,.64,1)}
+.anamnese-viva .an-trilha i::before{content:"";position:absolute;right:-3px;top:50%;width:7px;height:7px;margin-top:-3.5px;border-radius:50%;background:#fff;box-shadow:0 0 10px var(--vermelho-claro),0 0 3px #fff;opacity:.9}
+.anamnese-viva .an-progresso{padding-top:calc(10px + env(safe-area-inset-top,0px))}
+
+/* Transição direcional: a etapa sai para o lado do movimento */
+.an-etapa.sai{animation:an-sai .17s var(--ease-editorial) forwards}
+.an-etapa.sai-volta{animation:an-sai-volta .17s var(--ease-editorial) forwards}
+@keyframes an-sai{to{opacity:0;transform:translateX(-26px)}}
+@keyframes an-sai-volta{to{opacity:0;transform:translateX(26px)}}
+.anamnese-viva .an-etapa.sai>*,.anamnese-viva .an-etapa.sai-volta>*{animation:none}
+.an-etapa{animation-timing-function:var(--ease-editorial)}
+
+/* Resposta tátil nos cards de opção */
+.an-card:active,.an-pilula:active,.an-seg label:active{transform:scale(.985)}
+.anamnese-viva .an-card:has(input:checked):active{transform:scale(.985)}
+
+/* Aura atmosférica por fase (body[data-fase="0..4"]) */
+.an-aura::after{content:"";position:absolute;inset:0;background:radial-gradient(120% 90% at 50% 40%,transparent 55%,rgba(0,0,0,.55) 100%)}
+.an-aura i{transition:opacity 1.2s var(--ease-editorial)}
+body[data-fase="0"] .an-aura i:nth-child(1){opacity:.24}
+body[data-fase="1"] .an-aura i:nth-child(2){opacity:.3}
+body[data-fase="2"] .an-aura i:nth-child(3){opacity:.42}
+body[data-fase="3"] .an-aura i:nth-child(1){opacity:.38}
+body[data-fase="3"] .an-aura::after{background:radial-gradient(110% 80% at 50% 40%,transparent 45%,rgba(0,0,0,.65) 100%)}
+body[data-fase="4"] .an-aura i:nth-child(2){opacity:.34}
+body[data-fase="4"] .an-aura i:nth-child(3){opacity:.4}
+
+/* Crossfade da montagem do dossiê para a revelação da Lente */
+.an-montagem::after{content:"";position:absolute;inset:0;pointer-events:none;background:radial-gradient(circle at 50% 30%,#2A0204 0%,var(--preto) 70%);opacity:0;transition:opacity .45s var(--ease-unveil)}
+.an-montagem-caixa{position:relative;z-index:1;transition:opacity .35s var(--ease-editorial),transform .45s var(--ease-unveil),filter .45s}
+.an-montagem-fim::after{opacity:1}
+.an-montagem-fim .an-montagem-caixa{opacity:0;transform:scale(.97);filter:blur(6px)}
+
+@media (prefers-reduced-motion:reduce){
+  .an-etapa.sai,.an-etapa.sai-volta{animation:none!important}
+  .anamnese-viva .an-trilha i,.an-aura i,.an-montagem::after,.an-montagem-caixa{transition:none!important}
+  .an-card:active,.an-pilula:active,.an-seg label:active,.anamnese-viva .an-card:has(input:checked):active{transform:none}
+}
