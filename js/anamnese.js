@@ -7,6 +7,7 @@ import {
   TEMPOS, OBJETIVOS, POSICOES, INFANCIA, INFLUENCIAS, BLOCO_B, ESCALA_B, CENARIO_13, ALCANCES, FRASES_13,
   ARGUMENTO_14, CCMET, ESCALA_CCMET, HABILIDADES, CHAVE_ADIADA, avatarDe, buscarTurma, calmo, guardarLocal,
 } from "./perfil-dados.js";
+import { tocar, botaoSom, iniciarFundo, etapaFundo, pararFundo } from "./sons.js";
 
 const raiz = document.querySelector("[data-anamnese]");
 const ETAPAS = 4;
@@ -58,6 +59,7 @@ function cartoes({ nome, opcoes, valor, multi = false, classe = "", onMudar, des
     input.checked = multi ? (valor || []).includes(o.v) : valor === o.v;
     input.disabled = desabilitado;
     input.addEventListener("change", () => {
+      tocar("toque");
       if (multi) onMudar([...grupo.querySelectorAll("input:checked")].map((i) => i.value));
       else onMudar(o.v);
     });
@@ -75,7 +77,7 @@ function pilulas({ nome, escala, valor, onMudar, rotulo }) {
   for (const n of escala) {
     const input = el("input", { type: "radio", name: nome, value: String(n), "aria-label": `${n}` });
     input.checked = Number(valor) === n;
-    input.addEventListener("change", () => onMudar(n));
+    input.addEventListener("change", () => (tocar("toque"), onMudar(n)));
     g.append(el("label", { class: "an-pilula" }, input, el("span", { text: String(n), "aria-hidden": "true" })));
   }
   return g;
@@ -91,7 +93,7 @@ function montarCasca() {
   const prog = el(
     "div",
     { class: "an-progresso" },
-    el("div", { class: "an-progresso-topo" }, rotuloEtapa, pct),
+    el("div", { class: "an-progresso-topo" }, rotuloEtapa, el("span", { class: "an-progresso-dir" }, pct, botaoSom())),
     el("div", { class: "an-trilha", role: "progressbar", "aria-label": "Progresso da anamnese", "aria-valuemin": "0", "aria-valuemax": "100" }, barra),
     feedback
   );
@@ -140,6 +142,7 @@ function navegacao({ podeVoltar = true, textoAvancar = "Continuar", onAvancar, e
   avancar.addEventListener("click", () => {
     if (etapa >= 1 && !etapaCompleta(etapa)) {
       erro.textContent = "Responda os itens desta etapa para continuar.";
+      tocar("erro");
       return;
     }
     erro.textContent = "";
@@ -148,7 +151,7 @@ function navegacao({ podeVoltar = true, textoAvancar = "Continuar", onAvancar, e
   const nav = el(
     "div",
     { class: "an-nav" },
-    podeVoltar ? el("button", { type: "button", class: "an-link", text: "Voltar", onClick: () => ir(etapa - 1, true) }) : el("span"),
+    podeVoltar ? el("button", { type: "button", class: "an-link", text: "Voltar", onClick: () => (tocar("voltar"), ir(etapa - 1, true)) }) : el("span"),
     extra,
     avancar
   );
@@ -204,6 +207,7 @@ function etapa1() {
   const consent = el("input", { type: "checkbox", name: "consentimento" });
   consent.checked = r.consentimento;
   consent.addEventListener("change", () => {
+    tocar("trava");
     r.consentimento = consent.checked;
     if (!r.consentimento) limparSensiveis();
     desenharSensiveis();
@@ -293,7 +297,7 @@ function etapa3() {
     for (const a of ALCANCES) {
       const input = el("input", { type: "radio", name: `alc-${f.k}`, value: a.v });
       input.checked = r.alcance[f.k] === a.v;
-      input.addEventListener("change", () => ((r.alcance[f.k] = a.v), sincronizar()));
+      input.addEventListener("change", () => (tocar("toque"), (r.alcance[f.k] = a.v), sincronizar()));
       seg.append(el("label", {}, input, el("span", { text: a.t })));
     }
     return el("div", { class: "an-escala" }, el("p", { class: "an-escala-frase" }, el("b", { text: `${f.rotulo})` }), f.t), seg);
@@ -314,6 +318,7 @@ function etapa3() {
   const out = el("output", { text: `${r.confianca}%` });
   const range = el("input", { type: "range", min: "50", max: "100", step: "5", value: String(r.confianca), "aria-label": "Confiança de 50% a 100%" });
   range.addEventListener("input", () => {
+    if (Number(range.value) !== r.confianca) tocar("toque");
     r.confianca = Number(range.value);
     out.textContent = `${r.confianca}%`;
   });
@@ -361,6 +366,7 @@ function etapa4() {
   const consent = el("input", { type: "checkbox", name: "consentimento-cofre" });
   consent.checked = r.consentimento;
   consent.addEventListener("change", () => {
+    tocar("trava");
     r.consentimento = consent.checked;
     if (!r.consentimento) {
       limparSensiveis();
@@ -406,7 +412,10 @@ function etapa4() {
 const RENDER = [abertura, etapa1, etapa2, etapa3, etapa4];
 
 function ir(n, voltando = false) {
+  if (!voltando && n > etapa) tocar("avancar");
   etapa = Math.max(0, Math.min(ETAPAS, n));
+  if (etapa >= 1) iniciarFundo(etapa);
+  etapaFundo(etapa);
   const sec = RENDER[etapa]();
   if (voltando) sec.classList.add("volta");
   corpo.replaceChildren(sec);
@@ -420,6 +429,7 @@ function ir(n, voltando = false) {
 }
 
 function adiar() {
+  pararFundo(0.3);
   try {
     sessionStorage.setItem(CHAVE_ADIADA, "1");
   } catch (_) {}
@@ -436,9 +446,11 @@ function montagem() {
   );
   document.body.append(tela);
   frases[0].classList.add("on");
+  pararFundo(1.6);
+  tocar("frase1");
   const passo = 600;
-  setTimeout(() => (frases[0].classList.remove("on"), frases[1].classList.add("on")), passo);
-  setTimeout(() => (frases[1].classList.remove("on"), frases[2].classList.add("on")), passo * 2);
+  setTimeout(() => (frases[0].classList.remove("on"), frases[1].classList.add("on"), tocar("frase2")), passo);
+  setTimeout(() => (frases[1].classList.remove("on"), frases[2].classList.add("on"), tocar("frase3")), passo * 2);
   return { tela, minimo: new Promise((ok) => setTimeout(ok, 1800)) };
 }
 
@@ -506,8 +518,12 @@ async function gerar(botao, erro) {
     try {
       sessionStorage.setItem("cc-membros-perfil-novo", "1");
     } catch (_) {}
-    location.replace("meu-perfil.html");
+    // Dossiê pronto: o acorde toca aqui (a próxima página ainda não teve toque para liberar áudio).
+    tocar("revelar");
+    setTimeout(() => location.replace("meu-perfil.html"), 450);
   } catch (err) {
+    tocar("erro");
+    iniciarFundo(etapa);
     tela.remove();
     botao.disabled = false;
     const m = String(err?.message || "").toLowerCase();

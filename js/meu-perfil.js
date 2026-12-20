@@ -8,6 +8,7 @@ import {
   CCMET, CICLO_DIAS, HABILIDADES, LEITURAS_ESPELHO, PROTOCOLO, SELOS, SLUG_COFRE, CHAVE_ADIADA,
   achar, avatarDe, buscarTurma, calmo, diaDoCiclo, espelho, fraseTrilha, guardarLocal, iniciais, proximoPasso,
 } from "./perfil-dados.js";
+import { tocar, botaoSom } from "./sons.js";
 
 const raiz = document.querySelector("[data-perfil]");
 
@@ -63,9 +64,12 @@ function hero(turma) {
   const dia = diaDoCiclo(perfil?.anamnese_concluida_em);
   const trilhaFill = el("i");
   const hab = achar(HABILIDADES, perfil?.habilidade_foco);
+  const som = botaoSom();
+  som.classList.add("pf-som");
   const sec = el(
     "section",
     { class: `pf-hero${calmo() ? "" : " pf-entra"}`, "aria-labelledby": "pf-nome", style: "--i:0" },
+    som,
     el(
       "div",
       { class: "pf-id" },
@@ -146,13 +150,14 @@ function cardRegua() {
     const item = el("div", { class: "pf-crit" }, botao, nota);
     botao.addEventListener("click", () => {
       const abrir = nota.hidden;
+      tocar(abrir ? "abrir" : "fechar");
       nota.hidden = !abrir;
       botao.setAttribute("aria-expanded", String(abrir));
       item.classList.toggle("aberto", abrir);
     });
     lista.append(item);
     if (calmo()) fill.style.width = `${(v / 5) * 100}%`;
-    else setTimeout(() => (fill.style.width = `${(v / 5) * 100}%`), 500 + i * 120);
+    else setTimeout(() => ((fill.style.width = `${(v / 5) * 100}%`), tocar("barra")), 500 + i * 120);
   });
   return card(
     "",
@@ -223,7 +228,7 @@ function desenharCofre(c) {
       bt.setAttribute("aria-pressed", String(aberta));
     };
     pintar(false);
-    bt.addEventListener("click", () => pintar(!caixa.classList.contains("revelada")));
+    bt.addEventListener("click", () => (tocar("trava"), pintar(!caixa.classList.contains("revelada"))));
     bloco = el("div", {}, caixa, bt);
   } else {
     bloco = formConviccao(c);
@@ -244,6 +249,7 @@ function desenharCofre(c) {
     input.addEventListener("change", async () => {
       passos[p.k] = input.checked;
       atualizarContador();
+      tocar(!input.checked ? "desmarcar" : PROTOCOLO.every((x) => passos[x.k]) ? "completo" : "check");
       msg.textContent = "";
       const { error } = await getClient()
         .from("progresso_conteudos")
@@ -302,6 +308,7 @@ function formConviccao(c) {
         return;
       }
       sensiveis = { ...(sensiveis || {}), consentimento_lgpd: true, conviccao_em_exame: texto };
+      tocar("trava");
       desenharCofre(c);
     });
     wrap.replaceChildren(
@@ -365,6 +372,7 @@ function rodapeLgpd() {
       return;
     }
     sensiveis = null;
+    tocar("apagar");
     dialog.close();
     const cofre = document.querySelector(".pf-cofre");
     if (cofre) desenharCofre(cofre);
@@ -377,7 +385,7 @@ function rodapeLgpd() {
     { class: "pf-lgpd", "aria-labelledby": "pf-lgpd-t" },
     el("h2", { id: "pf-lgpd-t", text: "Privacidade & LGPD" }),
     el("p", { text: "Suas respostas são suas: ninguém da comunidade vê o seu dossiê. O planejamento das pautas usa só contagens anônimas da turma." }),
-    el("button", { type: "button", class: "btn-apagar", text: "Apagar meus dados sensíveis (Bloco A e Convicção)", onClick: () => dialog.showModal() }),
+    el("button", { type: "button", class: "btn-apagar", text: "Apagar meus dados sensíveis (Bloco A e Convicção)", onClick: () => (tocar("trava"), dialog.showModal()) }),
     aviso,
     el("p", {}, el("a", { href: "privacidade.html", style: "color:var(--texto-2)", text: "Política de privacidade" }))
   );
