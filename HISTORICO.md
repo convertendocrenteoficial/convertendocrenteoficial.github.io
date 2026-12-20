@@ -2,6 +2,14 @@
 
 O que mudou em cada envio, do mais novo pro mais antigo.
 
+## 20/12/2026: Vídeo do Nietzsche na frase do card
+
+- "▶ Ouvir a frase dele" agora abre o vídeo que o vivek mandou (Nietzsche falando a frase do card), com som, por cima da página. Fecha no ×, tocando fora ou sozinho ao terminar.
+- A tela cheia do fim da anamnese também passa a mostrar esse vídeo ("Ouvir Nietzsche" dá o play).
+- Vídeo comprimido para 720×1280 (2,3 MB, assets/nietzsche/frase-card.mp4, com git add -f) e capa frase-card-capa.webp.
+- Cache do app atualizado (VERSAO v29).
+- Arquivos: js/boneco-nietzsche.js, js/meu-perfil.js, perfil.css, assets/nietzsche/frase-card.mp4 + frase-card-capa.webp, sw.js, HISTORICO.md.
+
 ## 20/12/2026: Nietzsche reage onde é tocado, e as gravações entram de verdade
 
 - Correção: os áudios do vivek (gemidos e frases) não tinham subido, porque o .gitignore bloqueia *.mp3. Agora entram com git add -f em assets/nietzsche/.

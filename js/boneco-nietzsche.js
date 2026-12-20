@@ -90,7 +90,7 @@ function img(nome) {
 }
 
 /**
- * Monta o palco com o boneco. Devolve { palco, balao, falarCard(), parar() }.
+ * Monta o palco com o boneco. Devolve { palco, balao, falarCard(), calar(), parar() }.
  * grande: true para a tela cheia do fim da anamnese.
  */
 export function criarBoneco(lente, { grande = false } = {}) {
@@ -254,6 +254,7 @@ export function criarBoneco(lente, { grande = false } = {}) {
     palco,
     balao,
     falarCard: () => sequencia([FRASE_CARD], lente.frase_card),
+    calar: () => calar(),
     parar: () => {
       calar();
       clearTimeout(piscaT);
@@ -261,7 +262,44 @@ export function criarBoneco(lente, { grande = false } = {}) {
   };
 }
 
-/** Tela cheia ao terminar a anamnese: Nietzsche aparece e diz a frase do card. */
+const VIDEO_CARD = `${BASE}frase-card.mp4`;
+const CAPA_CARD = `${BASE}frase-card-capa.webp`;
+
+function videoCard() {
+  const v = el("video", "nz-video", { src: VIDEO_CARD, poster: CAPA_CARD, playsinline: "", "webkit-playsinline": "", preload: "metadata" });
+  v.controls = false;
+  return v;
+}
+
+/** "Ouvir a frase dele": abre o vídeo do Nietzsche falando a frase do card, com som, por cima da página. */
+export function abrirVideoFrase(lente) {
+  const fundo = el("div", "nz-revela nz-video-tela", { role: "dialog", "aria-modal": "true", "aria-label": `${lente.nome} fala` });
+  const caixa = el("div", "nz-video-caixa");
+  const v = videoCard();
+  const fechar = el("button", "nz-video-fechar", { type: "button", "aria-label": "Fechar" });
+  fechar.textContent = "×";
+  caixa.append(v, fechar);
+  fundo.append(caixa);
+  const sair = () => {
+    v.pause();
+    fundo.classList.add("nz-revela-sai");
+    setTimeout(() => fundo.remove(), calmo() ? 0 : 350);
+    document.documentElement.style.overflow = "";
+  };
+  fechar.addEventListener("click", sair);
+  fundo.addEventListener("click", (e) => e.target === fundo && sair());
+  fundo.addEventListener("keydown", (e) => e.key === "Escape" && sair());
+  v.addEventListener("ended", () => setTimeout(sair, 600));
+  v.addEventListener("click", () => (v.paused ? v.play() : v.pause()));
+  document.documentElement.style.overflow = "hidden";
+  document.body.append(fundo);
+  v.muted = !somLigado();
+  const p = v.play();
+  if (p && p.catch) p.catch(() => (v.controls = true));
+  fechar.focus();
+}
+
+/** Tela cheia ao terminar a anamnese: o vídeo do Nietzsche dizendo a frase do card. */
 export function abrirRevelacao(lente, { aoFechar } = {}) {
   const fundo = el("div", "nz-revela", { role: "dialog", "aria-modal": "true", "aria-label": `Sua Lente do Ciclo: ${lente.nome}` });
   const caixa = el("div", "nz-revela-caixa");
@@ -269,30 +307,37 @@ export function abrirRevelacao(lente, { aoFechar } = {}) {
   kicker.textContent = "Sua Lente do Ciclo";
   const nome = el("h2", "nz-revela-nome");
   nome.textContent = lente.nome;
-  const b = criarBoneco(lente, { grande: true });
+  const v = videoCard();
+  v.classList.add("nz-video-revela");
   const ouvir = el("button", "an-btn nz-revela-ouvir", { type: "button" });
   ouvir.textContent = "Ouvir Nietzsche";
   const seguir = el("button", "an-btn-2 nz-revela-seguir", { type: "button" });
   seguir.textContent = "Continuar para o meu perfil";
   const acoes = el("div", "nz-revela-acoes");
   acoes.append(ouvir, seguir);
-  caixa.append(kicker, nome, b.palco, b.balao, acoes);
+  caixa.append(kicker, nome, v, acoes);
   fundo.append(caixa);
 
   const fechar = () => {
-    b.parar();
+    v.pause();
     fundo.classList.add("nz-revela-sai");
     setTimeout(() => fundo.remove(), calmo() ? 0 : 350);
     document.documentElement.style.overflow = "";
     aoFechar?.();
   };
-  ouvir.addEventListener("click", () => b.falarCard());
+  const tocar = () => {
+    v.muted = !somLigado();
+    v.currentTime = 0;
+    return v.play();
+  };
+  ouvir.addEventListener("click", () => tocar().catch(() => (v.controls = true)));
+  v.addEventListener("click", () => (v.paused ? tocar().catch(() => {}) : v.pause()));
   seguir.addEventListener("click", fechar);
   fundo.addEventListener("keydown", (e) => e.key === "Escape" && fechar());
 
   document.documentElement.style.overflow = "hidden";
   document.body.append(fundo);
-  // Tenta falar sozinho; se o navegador bloquear som sem toque, o botão "Ouvir Nietzsche" resolve.
-  if (somLigado()) b.falarCard();
+  // Tenta tocar sozinho; se o navegador bloquear som sem toque, o botão "Ouvir Nietzsche" resolve.
+  if (somLigado()) tocar().catch(() => {});
   ouvir.focus();
 }
