@@ -21,6 +21,8 @@ import {
   temSessaoLocal,
 } from "./auth.js";
 import { montarMidia } from "./molde-midia.js";
+import { CCMET, ALCANCES, ESCALA_CCMET, LEITURAS_MICRO, microDe, semanaIso, comparaCriterio, direcaoCalibracao } from "./perfil-dados.js";
+import { tocar } from "./sons.js";
 
 // Categorias das Análises (bloco de cada turma).
 const CATEGORIAS = {
@@ -167,7 +169,7 @@ function ensureLeitor() {
       el("button", { type: "button", class: "leitor-fechar", "aria-label": "Fechar leitura", text: "Fechar", onClick: fecharLeitor })
     )
   );
-  dialog.append(topo, el("div", { class: "leitor-corpo", "data-leitor-corpo": "" }));
+  dialog.append(topo, el("div", { class: "leitor-corpo", "data-leitor-corpo": "" }), el("div", { class: "micro", "data-micro": "", hidden: true }));
   dialog.addEventListener("close", limparLeitor);
   document.body.appendChild(dialog);
   leitorEl = dialog;
@@ -177,6 +179,11 @@ function ensureLeitor() {
 
 function limparLeitor() {
   ponte = null;
+  const m = leitorEl?.querySelector("[data-micro]");
+  if (m) {
+    m.hidden = true;
+    m.replaceChildren();
+  }
   leitorEl?.querySelector("[data-leitor-corpo]")?.replaceChildren();
 }
 
@@ -362,6 +369,7 @@ async function abrirItem(item, tipo = "principal") {
     const html = extrairHtml(item);
     if (html) {
       corpo.replaceChildren(iframeIsolado(titulo, { srcdoc: html }, item));
+      montarMicro(item);
       return;
     }
 
@@ -373,6 +381,7 @@ async function abrirItem(item, tipo = "principal") {
         const resp = await fetch(url, { cache: "no-store" });
         if (!resp.ok) throw new Error("Arquivo indisponível.");
         corpo.replaceChildren(iframeIsolado(titulo, { srcdoc: await resp.text() }, item));
+        montarMicro(item);
       } else {
         corpo.replaceChildren(
           el(
@@ -396,6 +405,197 @@ async function abrirItem(item, tipo = "principal") {
     }
   } catch (err) {
     corpo.replaceChildren(el("p", { class: "leitor-msg", text: traduzirErro(err) }));
+  }
+}
+
+/* ===================== MICROCALIBRAÇÃO SEMANAL (fora do leitor isolado) =====================
+   Fica numa faixa embaixo do documento, no próprio site (nunca dentro do iframe).
+   Exercícios por conteúdo: MICROCALIBRACOES em js/perfil-dados.js. Salva em public.calibracoes
+   (RLS: auth.uid() = user_id). Nada de soma, nota total ou ranking: 5 critérios separados. */
+async function montarMicro(item) {
+  const caixa = leitorEl?.querySelector("[data-micro]");
+  const slug = slugDoItem(item);
+  const ex = microDe(slug);
+  if (!caixa || !ex) return;
+  const uid = getState().user?.id;
+  if (!uid) return;
+  const client = getClient();
+  let salva = null;
+  const r = await client.from("calibracoes").select("*").eq("user_id", uid).eq("conteudo_slug", slug).maybeSingle();
+  if (r.error && !ehTabelaAusente(r.error)) console.warn("[micro]", r.error.message);
+  else salva = r.data || null;
+  if (!leitorEl?.open || ponte?.slug !== slug) return; // o leitor fechou ou mudou de conteúdo
+
+  const estado = el("small", { class: "micro-estado" });
+  const barra = el("button", { type: "button", class: "micro-barra", "aria-expanded": "false", "aria-controls": "micro-painel" }, el("span", { class: "micro-titulo", text: "Microcalibração · ~60s" }), estado);
+  const painel = el("section", { class: "micro-painel", id: "micro-painel", hidden: true, "aria-label": "Microcalibração semanal" });
+  const pintarEstado = () => (estado.textContent = salva ? "Feita · ver resumo" : "3 passos rápidos");
+  pintarEstado();
+  barra.addEventListener("click", () => {
+    const abrir = painel.hidden;
+    painel.hidden = !abrir;
+    barra.setAttribute("aria-expanded", String(abrir));
+    caixa.classList.toggle("aberta", abrir);
+    tocar(abrir ? "abrir" : "fechar");
+    if (abrir) (salva ? resumo() : passo(1));
+  });
+  caixa.replaceChildren(barra, painel);
+  caixa.hidden = false;
+
+  // Respostas em andamento (começa do que já foi salvo, se for revisão).
+  let resp = { alcance: null, crit: {}, conf: 50 };
+  const deSalva = () => ({
+    alcance: salva?.respostas_json?.alcance || null,
+    crit: Object.fromEntries(CCMET.map((c) => [c.k, Number(salva?.[c.k]) || null])),
+    conf: Number.isFinite(Number(salva?.confianca_pct)) ? Number(salva.confianca_pct) : 50,
+  });
+
+  const kicker = (n, t) => el("p", { class: "micro-kicker", text: `Passo ${n} de 3 · ${t}` });
+  const pilulas = (nome, opcoes, atual, onEscolha, rotuloGrupo) => {
+    const grupo = el("div", { class: "micro-pilulas", role: "radiogroup", "aria-label": rotuloGrupo });
+    for (const o of opcoes) {
+      const input = el("input", { type: "radio", name: nome, value: String(o.v), class: "vh" });
+      input.checked = String(atual) === String(o.v);
+      input.addEventListener("change", () => (tocar("toque"), onEscolha(o.v)));
+      grupo.append(el("label", { class: "micro-pilula" }, input, el("span", { text: o.t })));
+    }
+    return grupo;
+  };
+  const acoes = (...b) => el("div", { class: "micro-acoes" }, ...b);
+  const bt = (texto, onClick, classe = "micro-bt") => el("button", { type: "button", class: classe, text: texto, onClick });
+  const focar = () => painel.querySelector(".micro-kicker, h3")?.focus?.();
+
+  function passo(n) {
+    painel.scrollTop = 0;
+    if (n === 1) {
+      const seguir = bt("Continuar", () => (tocar("avancar"), passo(2)));
+      seguir.disabled = !resp.alcance;
+      painel.replaceChildren(
+        kicker(1, "Alcance"),
+        el("p", { text: "Até onde esta afirmação vai? Classifique o alcance dela:" }),
+        el("blockquote", { class: "micro-frase", text: ex.alcance.frase }),
+        pilulas("micro-alc", ALCANCES, resp.alcance, (v) => ((resp.alcance = v), (seguir.disabled = false)), "Alcance da afirmação"),
+        acoes(seguir)
+      );
+    } else if (n === 2) {
+      const seguir = bt("Continuar", () => (tocar("avancar"), passo(3)));
+      const conferir = () => (seguir.disabled = !CCMET.every((c) => resp.crit[c.k]));
+      conferir();
+      painel.replaceChildren(
+        kicker(2, "Régua CC-MET"),
+        el("p", { text: "Avalie este argumento em cada critério, de 1 a 5. Cada critério é separado: um argumento pode ir bem num e mal no outro." }),
+        el("blockquote", { class: "micro-frase", text: ex.argumento }),
+        ...CCMET.map((c) =>
+          el(
+            "div",
+            { class: "micro-crit" },
+            el("p", { class: "micro-crit-t" }, el("strong", { text: c.t }), el("span", { text: c.avalia })),
+            pilulas(`micro-${c.k}`, ESCALA_CCMET.map((v) => ({ v, t: String(v) })), resp.crit[c.k], (v) => ((resp.crit[c.k] = v), conferir()), `${c.t}, de 1 a 5`)
+          )
+        ),
+        acoes(bt("Voltar", () => (tocar("voltar"), passo(1)), "micro-bt-2"), seguir)
+      );
+    } else {
+      const saida = el("output", { class: "micro-conf", text: `${resp.conf}%` });
+      const range = el("input", { type: "range", min: "0", max: "100", step: "5", value: String(resp.conf), "aria-label": "Confiança de 0 a 100%" });
+      range.addEventListener("input", () => ((resp.conf = Number(range.value)), (saida.textContent = `${resp.conf}%`)));
+      const erro = el("p", { class: "micro-erro", role: "alert" });
+      const enviar = bt("Ver a devolutiva", async () => {
+        enviar.disabled = true;
+        erro.textContent = "";
+        const linha = {
+          user_id: uid,
+          conteudo_slug: slug,
+          semana: semanaIso(),
+          confianca_pct: resp.conf,
+          acerto_alcance: resp.alcance === ex.alcance.gabarito,
+          respostas_json: { alcance: resp.alcance, versao: 1 },
+          ...Object.fromEntries(CCMET.map((c) => [c.k, resp.crit[c.k]])),
+        };
+        const { error } = await client.from("calibracoes").upsert(linha, { onConflict: "user_id,conteudo_slug" });
+        enviar.disabled = false;
+        if (error) {
+          erro.textContent = `Não deu para salvar agora. ${traduzirErro(error)}`;
+          tocar("erro");
+          return;
+        }
+        salva = { ...linha, updated_at: new Date().toISOString() };
+        pintarEstado();
+        tocar("completo");
+        resumo();
+      });
+      painel.replaceChildren(
+        kicker(3, "Calibração"),
+        el("p", { text: "Qual sua confiança de que a sua análise está bem calibrada?" }),
+        el("div", { class: "micro-range" }, range, saida),
+        el("div", { class: "micro-range-legenda", "aria-hidden": "true" }, el("span", { text: "0%" }), el("span", { text: "100%" })),
+        erro,
+        acoes(bt("Voltar", () => (tocar("voltar"), passo(2)), "micro-bt-2"), enviar)
+      );
+    }
+    focar();
+  }
+
+  function resumo() {
+    painel.scrollTop = 0;
+    const r2 = deSalva();
+    const alcT = (v) => ALCANCES.find((a) => a.v === v)?.t || "—";
+    const acertou = r2.alcance === ex.alcance.gabarito;
+    const dir = direcaoCalibracao(salva);
+    const leitura = LEITURAS_MICRO[dir?.tipo || "alinhada"];
+    painel.replaceChildren(
+      el("h3", { class: "micro-h", tabindex: "-1", text: "Sua devolutiva" }),
+      el("p", { class: "micro-sub", text: "Cada parte tem o porquê. Não é nota: é para você comparar o seu jeito de ler com uma leitura de referência." }),
+      el(
+        "section",
+        { class: "micro-bloco" },
+        el("p", { class: "micro-kicker", text: "Alcance" }),
+        el("p", {}, "Você marcou ", el("strong", { text: alcT(r2.alcance) }), ". A leitura de referência é ", el("strong", { text: alcT(ex.alcance.gabarito) }), "."),
+        !acertou && r2.alcance ? el("p", { class: "micro-porque", text: ex.alcance.porque[r2.alcance] }) : null,
+        el("p", { class: "micro-porque", text: ex.alcance.porque[ex.alcance.gabarito] })
+      ),
+      el(
+        "section",
+        { class: "micro-bloco" },
+        el("p", { class: "micro-kicker", text: "Régua CC-MET · critério por critério" }),
+        el("p", { class: "micro-porque", text: "Repare na diferença entre o que conforta ou funciona na prática e o que sustenta a conclusão." }),
+        ...CCMET.map((c) => {
+          const v = r2.crit[c.k];
+          const ref = ex.ref[c.k];
+          return el(
+            "div",
+            { class: "micro-crit-fb" },
+            el("p", { class: "micro-crit-t" }, el("strong", { text: c.t }), el("span", { text: `Você: ${v || "—"} · Referência: ${ref}` })),
+            el("span", { class: "micro-mini", "aria-hidden": "true" }, el("i", { style: `width:${((v || 0) / 5) * 100}%` }), el("b", { style: `left:${(ref / 5) * 100}%` })),
+            el("p", { text: ex.leituras[c.k] }),
+            el("p", { class: "micro-compara", text: comparaCriterio(v, ref) })
+          );
+        })
+      ),
+      el(
+        "section",
+        { class: "micro-bloco" },
+        el("p", { class: "micro-kicker", text: `Calibração · confiança marcada: ${r2.conf}%` }),
+        el("h4", { text: leitura.t }),
+        el("p", { text: leitura.d })
+      ),
+      el(
+        "div",
+        { class: "micro-rodape" },
+        el("small", { text: `Registrada na semana ${salva?.semana || semanaIso()} · aparece no seu Meu Perfil` }),
+        el("button", {
+          type: "button",
+          class: "micro-link",
+          text: "Revisar minhas respostas",
+          onClick: () => {
+            tocar("voltar");
+            resp = deSalva();
+            passo(1);
+          },
+        })
+      )
+    );
+    focar();
   }
 }
 

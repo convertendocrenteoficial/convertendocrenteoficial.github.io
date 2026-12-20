@@ -219,7 +219,7 @@
 
 /* Selos */
 .pf-selos{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin-top:6px}
-@media (min-width:620px){.pf-selos{grid-template-columns:repeat(4,1fr)}}
+@media (min-width:620px){.pf-selos{grid-template-columns:repeat(auto-fit,minmax(118px,1fr))}}
 .pf-selo{display:grid;justify-items:center;gap:8px;padding:16px 10px;border:1px solid var(--linha);border-radius:12px;background:var(--preto);text-align:center}
 .pf-selo-icone{display:grid;place-items:center;width:46px;height:46px;border-radius:50%;border:1px dashed var(--linha-2);color:var(--texto-2)}
 .pf-selo-icone svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
@@ -371,3 +371,14 @@
   .pf-print blockquote{margin:6pt 0;padding:6pt 10pt;border-left:3px solid #940008;font-style:italic;white-space:pre-wrap}
   .pf-print ul{list-style:none;padding:0;margin:4pt 0}
 }
+
+/* ---------- Régua: entrada × última microcalibração ---------- */
+.pf-barra-rot{display:block;margin-top:10px;color:var(--texto-2);font:500 11.5px/1.2 var(--f-texto);letter-spacing:.02em}
+.pf-barra-rot+.pf-barra{margin-top:5px}
+.pf-barra.cal i{background:linear-gradient(90deg,#8A6A2E,#FBA94C)}
+.pf-legenda .cal::before{width:16px;height:6px;border-radius:6px;background:#FBA94C}
+.pf-tend{padding:3px 8px;border-radius:var(--pilula);border:1px solid var(--linha-2);white-space:nowrap}
+.pf-tend.mais-perto{border-color:rgba(126,226,168,.45);color:#7EE2A8!important}
+.pf-tend.mais-longe{border-color:rgba(251,169,76,.45);color:#FBA94C!important}
+.pf-leitura-micro{margin-top:14px}
+.pf-leitura-micro small{display:block;margin-bottom:4px;color:var(--texto-2);font:500 12px/1.4 var(--f-texto);letter-spacing:.02em}
