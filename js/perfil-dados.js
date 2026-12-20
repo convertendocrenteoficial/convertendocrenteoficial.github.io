@@ -513,7 +513,10 @@ export const LENTES = [
     criterio_gatilho: "Acerto no alcance (possibilidade, frequência, garantia); hábito de lembrar dos casos que não conhece (item 11).",
     treina: "Medir até onde um dado realmente vai.",
     frase_card: "Conheceu três casos na sua bolha e já decretou lei universal pra 8 bilhões de pessoas.",
-    pergunta_contraponto: "Depois de apontar o limite da amostra, que hipótese concreta você colocaria na mesa para a turma testar junto?" },
+    pergunta_contraponto: "Depois de apontar o limite da amostra, que hipótese concreta você colocaria na mesa para a turma testar junto?",
+    // Vídeo enviado pelo vivek: "Ouvir a frase dele" e o fim da anamnese.
+    video: "assets/hume/frase-card.mp4",
+    video_capa: "assets/hume/frase-card-capa.webp" },
   { slug: "arendt", nome: "Hannah Arendt", subtitulo: "Antídoto ao Automático", contraponto_slug: "hipatia",
     criterio_gatilho: "Hábito firme de usar a mesma régua para as ideias de que gosta e as de que discorda (item 8).",
     treina: "Pensar por conta própria em vez de repetir a frase pronta do grupo.",
