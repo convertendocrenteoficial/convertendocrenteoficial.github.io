@@ -497,7 +497,10 @@ export const LENTES = [
     criterio_gatilho: "Hábito firme de reconstruir a melhor versão do argumento contrário (item 7).",
     treina: "Defender a tese do outro melhor do que ele antes de discordar.",
     frase_card: "Se eu não consigo defender a sua tese melhor do que você, ainda não ganhei o direito de discordar.",
-    pergunta_contraponto: "Essa síntese que parece resolver o conflito realmente se sustenta ou só alivia a tensão rápido demais?" },
+    pergunta_contraponto: "Essa síntese que parece resolver o conflito realmente se sustenta ou só alivia a tensão rápido demais?",
+    // Vídeo enviado pelo vivek: "Ouvir a frase dele" e o fim da anamnese.
+    video: "assets/tomas-de-aquino/frase-card.mp4",
+    video_capa: "assets/tomas-de-aquino/frase-card-capa.webp" },
   { slug: "aristoteles", nome: "Aristóteles", subtitulo: "Construtor de Premissas", contraponto_slug: "socrates",
     criterio_gatilho: "Habilidade-foco em argumentar; clareza perto da referência e régua bem calibrada nas calibrações.",
     treina: "Definir os termos e montar as premissas antes da briga.",
