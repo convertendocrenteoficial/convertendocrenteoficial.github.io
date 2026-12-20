@@ -262,20 +262,18 @@ export function criarBoneco(lente, { grande = false } = {}) {
   };
 }
 
-const VIDEO_CARD = `${BASE}frase-card.mp4`;
-const CAPA_CARD = `${BASE}frase-card-capa.webp`;
-
-function videoCard() {
-  const v = el("video", "nz-video", { src: VIDEO_CARD, poster: CAPA_CARD, playsinline: "", "webkit-playsinline": "", preload: "metadata" });
+// Vídeo da frase do card: vem da lente (lente.video / lente.video_capa), hoje Nietzsche e Aristóteles.
+function videoCard(lente) {
+  const v = el("video", "nz-video", { src: lente.video, poster: lente.video_capa || "", playsinline: "", "webkit-playsinline": "", preload: "metadata" });
   v.controls = false;
   return v;
 }
 
-/** "Ouvir a frase dele": abre o vídeo do Nietzsche falando a frase do card, com som, por cima da página. */
+/** "Ouvir a frase dele": abre o vídeo da lente (Nietzsche, Aristóteles) falando a frase do card, com som, por cima da página. */
 export function abrirVideoFrase(lente) {
   const fundo = el("div", "nz-revela nz-video-tela", { role: "dialog", "aria-modal": "true", "aria-label": `${lente.nome} fala` });
   const caixa = el("div", "nz-video-caixa");
-  const v = videoCard();
+  const v = videoCard(lente);
   const fechar = el("button", "nz-video-fechar", { type: "button", "aria-label": "Fechar" });
   fechar.textContent = "×";
   caixa.append(v, fechar);
@@ -299,7 +297,7 @@ export function abrirVideoFrase(lente) {
   fechar.focus();
 }
 
-/** Tela cheia ao terminar a anamnese: o vídeo do Nietzsche dizendo a frase do card. */
+/** Tela cheia ao terminar a anamnese: o vídeo da lente dizendo a frase do card. */
 export function abrirRevelacao(lente, { aoFechar } = {}) {
   const fundo = el("div", "nz-revela", { role: "dialog", "aria-modal": "true", "aria-label": `Sua Lente do Ciclo: ${lente.nome}` });
   const caixa = el("div", "nz-revela-caixa");
@@ -307,10 +305,10 @@ export function abrirRevelacao(lente, { aoFechar } = {}) {
   kicker.textContent = "Sua Lente do Ciclo";
   const nome = el("h2", "nz-revela-nome");
   nome.textContent = lente.nome;
-  const v = videoCard();
+  const v = videoCard(lente);
   v.classList.add("nz-video-revela");
   const ouvir = el("button", "an-btn nz-revela-ouvir", { type: "button" });
-  ouvir.textContent = "Ouvir Nietzsche";
+  ouvir.textContent = `Ouvir ${lente.nome_curto || lente.nome}`;
   const seguir = el("button", "an-btn-2 nz-revela-seguir", { type: "button" });
   seguir.textContent = "Continuar para o meu perfil";
   const acoes = el("div", "nz-revela-acoes");
@@ -337,7 +335,7 @@ export function abrirRevelacao(lente, { aoFechar } = {}) {
 
   document.documentElement.style.overflow = "hidden";
   document.body.append(fundo);
-  // Tenta tocar sozinho; se o navegador bloquear som sem toque, o botão "Ouvir Nietzsche" resolve.
+  // Tenta tocar sozinho; se o navegador bloquear som sem toque, o botão "Ouvir <nome>" resolve.
   if (somLigado()) tocar().catch(() => {});
   ouvir.focus();
 }

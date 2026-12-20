@@ -2,6 +2,15 @@
 
 O que mudou em cada envio, do mais novo pro mais antigo.
 
+## 20/12/2026: Vídeo do Aristóteles na frase do card
+
+- Card "Companheiro de Mesa" com lente Aristóteles: botão "▶ Ouvir a frase dele" abre o vídeo que o vivek mandou, com som, igual ao do Nietzsche.
+- Fim da anamnese caindo em Aristóteles: tela cheia com o vídeo e o botão "Ouvir Aristóteles".
+- O vídeo agora vem da própria lente (campos video e video_capa em js/perfil-dados.js): para outro filósofo, basta pôr o vídeo em assets/<slug>/frase-card.mp4 (git add -f) e preencher os campos.
+- Vídeo comprimido de 1080×1920 para 720×1280 (2,6 MB) e capa frase-card-capa.webp.
+- Cache do app atualizado (VERSAO v30).
+- Arquivos: assets/aristoteles/frase-card.mp4 + frase-card-capa.webp (novos), js/perfil-dados.js, js/boneco-nietzsche.js, js/meu-perfil.js, sw.js, HISTORICO.md.
+
 ## 20/12/2026: Vídeo do Nietzsche na frase do card
 
 - "▶ Ouvir a frase dele" agora abre o vídeo que o vivek mandou (Nietzsche falando a frase do card), com som, por cima da página. Fecha no ×, tocando fora ou sozinho ao terminar.
