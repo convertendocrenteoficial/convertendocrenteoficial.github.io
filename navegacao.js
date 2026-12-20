@@ -1,5 +1,12 @@
 // Navegação compartilhada por todas as páginas: menu do celular, gesto de arrastar e novidades.
 // Cada página carrega este arquivo no fim do <body>.
+
+// Retorno do login (Google/e-mail) caindo numa página sem a Área de Membros (ex.: início, quando o
+// Supabase usa a Site URL): leva a sessão para conteudos.html, onde ela é lida e salva.
+if (!/\/conteudos\.html$/.test(location.pathname) &&
+    (/[#&](access_token|error_description)=/.test(location.hash) || /[?&](code|error_description)=/.test(location.search))) {
+  location.replace("/conteudos.html" + location.search + location.hash);
+}
 {
   const raiz = document.documentElement;
   const trilho = document.querySelector(".trilho");
