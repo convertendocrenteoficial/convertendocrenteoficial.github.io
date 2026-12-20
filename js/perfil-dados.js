@@ -484,7 +484,10 @@ export const LENTES = [
     criterio_gatilho: "Força inferencial e critérios perto da referência; habilidade-foco em argumentar ou lidar com dúvida.",
     treina: "Fazer a segunda pergunta antes de aceitar uma conclusão.",
     frase_card: "Você tem certeza absoluta ou só ninguém te fez a segunda pergunta ainda?",
-    pergunta_contraponto: "Se você tivesse que escrever sua tese principal em duas premissas e uma conclusão, qual palavra precisaria definir primeiro?" },
+    pergunta_contraponto: "Se você tivesse que escrever sua tese principal em duas premissas e uma conclusão, qual palavra precisaria definir primeiro?",
+    // Vídeo enviado pelo vivek: "Ouvir a frase dele" e o fim da anamnese.
+    video: "assets/socrates/frase-card.mp4",
+    video_capa: "assets/socrates/frase-card-capa.webp" },
   { slug: "popper", nome: "Karl Popper", subtitulo: "Caçador de Refutações", contraponto_slug: "montaigne",
     criterio_gatilho: "Hábito firme de dizer o que faria revisar uma convicção (item 9); suficiência bem calibrada.",
     treina: "Dizer de antemão o que faria você mudar de ideia.",
