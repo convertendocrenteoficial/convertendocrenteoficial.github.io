@@ -11,7 +11,7 @@ import {
   lenteDe, calcularLenteDoCiclo, contrapontoDe, imagemLente, SLUG_CONTRAPONTO, LENTES,
 } from "./perfil-dados.js";
 import { tocar, botaoSom } from "./sons.js";
-import { criarBoneco, abrirRevelacao } from "./boneco-nietzsche.js";
+import { criarBoneco, abrirRevelacao, abrirVideoFrase } from "./boneco-nietzsche.js";
 import { abrirCardStories, iniciaisLente } from "./card-stories.js";
 
 const raiz = document.querySelector("[data-perfil]");
@@ -228,7 +228,7 @@ function cardLente() {
     boneco ? boneco.palco : null,
     boneco ? el("p", { class: "nz-dica", text: "Toque nele." }) : null,
     boneco
-      ? el("div", { class: "nz-play-linha" }, el("button", { type: "button", class: "nz-play", "aria-label": `Ouvir a frase de ${lente.nome}`, onClick: () => boneco.falarCard() }, el("span", { class: "nz-play-ico", "aria-hidden": "true", text: "▶" }), "Ouvir a frase dele"))
+      ? el("div", { class: "nz-play-linha" }, el("button", { type: "button", class: "nz-play", "aria-label": `Ouvir a frase de ${lente.nome}`, onClick: () => (boneco.calar(), abrirVideoFrase(lente)) }, el("span", { class: "nz-play-ico", "aria-hidden": "true", text: "▶" }), "Ouvir a frase dele"))
       : null,
     boneco ? boneco.balao : null,
     el("blockquote", { class: "pf-lente-frase", text: `“${lente.frase_card}”` }),

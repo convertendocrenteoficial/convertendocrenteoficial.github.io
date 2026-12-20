@@ -512,6 +512,11 @@
 .nz-revela .nz-balao{max-width:420px;margin:12px 0 0;padding:12px 14px;border:1px solid rgba(244,81,92,.45);border-radius:14px;background:#1A0A0C;color:#F3F1EF;font:italic 400 clamp(17px,4.6vw,20px)/1.4 var(--f-titulo)}
 .nz-revela-acoes{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;margin-top:12px}
 
+.nz-video{display:block;width:100%;height:100%;object-fit:cover;background:#0B0B0B}
+.nz-video-caixa{position:relative;width:min(420px,92vw,calc(92dvh * .5625));aspect-ratio:9/16;border:1px solid rgba(244,81,92,.4);border-radius:18px;overflow:hidden;box-shadow:0 24px 60px rgba(0,0,0,.7);animation:nz-surge .6s cubic-bezier(.2,.7,.2,1) both}
+.nz-video-fechar{position:absolute;top:10px;right:10px;display:grid;place-items:center;width:44px;height:44px;border:1px solid rgba(255,255,255,.25);border-radius:50%;background:rgba(11,11,11,.6);color:#F3F1EF;font:400 26px/1 var(--f-texto);cursor:pointer}
+.nz-video-revela{width:min(360px,80vw,calc((100dvh - 230px) * .5625));height:auto;aspect-ratio:9/16;margin-top:10px;border:1px solid rgba(244,81,92,.4);border-radius:16px;animation:nz-surge 1.2s .2s cubic-bezier(.2,.7,.2,1) both}
 @media (prefers-reduced-motion:reduce){
+  .nz-video-caixa,.nz-video-revela{animation:none!important}
   .nz-velas,.nz-rig,.nz-respira,.nz-cabeca-g,.nz-revela,.nz-revela .nz-palco,[class*="nz-z-"] .nz-respira,[class*="nz-z-"] .nz-cabeca-g,[class*="nz-z-"] .nz-pernas{animation:none!important}
 }
