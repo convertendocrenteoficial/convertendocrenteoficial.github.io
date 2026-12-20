@@ -306,6 +306,7 @@
         for(int i=0;i<4;i++){ d=texture2D(prof,c).r; c=uv-incl*(d-.45)*forca; }
         vec2 cf=${comFeed ? "noFeed(c)" : "c"};
         vec4 cor=texture2D(foto,cf);
+        ${comFeed ? "if(cf!=c){vec2 k=vec2(1.)/1120.;vec4 m=(texture2D(foto,cf+vec2(k.x,0.))+texture2D(foto,cf-vec2(k.x,0.))+texture2D(foto,cf+vec2(0.,k.y))+texture2D(foto,cf-vec2(0.,k.y)))*.25;cor=clamp(cor+(cor-m)*.9,0.,1.);}" : ""}
         ${misturar}
         float dx=texture2D(prof,c+vec2(px.x,0.)).r-texture2D(prof,c-vec2(px.x,0.)).r;
         float dy=texture2D(prof,c+vec2(0.,px.y)).r-texture2D(prof,c-vec2(0.,px.y)).r;
@@ -360,8 +361,8 @@
           if (tela3d.width !== w) { tela3d.width = w; tela3d.height = w; gl.viewport(0, 0, w, w); }
           gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT);
           gl.uniform2f(uIncl, ix, iy);
-          // Uma tela inteira de rolagem da página = cerca de uma tela do celular refletido (130 px da foto).
-          if (uRolar) gl.uniform1f(uRolar, (scrollY || 0) / (innerHeight || 800) * 130);
+          // Bem sensível: uma tela inteira de rolagem da página passa cerca de três telas do celular refletido (390 px da foto).
+          if (uRolar) gl.uniform1f(uRolar, (scrollY || 0) / (innerHeight || 800) * 390);
           gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
         },
         nivel: (n) => { if (uNivel) gl.uniform1f(uNivel, n); },
