@@ -147,3 +147,14 @@ Abertura: "Vamos montar o seu dossiê de estudo. Não medimos fé nem inteligên
 - Tela de reavaliação aos 90 dias (Ciclo 2) gravando `desfecho_conviccao` e comparando ciclos.
 - Selo "Primeiro Debate" ligado a `progresso_conteudos.concluido` do Debate 03.
 - Painel de pautas para admin lendo `cc_turma_pautas_anon()`.
+
+## PR 1 de 3 (20/12/2026): Caderno de Fricção, Modo Papel e LGPD
+
+- **Tabela `caderno_friccao`** (migration `20261220120000_caderno_friccao.sql`): uma linha por caixa de reflexão de cada conteúdo (`user_id`, `conteudo_slug`, `caixa_id`, `lente`, `texto`), `UNIQUE(user_id, conteudo_slug, caixa_id)`, RLS com 4 políticas `auth.uid() = user_id`, anon sem acesso.
+- **Ponte segura** (`js/conteudos-membros.js`): o documento da análise continua num iframe `sandbox="allow-scripts allow-popups"` (nunca `allow-same-origin`). O site injeta no HTML um script pequeno que só conversa por `postMessage`:
+  - leitor → site: `{cc:"leitor", tipo:"pronto"|"salvar"|"tema"}`; site → leitor: `{cc:"site", tipo:"carregar"|"salvo"|"tema"}`.
+  - O site aceita mensagem só se `event.source` for o iframe aberto agora, confere tipo e campos (`caixa` `^[A-Za-z0-9_-]{1,40}$`, texto ≤ 20.000, lente ≤ 160) e grava com a sessão do próprio membro. Texto vazio apaga a linha.
+  - Vale para qualquer análise ou guia com `<textarea data-save="…">`: o HTML guardado no banco não precisa mudar.
+- **Tema do leitor**: Escuro por padrão; "Modo Papel" pelo botão no topo do leitor ou pelo Papel/Noturno da própria análise. A escolha fica em `localStorage["cc-leitor-tema"]`.
+- **Leitura longa**: texto de corpo `#E6E1DA` (`--texto-corpo`) no site e no escuro da análise; títulos continuam `#F3F1EF`/`#F5F3EF`.
+- **Meu Perfil**: card "Meu Caderno de Fricção" (linha do tempo por conteúdo, filtro quando há mais de um, atalho `conteudos.html#ler=<slug>`), exportação `.md` e "Imprimir / Salvar PDF" (folha branca via `@media print`), com pergunta Incluir/Omitir o Cofre. "Apagar" agora apaga também o Caderno.

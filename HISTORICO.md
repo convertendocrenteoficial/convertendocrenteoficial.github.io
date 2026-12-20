@@ -2,6 +2,16 @@
 
 O que mudou em cada envio, do mais novo pro mais antigo.
 
+## 20/12/2026: Caderno de Fricção, Modo Papel e privacidade da Área de Membros
+
+- O botão "Registrar minha reflexão" das análises agora salva de verdade: o texto vai para o Caderno de Fricção do membro (no Supabase) e aparece "Salvo no seu Caderno de Fricção". Antes, o texto sumia ao fechar a análise.
+- O leitor das análises e guias abre no escuro, mas agora dá para trocar para o "Modo Papel" (claro). O aparelho lembra a escolha.
+- O texto de leitura longa ficou um pouco menos branco (#E6E1DA) para cansar menos a vista; os títulos continuam claros.
+- Meu Perfil: novo card "Meu Caderno de Fricção", com as reflexões em linha do tempo, atalho para voltar ao debate, exportação em Markdown (.md) e "Imprimir / Salvar PDF". O botão de apagar dados agora apaga também o Caderno.
+- Privacidade: parte 01 e 05 revisadas e partes novas 08 a 11 (conta, anamnese e dados sensíveis, Caderno, Mural da Turma). Texto aguardando aprovação.
+- Banco: tabela nova caderno_friccao e limpeza das políticas duplicadas (migration 20261220120000_caderno_friccao.sql). Cache do app atualizado (VERSAO v19).
+- Arquivos: conteudos.html, js/conteudos-membros.js, js/meu-perfil.js, perfil.css, style.css, privacidade.html, sw.js, docs/spec-anamnese-perfil.md, supabase/migrations/20261220120000_caderno_friccao.sql, HISTORICO.md.
+
 ## 20/12/2026: card da análise vira botão 3D
 
 - Na página Conteúdos, cada card de análise e de guia agora tem relevo 3D (luz no topo, borda vermelha embaixo) e afunda ao ser tocado, mostrando que é um botão.
