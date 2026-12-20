@@ -4,7 +4,7 @@
 // Nunca coloque a service_role key neste repositório.
 
 export const SUPABASE_URL = "https://paerpofwmlgeiqjwltmf.supabase.co";
-export const SUPABASE_ANON_KEY = "sb_publishable_KUjxAXD0MYkKl4d_g-Em6lg__DJkQUGe";
+export const SUPABASE_ANON_KEY = "sb_publishable_KUjxAXD0MYkKl4d_gEm6Ig__DJkQUGe";
 
 // Botão "Continuar com Google". O Client ID/Secret fica SÓ no painel do Supabase (Auth → Providers → Google), nunca aqui.
 export const ENABLE_GOOGLE_LOGIN = true;
