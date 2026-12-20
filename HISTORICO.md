@@ -8,6 +8,12 @@ O que mudou em cada envio, do mais novo pro mais antigo.
 - Cache do app atualizado (VERSAO v33).
 - Arquivos: assets/hume/frase-card.mp4 + frase-card-capa.webp (novos), js/perfil-dados.js, sw.js, HISTORICO.md.
 
+## 20/12/2026: Vídeo de Hannah Arendt na frase do card
+
+- Card com lente Hannah Arendt: "▶ Ouvir a frase dele/dela" abre o vídeo do vivek com som; no fim da anamnese o vídeo aparece em tela cheia. Mesmo tratamento dos outros.
+- Cache do app atualizado (VERSAO v34).
+- Arquivos: assets/arendt/frase-card.mp4 + frase-card-capa.webp (novos), js/perfil-dados.js, sw.js, HISTORICO.md.
+
 ## 20/12/2026: Vídeo do Tomás de Aquino na frase do card
 
 - Card com lente Tomás de Aquino: "▶ Ouvir a frase dele" abre o vídeo do vivek com som; fim da anamnese em Tomás de Aquino mostra o vídeo com "Ouvir Tomás de Aquino". Mesmo tratamento dos outros.
