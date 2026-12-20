@@ -2,6 +2,12 @@
 
 O que mudou em cada envio, do mais novo pro mais antigo.
 
+## 20/12/2026: Prévia das 12 lentes para o admin
+
+- Meu Perfil, card "Companheiro de Mesa": só na conta admin aparece "Modo de teste" com uma lista das 12 lentes. Escolher uma redesenha o card com aquela lente (retrato, frase, contraponto, e as falas do Nietzsche). É só uma prévia nesta aba: nada vai para o banco e a lente de verdade não muda. "Minha lente de verdade" volta ao normal.
+- Cache do app atualizado (VERSAO v25).
+- Arquivos: js/meu-perfil.js, perfil.css, sw.js, HISTORICO.md.
+
 ## 20/12/2026: Nietzsche geme e fala ao ser tocado
 
 - Meu Perfil, card "Companheiro de Mesa": quando a lente é Nietzsche, tocar no retrato faz ele dar um gemido de dor (som sintetizado no aparelho, Web Audio, sem arquivo) e dizer uma de 5 falas, sorteada a cada toque e nunca a mesma duas vezes seguidas. A fala aparece num balão embaixo do retrato e é lida em voz alta pela voz em português do próprio aparelho. Com "Som desligado", só aparece o balão.

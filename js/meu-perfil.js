@@ -8,7 +8,7 @@ import {
   CCMET, CICLO_DIAS, HABILIDADES, LEITURAS_ESPELHO, PROTOCOLO, SELOS, SLUG_COFRE, CHAVE_ADIADA,
   achar, avatarDe, buscarTurma, calmo, diaDoCiclo, espelho, fraseTrilha, guardarLocal, iniciais, proximoPasso,
   LEITURAS_MICRO, microDe, direcaoCalibracao, MURAL_TAGS,
-  lenteDe, calcularLenteDoCiclo, contrapontoDe, imagemLente, SLUG_CONTRAPONTO,
+  lenteDe, calcularLenteDoCiclo, contrapontoDe, imagemLente, SLUG_CONTRAPONTO, LENTES,
 } from "./perfil-dados.js";
 import { tocar, botaoSom, falar } from "./sons.js";
 import { abrirCardStories, iniciaisLente } from "./card-stories.js";
@@ -49,6 +49,7 @@ let meusPosts = []; // minhas contribuições no Mural (mural_posts, só as minh
 let titulos = new Map(); // slug -> título do conteúdo
 let cardIdx = 0;
 let cadernoCard = null; // para redesenhar o Caderno quando o Contraponto é respondido
+const CHAVE_PREVIA_LENTE = "cc-lente-previa"; // prévia de lente do admin (só nesta aba)
 let revelarLente = false; // true logo após concluir a anamnese
 function card(classe, ...filhos) {
   const c = el("section", { class: `pf-card ${classe || ""}`.trim() }, ...filhos);
@@ -170,12 +171,22 @@ function cardLente() {
   const cicloNum = perfil?.anamnese_ciclo_atual || 1;
   const base = calcularLenteDoCiclo(perfil, ciclo, []);
   const guardada = lenteDe(ciclo?.lente_slug) || lenteDe(perfil?.lente_atual);
-  const lente = guardada || base.lente;
-  const porque = lente.slug === base.lente.slug ? base.porque : [`${lente.nome} foi a lente calculada quando você concluiu a anamnese deste ciclo.`];
+  // Só admin: prévia de qualquer lente neste aparelho, sem gravar nada no banco.
+  const ehAdmin = getState().role === "admin";
+  let previa = null;
+  if (ehAdmin) {
+    try {
+      previa = lenteDe(sessionStorage.getItem(CHAVE_PREVIA_LENTE));
+    } catch (_) {}
+  }
+  const lente = previa || guardada || base.lente;
+  const porque = previa
+    ? [`Prévia de teste (só admin): você está vendo a lente ${previa.nome}. Nada foi gravado; a sua lente de verdade continua a mesma.`]
+    : lente.slug === base.lente.slug ? base.porque : [`${lente.nome} foi a lente calculada quando você concluiu a anamnese deste ciclo.`];
   const cp = contrapontoDe(lente, ciclo, calibracao);
 
   // Quem fez a anamnese antes das lentes existirem: grava agora (falha em silêncio se a coluna ainda não existir).
-  if (!guardada && usuario) {
+  if (!guardada && !previa && usuario) {
     const client = getClient();
     client.from("anamnese_ciclos").update({ lente_slug: lente.slug }).eq("user_id", usuario.id).eq("ciclo_num", cicloNum).then(() => {}, () => {});
     client.from("perfis_membros").update({ lente_atual: lente.slug }).eq("user_id", usuario.id).then(() => {}, () => {});
@@ -259,9 +270,35 @@ function cardLente() {
       el("div", { class: "pf-lente-acoes" }, abrirResp),
       form
     ),
-    el("div", { class: "pf-lente-acoes" }, el("button", { type: "button", class: "an-btn-2", text: "Gerar card para Stories", onClick: () => (tocar("toque"), abrirCardStories(lente, cicloNum)) }))
+    el("div", { class: "pf-lente-acoes" }, el("button", { type: "button", class: "an-btn-2", text: "Gerar card para Stories", onClick: () => (tocar("toque"), abrirCardStories(lente, cicloNum)) })),
+    ehAdmin ? seletorPreviaLente(previa, () => c.replaceWith(cardLente())) : null
   );
   return c;
+}
+
+// Só admin: escolher qualquer uma das 12 lentes para ver como o card fica (vale só nesta aba, nada vai para o banco).
+function seletorPreviaLente(previa, redesenhar) {
+  const sel = el(
+    "select",
+    { class: "pf-previa-sel", "aria-label": "Ver o card com outra lente" },
+    el("option", { value: "", text: "Minha lente de verdade" }),
+    ...LENTES.map((l) => el("option", { value: l.slug, text: l.nome }))
+  );
+  sel.value = previa?.slug || "";
+  sel.addEventListener("change", () => {
+    try {
+      if (sel.value) sessionStorage.setItem(CHAVE_PREVIA_LENTE, sel.value);
+      else sessionStorage.removeItem(CHAVE_PREVIA_LENTE);
+    } catch (_) {}
+    tocar("toque");
+    redesenhar();
+  });
+  return el(
+    "div",
+    { class: "pf-admin-teste" },
+    el("p", { text: "Modo de teste (só admin): veja o card com qualquer uma das 12 lentes. É só uma prévia neste aparelho; não muda a sua lente nem grava nada." }),
+    sel
+  );
 }
 
 /* ---------- 2. Próximo passo ---------- */
