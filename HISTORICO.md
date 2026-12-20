@@ -2,6 +2,13 @@
 
 O que mudou em cada envio, do mais novo pro mais antigo.
 
+## 20/12/2026: Vídeo do Sócrates na frase do card
+
+- Card com lente Sócrates: "▶ Ouvir a frase dele" abre o vídeo do vivek com som; fim da anamnese em Sócrates mostra o vídeo com "Ouvir Sócrates". Mesmo tratamento do Nietzsche e do Aristóteles.
+- Vídeo 720×1280 (3,0 MB) e capa frase-card-capa.webp em assets/socrates/.
+- Cache do app atualizado (VERSAO v31).
+- Arquivos: assets/socrates/frase-card.mp4 + frase-card-capa.webp (novos), js/perfil-dados.js, sw.js, HISTORICO.md.
+
 ## 20/12/2026: Vídeo do Aristóteles na frase do card
 
 - Card "Companheiro de Mesa" com lente Aristóteles: botão "▶ Ouvir a frase dele" abre o vídeo que o vivek mandou, com som, igual ao do Nietzsche.
