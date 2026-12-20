@@ -529,7 +529,10 @@ export const LENTES = [
     criterio_gatilho: "Habilidade-foco em lidar com dúvida; cautela maior que a confiança na calibração.",
     treina: "Sustentar o “ainda não sei” sem ansiedade.",
     frase_card: "Opinião forte sobre tudo em 15 segundos? Prefiro o luxo raro de dizer 'ainda não sei'.",
-    pergunta_contraponto: "Mesmo com cautela, qual critério objetivo te faria sair do 'ainda não sei' e descartar uma das hipóteses?" },
+    pergunta_contraponto: "Mesmo com cautela, qual critério objetivo te faria sair do 'ainda não sei' e descartar uma das hipóteses?",
+    // Vídeo enviado pelo vivek: "Ouvir a frase dele" e o fim da anamnese.
+    video: "assets/montaigne/frase-card.mp4",
+    video_capa: "assets/montaigne/frase-card-capa.webp" },
   { slug: "nietzsche", nome: "Friedrich Nietzsche", subtitulo: "Detector de Conforto", contraponto_slug: "tomas-de-aquino",
     criterio_gatilho: "Hábito firme de separar o conforto de uma crença da pergunta sobre se ela se sustenta (item 10); relevância bem calibrada.",
     treina: "Separar o que conforta do que se sustenta.",
