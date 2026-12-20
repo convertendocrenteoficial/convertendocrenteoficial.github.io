@@ -403,9 +403,9 @@ function etapa4() {
       { class: "an-privado" },
       el(
         "div",
-        { class: "an-privado-corpo", style: "border-top:0;padding-top:16px" },
-        el("div", { style: "display:flex;gap:12px;align-items:center" }, cadeado(), el("strong", { text: "16b. Cofre da Convicção (privado e opcional)" })),
-        el("label", { class: "an-consent", style: "margin-top:0" }, consent, el("span", { text: "Autorizo salvar minhas respostas abaixo apenas para personalizar meu percurso privado (LGPD). Posso apagar com 1 clique quando quiser." })),
+        { class: "an-privado-corpo an-cofre-corpo" },
+        el("div", { class: "an-cofre-titulo" }, cadeado(), el("strong", { text: "16b. Cofre da Convicção (privado e opcional)" })),
+        el("label", { class: "an-consent an-consent-justo" }, consent, el("span", { text: "Autorizo salvar minhas respostas abaixo apenas para personalizar meu percurso privado (LGPD). Posso apagar com 1 clique quando quiser." })),
         el(
           "label",
           { class: "an-campo" },
@@ -424,7 +424,17 @@ function etapa4() {
 
 const RENDER = [abertura, etapa1, etapa2, etapa3, etapa4];
 
+// Transição direcional: a etapa atual sai para o lado do movimento antes de a próxima entrar.
+let trocaEtapa = 0;
 function ir(n, voltando = false) {
+  const atual = corpo?.firstElementChild;
+  if (!atual || calmo()) return irJa(n, voltando);
+  const vez = ++trocaEtapa;
+  atual.classList.add(voltando ? "sai-volta" : "sai");
+  atual.inert = true;
+  setTimeout(() => vez === trocaEtapa && irJa(n, voltando), 170);
+}
+function irJa(n, voltando = false) {
   if (!voltando && n > etapa) tocar("avancar");
   etapa = Math.max(0, Math.min(ETAPAS, n));
   if (etapa >= 1) iniciarFundo(etapa);
@@ -546,7 +556,9 @@ async function gerar(botao, erro) {
     } catch (_) {}
     // Dossiê pronto: o acorde toca aqui (a próxima página ainda não teve toque para liberar áudio).
     tocar("revelar");
-    setTimeout(() => location.replace("meu-perfil.html"), 450);
+    // Crossfade: a montagem escurece no mesmo fundo da revelação da Lente, que abre no Meu Perfil.
+    tela.classList.add("an-montagem-fim");
+    setTimeout(() => location.replace("meu-perfil.html"), calmo() ? 120 : 520);
   } catch (err) {
     tocar("erro");
     iniciarFundo(etapa);

@@ -420,14 +420,14 @@ function ccLerUsuario() {
     const DESTINOS = [
       {id: "acervo", rotulo: "Acervo", href: "conteudos.html#analises",
         icone: svg('<path d="M5 4.5h4v15H5zM10 4.5h4v15h-4z"/><path d="m15.2 5.4 3.8-1 3 14.6-3.8 1z"/>')},
-      {id: "caderno", rotulo: "Caderno", href: "meu-perfil.html#cofre", alvo: () => document.querySelector(".pf-cofre"),
+      {id: "caderno", rotulo: "Caderno", href: "meu-perfil.html#cofre", alvo: () => document.querySelector(".pf-abas-ancora"),
         icone: svg('<path d="M6 3.5h11a1.5 1.5 0 0 1 1.5 1.5v14a1.5 1.5 0 0 1-1.5 1.5H6z"/><path d="M6 3.5v17M9.5 8h5.5M9.5 11.5h5.5"/>')},
-      {id: "regua", rotulo: "Régua", href: "meu-perfil.html#regua", alvo: () => { const r = document.querySelector(".pf-regua"); return r && (r.closest(".pf-card") || r); },
+      {id: "regua", rotulo: "Régua", href: "meu-perfil.html#regua", alvo: () => document.querySelector(".pf-abas-ancora"),
         icone: svg('<rect x="2.5" y="8" width="19" height="8" rx="1.5"/><path d="M6.5 8v3.5M10.5 8v2.2M14.5 8v3.5M18.5 8v2.2"/>')},
-      {id: "perfil", rotulo: "Perfil", href: "meu-perfil.html#lente", alvo: () => document.querySelector(".pf-lente"),
+      {id: "perfil", rotulo: "Perfil", href: "meu-perfil.html#lente", alvo: () => (location.hash === "#conta" && document.querySelector(".pf-abas-ancora")) || document.querySelector(".pf-topo") || document.querySelector(".pf-lente"),
         icone: svg('<circle cx="12" cy="8.5" r="3.6"/><path d="M5 20c.8-3.6 3.6-5.6 7-5.6s6.2 2 7 5.6"/>')}
     ];
-    const DO_HASH = {"#cofre": "caderno", "#regua": "regua", "#lente": "perfil"};
+    const DO_HASH = {"#cofre": "caderno", "#regua": "regua", "#lente": "perfil", "#conta": "perfil"};
     const ativo = () => (nosConteudos ? "acervo" : DO_HASH[location.hash] || "perfil");
     let nav = null, titulo = null, observador = null;
 
@@ -440,7 +440,8 @@ function ccLerUsuario() {
       });
     };
 
-    // No Meu Perfil o dossiê é montado depois (js/meu-perfil.js): espera o card aparecer e rola até ele.
+    // No Meu Perfil o dossiê é montado depois (js/meu-perfil.js) em 4 abas (#lente, #regua, #cofre, #conta):
+    // a aba certa é aberta pelo meu-perfil.js (evento cc-perfil-aba / hash) e aqui só rola até a barra de abas.
     const irPara = (destino) => {
       if (!noPerfil || !destino || !destino.alvo) return;
       if (observador) { observador.disconnect(); observador = null; }
@@ -470,8 +471,10 @@ function ccLerUsuario() {
         // Destino na mesma página do Meu Perfil: rola até o card sem recarregar.
         if (noPerfil && destino.alvo) {
           e.preventDefault();
-          history.replaceState(null, "", "#" + destino.href.split("#")[1]);
+          const hash = "#" + destino.href.split("#")[1];
+          history.replaceState(null, "", hash);
           marcar();
+          dispatchEvent(new CustomEvent("cc-perfil-aba", {detail: hash}));
           irPara(destino);
         }
       });

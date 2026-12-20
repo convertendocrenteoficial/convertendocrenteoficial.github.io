@@ -2,6 +2,11 @@
 // Tudo aqui é montado a partir das respostas do próprio membro (RLS: auth.uid() = user_id).
 // Regras: nenhuma nota única, soma ou ranking; os 5 critérios CC-MET sempre separados;
 // manter, restringir ou mudar uma convicção com o mesmo peso visual.
+// Toda métrica compara o membro só com a própria linha de base (a anamnese).
+//
+// Estrutura (PR B): topo enxuto + Palco da Lente (hero) + abas segmentadas sticky
+// Lente (#lente) · Régua (#regua) · Cofre (#cofre) · Conta (#conta), sincronizadas pelo hash
+// com a barra de abas do app (navegacao.js), sem recarregar a página.
 
 import { initAuth, getClient, getState, getDisplayName, traduzirErro } from "./auth.js";
 import {
@@ -13,8 +18,22 @@ import {
 import { tocar, botaoSom } from "./sons.js";
 import { criarBoneco, abrirRevelacao, abrirVideoFrase, vozDaLente } from "./boneco-nietzsche.js";
 import { abrirCardStories, iniciaisLente } from "./card-stories.js";
+import { progressoDaConta } from "./leitor-percurso.js";
 
 const raiz = document.querySelector("[data-perfil]");
+
+// Chegada vinda da anamnese: um véu escuro segura a tela até a revelação da Lente (crossfade da montagem).
+let chegandoDaAnamnese = false;
+try {
+  chegandoDaAnamnese = sessionStorage.getItem("cc-membros-perfil-novo") === "1";
+} catch (_) {}
+if (chegandoDaAnamnese && !calmo()) document.documentElement.classList.add("pf-chegando");
+function tirarVeu() {
+  const h = document.documentElement;
+  if (!h.classList.contains("pf-chegando")) return;
+  h.classList.add("pf-chegou");
+  setTimeout(() => h.classList.remove("pf-chegando", "pf-chegou"), 700);
+}
 
 function el(tag, attrs = {}, ...filhos) {
   const n = document.createElement(tag);
@@ -34,101 +53,122 @@ function comIcone(classe, html) {
   s.innerHTML = html;
   return s;
 }
+const SVG = (d) => `<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">${d}</svg>`;
 const IC = {
-  cadeado: '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>',
-  aberto: '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 7.5-2"/></svg>',
-  olho: '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M2 12s3.6-6.5 10-6.5S22 12 22 12s-3.6 6.5-10 6.5S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>',
-  olhoFechado: '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M3 3l18 18M10.6 5.6A10 10 0 0 1 12 5.5C18.4 5.5 22 12 22 12a17 17 0 0 1-3.2 4M6.2 7.4A17 17 0 0 0 2 12s3.6 6.5 10 6.5a10 10 0 0 0 4.2-.9"/><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2"/></svg>',
-  check: '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M5 12.5l4.2 4.2L19 7"/></svg>',
-  selo: '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="10" r="6"/><path d="M8.5 15l-1.5 6 5-2.5 5 2.5-1.5-6"/></svg>',
+  cadeado: SVG('<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>'),
+  aberto: SVG('<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 7.5-2"/>'),
+  olho: SVG('<path d="M2 12s3.6-6.5 10-6.5S22 12 22 12s-3.6 6.5-10 6.5S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>'),
+  olhoFechado: SVG('<path d="M3 3l18 18M10.6 5.6A10 10 0 0 1 12 5.5C18.4 5.5 22 12 22 12a17 17 0 0 1-3.2 4M6.2 7.4A17 17 0 0 0 2 12s3.6 6.5 10 6.5a10 10 0 0 0 4.2-.9"/><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2"/>'),
+  check: SVG('<path d="M5 12.5l4.2 4.2L19 7"/>'),
+  play: SVG('<path d="M8 5.5v13l10.5-6.5z"/>'),
+  stories: SVG('<rect x="6.5" y="2.5" width="11" height="19" rx="2.5"/><path d="M10 6h4M9.5 15.5l2.5-3 2.5 3"/>'),
+};
+// Ícones finos dos Selos Epistêmicos (um por selo).
+const IC_SELO = {
+  anamnese: SVG('<path d="M7 3.5h7.5L18 7v13.5H7z"/><path d="M14.5 3.5V7H18M9.5 11h6M9.5 14h6M9.5 17h3.5"/>'),
+  debate: SVG('<path d="M4 5.5h10v7H8.5L5.5 15v-2.5H4z"/><path d="M14 9h6v7h-1.5V18.5L16 16h-4v-3"/>'),
+  protocolo: SVG('<path d="M5 6.5l1.6 1.6L9.5 5.2M5 12l1.6 1.6 2.9-2.9M5 17.5l1.6 1.6 2.9-2.9"/><path d="M12 7h7M12 12.5h7M12 18h7"/>'),
+  reavaliacao: SVG('<path d="M19.5 12a7.5 7.5 0 1 1-2.2-5.3"/><path d="M19.5 4.5v4h-4"/><path d="M12 8v4l2.5 2"/>'),
+  calibracao: SVG('<path d="M3.5 17a8.5 8.5 0 0 1 17 0"/><path d="M12 17l4-6"/><circle cx="12" cy="17" r="1.2"/><path d="M6 13.5l1 .6M18 13.5l-1 .6M12 9v1.2"/>'),
+  investigacao: SVG('<circle cx="10.5" cy="10.5" r="5.5"/><path d="M14.5 14.5l5.5 5.5M8.5 9a2.5 2.5 0 0 1 3.4-1.3"/>'),
+  pauta: SVG('<path d="M6 21V4M6 4.5h11l-2.5 4 2.5 4H6"/>'),
 };
 
 let usuario, perfil, ciclo, sensiveis, progresso;
 let caderno = []; // linhas de caderno_friccao (só do próprio membro)
 let calibracao = null; // microcalibração semanal mais recente (calibracoes)
+let calibracoes = []; // todas as microcalibrações do membro (só para a Cadência)
+let lentesCiclos = []; // lente_slug de cada ciclo do membro (contador de lentes descobertas)
 let meusPosts = []; // minhas contribuições no Mural (mural_posts, só as minhas)
 let titulos = new Map(); // slug -> título do conteúdo
-let cardIdx = 0;
+let turmaNome = "";
 let cadernoCard = null; // para redesenhar o Caderno quando o Contraponto é respondido
 const CHAVE_PREVIA_LENTE = "cc-lente-previa"; // prévia de lente do admin (só nesta aba)
+const CHAVE_TEMA_LEITOR = "cc-leitor-tema"; // mesma chave do leitor em js/conteudos-membros.js
 let revelarLente = false; // true logo após concluir a anamnese
+
 function card(classe, ...filhos) {
   const c = el("section", { class: `pf-card ${classe || ""}`.trim() }, ...filhos);
-  if (!calmo()) {
-    c.classList.add("pf-entra");
-    c.style.setProperty("--i", String(cardIdx++));
-  }
+  if (!calmo()) c.classList.add("pf-entra");
   return c;
 }
+// Entrada escalonada dos cards de cada aba (reinicia por aba).
+function escalonar(painel) {
+  [...painel.children].forEach((c, i) => c.style.setProperty("--i", String(i)));
+  return painel;
+}
+function nomeMembro() {
+  return perfil?.nome || getDisplayName(usuario, getState().profile);
+}
+const ehAdmin = () => getState().role === "admin";
 
-/* ---------- 1. Hero ---------- */
-function hero(turma) {
-  const nome = perfil?.nome || getDisplayName(usuario, getState().profile);
+// Liga uma animação quando o elemento aparece na tela (as abas escondidas só animam ao abrir).
+function aoAparecer(alvo, fazer) {
+  if (calmo() || !("IntersectionObserver" in window)) {
+    fazer();
+    return;
+  }
+  const io = new IntersectionObserver(
+    (entradas) => {
+      if (!entradas.some((e) => e.isIntersecting)) return;
+      io.disconnect();
+      fazer();
+    },
+    { threshold: 0.25 }
+  );
+  io.observe(alvo);
+}
+
+/* =====================================================================
+   1. TOPO ENXUTO: saudação, selo da turma/ciclo e som
+   ===================================================================== */
+function saudacao() {
+  const h = new Date().getHours();
+  return h < 5 ? "Boa noite" : h < 12 ? "Bom dia" : h < 18 ? "Boa tarde" : "Boa noite";
+}
+
+function topoPerfil() {
+  const nome = nomeMembro();
+  const primeiro = String(nome || "").trim().split(/\s+/)[0] || "";
   const avatar = el("div", { class: "pf-avatar" });
   const foto = perfil?.avatar_url || avatarDe(usuario);
   if (foto) {
-    const img = el("img", { src: foto, alt: "", referrerpolicy: "no-referrer", width: "76", height: "76" });
+    const img = el("img", { src: foto, alt: "", referrerpolicy: "no-referrer", width: "48", height: "48" });
     img.addEventListener("error", () => avatar.replaceChildren(document.createTextNode(iniciais(nome))));
     avatar.append(img);
   } else avatar.textContent = iniciais(nome);
 
   const dia = diaDoCiclo(perfil?.anamnese_concluida_em);
-  const trilhaFill = el("i");
-  const hab = achar(HABILIDADES, perfil?.habilidade_foco);
+  const cicloNum = perfil?.anamnese_ciclo_atual || 1;
   const som = botaoSom();
   som.classList.add("pf-som");
-  const sec = el(
-    "section",
-    { class: `pf-hero${calmo() ? "" : " pf-entra"}`, "aria-labelledby": "pf-nome", style: "--i:0" },
-    som,
+  return el(
+    "header",
+    { class: `pf-topo${calmo() ? "" : " pf-entra"}`, "aria-labelledby": "pf-nome" },
+    avatar,
     el(
       "div",
-      { class: "pf-id" },
-      avatar,
+      { class: "pf-topo-txt" },
+      el("p", { class: "dossie-kicker", text: "Meu Dossiê" }),
+      el("h1", { class: "pf-nome", id: "pf-nome", text: primeiro ? `${saudacao()}, ${primeiro}` : saudacao() }),
       el(
         "div",
-        {},
-        el("p", { class: "dossie-kicker", text: "Meu Dossiê" }),
-        el("h1", { class: "pf-nome", id: "pf-nome", text: nome }),
-        el(
-          "div",
-          { class: "pf-selos-id" },
-          turma ? el("span", { class: "pf-chip vermelho", text: turma }) : null,
-          el("span", { class: "pf-chip", text: (perfil?.estagio || "semente").replace(/^./, (c) => c.toUpperCase()) })
-        )
+        { class: "pf-selos-id" },
+        turmaNome ? el("span", { class: "pf-chip vermelho", text: turmaNome }) : null,
+        el("span", { class: "pf-chip", text: `Ciclo ${cicloNum} · Dia ${dia} de ${CICLO_DIAS}` }),
+        el("span", { class: "pf-chip pf-chip-suave", text: (perfil?.estagio || "semente").replace(/^./, (c) => c.toUpperCase()) })
       )
     ),
-    el(
-      "div",
-      { class: "pf-ciclo" },
-      el("div", { class: "pf-ciclo-topo" }, el("b", { text: `Ciclo 1 · Dia ${dia} de ${CICLO_DIAS}` }), el("span", { text: `${CICLO_DIAS - dia} dias pela frente` })),
-      el("div", { class: "an-trilha", role: "progressbar", "aria-label": "Dias do ciclo", "aria-valuemin": "1", "aria-valuemax": String(CICLO_DIAS), "aria-valuenow": String(dia) }, trilhaFill)
-    ),
-    hab
-      ? el(
-          "div",
-          { class: "pf-trilha-selo" },
-          el("span", { text: "Trilha do Ciclo" }),
-          el("strong", { text: hab.trilha }),
-          el("p", { text: fraseTrilha(perfil?.objetivo_comunidade, hab.v) })
-        )
-      : null
+    som
   );
-  cardIdx = 1;
-  animarLargura(trilhaFill, (dia / CICLO_DIAS) * 100);
-  return sec;
 }
 
-function animarLargura(elemento, pct) {
-  const fazer = () => (elemento.style.width = `${Math.max(0, Math.min(100, pct)).toFixed(1)}%`);
-  if (calmo()) fazer();
-  else requestAnimationFrame(() => setTimeout(fazer, 350));
-}
-
-/* ---------- 1b. Companheiro de Mesa · Lente do Ciclo ---------- */
-// Só usa Bloco B (hábitos), Bloco C (prática), Bloco D (habilidade-foco) e calibracoes.
-// Nada do Bloco A (dados sensíveis). Não é rótulo de personalidade nem nota.
-// Quadro vivo (teste no Popper): o filósofo de corpo inteiro, animado, saindo do quadradinho.
+/* =====================================================================
+   2. PALCO DA LENTE FILOSÓFICA (hero cinematográfico)
+   Só usa Bloco B (hábitos), Bloco C (prática), Bloco D (habilidade-foco) e calibracoes.
+   Nada do Bloco A (dados sensíveis). Não é rótulo de personalidade nem nota.
+   ===================================================================== */
+// Quadro vivo: o filósofo de corpo inteiro, animado, saindo do quadradinho.
 // Para outro filósofo: camadas corpo/cabeca/palpebras/fundo.webp em assets/<slug>/ e quadro_vivo na lente.
 function quadroVivo(lente) {
   const b = lente.quadro_vivo;
@@ -180,14 +220,14 @@ function retratoLente(lente) {
   return box;
 }
 
-function cardLente() {
+// Lente em uso agora (a de verdade ou a prévia do admin), com o "porquê" e o Contraponto.
+function lenteEmUso() {
   const cicloNum = perfil?.anamnese_ciclo_atual || 1;
   const base = calcularLenteDoCiclo(perfil, ciclo, []);
   const guardada = lenteDe(ciclo?.lente_slug) || lenteDe(perfil?.lente_atual);
   // Só admin: prévia de qualquer lente neste aparelho, sem gravar nada no banco.
-  const ehAdmin = getState().role === "admin";
   let previa = null;
-  if (ehAdmin) {
+  if (ehAdmin()) {
     try {
       previa = lenteDe(sessionStorage.getItem(CHAVE_PREVIA_LENTE));
     } catch (_) {}
@@ -196,7 +236,6 @@ function cardLente() {
   const porque = previa
     ? [`Prévia de teste (só admin): você está vendo a lente ${previa.nome}. Nada foi gravado; a sua lente de verdade continua a mesma.`]
     : lente.slug === base.lente.slug ? base.porque : [`${lente.nome} foi a lente calculada quando você concluiu a anamnese deste ciclo.`];
-  const cp = contrapontoDe(lente, ciclo, calibracao);
 
   // Quem fez a anamnese antes das lentes existirem: grava agora (falha em silêncio se a coluna ainda não existir).
   if (!guardada && !previa && usuario) {
@@ -204,26 +243,264 @@ function cardLente() {
     client.from("anamnese_ciclos").update({ lente_slug: lente.slug }).eq("user_id", usuario.id).eq("ciclo_num", cicloNum).then(() => {}, () => {});
     client.from("perfis_membros").update({ lente_atual: lente.slug }).eq("user_id", usuario.id).then(() => {}, () => {});
   }
+  return { lente, porque, previa, cicloNum, cp: contrapontoDe(lente, ciclo, calibracao) };
+}
 
+// "Ouvir frase": pulso carmesim no botão e na moldura do vídeo enquanto a frase toca.
+function acompanharVideo(botao) {
+  const tela = [...document.querySelectorAll(".nz-video-tela")].pop();
+  const v = tela?.querySelector("video");
+  if (!v) return;
+  const caixa = tela.querySelector(".nz-video-caixa");
+  const liga = () => (botao.classList.add("tocando"), caixa?.classList.add("pf-pulsando"));
+  const desliga = () => (botao.classList.remove("tocando"), caixa?.classList.remove("pf-pulsando"));
+  v.addEventListener("playing", liga);
+  v.addEventListener("pause", desliga);
+  v.addEventListener("ended", desliga);
+  if (!v.paused) liga();
+  const mo = new MutationObserver(() => {
+    if (!tela.isConnected) {
+      desliga();
+      mo.disconnect();
+    }
+  });
+  mo.observe(document.body, { childList: true });
+}
+
+function palcoLente(dados) {
+  const { lente, previa, cicloNum } = dados;
+  // Lente com boneco grande (boneco: true; hoje nenhuma usa): o .nz-palco de js/boneco-nietzsche.js.
+  const boneco = lente.boneco ? criarBoneco(lente) : null;
+  // Quadradinho que geme e fala ao toque (Nietzsche: lente com falas e quadro_vivo).
+  const voz = !boneco && lente.falas && lente.quadro_vivo ? vozDaLente(lente) : null;
+  const figura = boneco ? boneco.palco : el("div", { class: "pf-palco-escala" }, el("div", { class: "pf-palco-zoom" }, voz ? quadroTocavel(lente, voz) : retratoLente(lente)));
+
+  const ouvir = lente.video
+    ? el(
+        "button",
+        { type: "button", class: "pf-palco-bt pf-palco-ouvir", "aria-label": `Ouvir a frase de ${lente.nome}` },
+        comIcone("pf-palco-bt-ico", IC.play),
+        "Ouvir frase"
+      )
+    : null;
+  ouvir?.addEventListener("click", () => {
+    boneco?.calar();
+    voz?.calar();
+    abrirVideoFrase(lente);
+    acompanharVideo(ouvir);
+  });
+  const stories = el(
+    "button",
+    { type: "button", class: "pf-palco-bt pf-palco-stories", onClick: () => (tocar("toque"), abrirCardStories(lente, cicloNum)) },
+    comIcone("pf-palco-bt-ico", IC.stories),
+    "Card para Stories"
+  );
+
+  const vaiRevelar = revelarLente;
+  const sec = el(
+    "section",
+    { class: `pf-palco${vaiRevelar && !calmo() ? " pf-palco-espera" : ""}`, "aria-labelledby": "pf-palco-nome" },
+    el("div", { class: "pf-palco-halo", "aria-hidden": "true" }),
+    el(
+      "div",
+      { class: `pf-palco-fig${boneco ? " com-boneco" : ""}` },
+      figura,
+      boneco || voz ? el("p", { class: "nz-dica", text: "Toque nele." }) : null,
+      boneco ? boneco.balao : voz ? voz.balao : null
+    ),
+    el(
+      "div",
+      { class: "pf-palco-txt" },
+      el("p", { class: "pf-palco-kicker", text: `Companheiro de Mesa · Ciclo ${cicloNum}` }),
+      el("h2", { class: "pf-palco-nome", id: "pf-palco-nome", text: lente.nome }),
+      el("p", { class: "pf-palco-sub", text: lente.subtitulo }),
+      el("blockquote", { class: "pf-palco-frase", text: `“${lente.frase_card}”` }),
+      el("div", { class: "pf-palco-acoes" }, ouvir, stories)
+    ),
+    ehAdmin() ? seletorPreviaLente(previa) : null
+  );
+
+  if (vaiRevelar) {
+    revelarLente = false;
+    // Revelação 35mm: o vídeo da lente abre por cima; ao fechar, o palco sai do borrado para a nitidez.
+    const revelar = () => {
+      sec.classList.remove("pf-palco-espera");
+      if (!calmo()) sec.classList.add("pf-palco-revela");
+    };
+    if (lente.video) {
+      setTimeout(() => {
+        abrirRevelacao(lente, { aoFechar: revelar });
+        tirarVeu();
+      }, calmo() ? 0 : 120);
+    } else {
+      tirarVeu();
+      requestAnimationFrame(revelar);
+    }
+  }
+  return sec;
+}
+
+// Só admin: escolher qualquer uma das 12 lentes para ver o palco (vale só nesta aba, nada vai para o banco).
+function seletorPreviaLente(previa) {
+  const sel = el(
+    "select",
+    { class: "pf-previa-sel", "aria-label": "Modo de teste (só admin): ver o perfil com outra lente", title: "Modo de teste (só admin): prévia neste aparelho; não muda a sua lente nem grava nada." },
+    el("option", { value: "", text: "Minha lente de verdade" }),
+    ...LENTES.map((l) => el("option", { value: l.slug, text: l.nome }))
+  );
+  sel.value = previa?.slug || "";
+  sel.addEventListener("change", () => {
+    try {
+      if (sel.value) sessionStorage.setItem(CHAVE_PREVIA_LENTE, sel.value);
+      else sessionStorage.removeItem(CHAVE_PREVIA_LENTE);
+    } catch (_) {}
+    tocar("toque");
+    montarDossie();
+    document.querySelector(".pf-palco .pf-previa-sel")?.focus();
+  });
+  return el("div", { class: "pf-palco-admin" }, el("span", { "aria-hidden": "true", text: "Teste" }), sel);
+}
+
+/* =====================================================================
+   3. ABAS SEGMENTADAS (sticky) · sincronizadas com o hash e a barra do app
+   ===================================================================== */
+const ABAS = [
+  { id: "lente", t: "Lente" },
+  { id: "regua", t: "Régua" },
+  { id: "cofre", t: "Cofre" },
+  { id: "conta", t: "Conta" },
+];
+let abaAtiva = "lente";
+let barraAbas = null;
+const paineis = new Map();
+const abaDoHash = () => {
+  const h = location.hash.replace(/^#/, "");
+  return ABAS.some((a) => a.id === h) ? h : null;
+};
+
+function montarAbas() {
+  const ind = el("span", { class: "pf-abas-ind", "aria-hidden": "true" });
+  const botoes = ABAS.map((a) =>
+    el("button", { type: "button", role: "tab", class: "pf-aba", id: `tab-${a.id}`, "aria-controls": `aba-${a.id}`, "data-aba": a.id, text: a.t })
+  );
+  const lista = el("div", { class: "pf-abas", role: "tablist", "aria-label": "Seções do meu perfil" }, ind, ...botoes);
+  lista.addEventListener("click", (e) => {
+    const b = e.target.closest("[data-aba]");
+    if (!b) return;
+    tocar("toque");
+    ativarAba(b.dataset.aba, { rolar: true });
+  });
+  lista.addEventListener("keydown", (e) => {
+    const i = ABAS.findIndex((a) => a.id === abaAtiva);
+    let n = null;
+    if (e.key === "ArrowRight") n = (i + 1) % ABAS.length;
+    else if (e.key === "ArrowLeft") n = (i - 1 + ABAS.length) % ABAS.length;
+    else if (e.key === "Home") n = 0;
+    else if (e.key === "End") n = ABAS.length - 1;
+    if (n === null) return;
+    e.preventDefault();
+    ativarAba(ABAS[n].id, { foco: true });
+  });
+  barraAbas = lista;
+  // A âncora fica logo acima da barra: é para onde a barra do app rola ao trocar de aba.
+  const frag = document.createDocumentFragment();
+  frag.append(el("span", { class: "pf-abas-ancora", "aria-hidden": "true" }), el("div", { class: "pf-abas-wrap" }, lista));
+  return frag;
+}
+
+function ativarAba(id, { foco = false, rolar = false, hash = true } = {}) {
+  if (!ABAS.some((a) => a.id === id)) id = "lente";
+  const mudou = id !== abaAtiva;
+  abaAtiva = id;
+  const idx = ABAS.findIndex((a) => a.id === id);
+  if (barraAbas) {
+    barraAbas.style.setProperty("--idx", String(idx));
+    barraAbas.querySelectorAll("[data-aba]").forEach((b) => {
+      const on = b.dataset.aba === id;
+      b.setAttribute("aria-selected", String(on));
+      b.tabIndex = on ? 0 : -1;
+      if (on && foco) b.focus();
+    });
+  }
+  for (const [k, p] of paineis) {
+    const on = k === id;
+    p.hidden = !on;
+    if (on && mudou && !calmo()) {
+      p.classList.remove("pf-painel-entra");
+      void p.offsetWidth;
+      p.classList.add("pf-painel-entra");
+    }
+  }
+  if (hash && location.hash !== `#${id}`) {
+    history.replaceState(null, "", `#${id}`);
+    // Avisa a barra do app (navegacao.js) para marcar o destino certo.
+    dispatchEvent(new HashChangeEvent("hashchange"));
+  }
+  if (rolar) {
+    // Se a barra já está grudada no topo, volta para o começo da aba nova.
+    const ancora = document.querySelector(".pf-abas-ancora");
+    if (ancora && ancora.getBoundingClientRect().top < 0) ancora.scrollIntoView({ behavior: calmo() ? "auto" : "smooth", block: "start" });
+  }
+}
+
+addEventListener("hashchange", () => {
+  const h = abaDoHash();
+  if (h && h !== abaAtiva && paineis.size) ativarAba(h, { hash: false });
+});
+// A barra do app (navegacao.js) avisa aqui quando a pessoa toca em Caderno, Régua ou Perfil.
+addEventListener("cc-perfil-aba", (e) => {
+  const id = String(e.detail || "").replace(/^#/, "");
+  if (paineis.size) ativarAba(id, { hash: false });
+});
+
+function painel(id, ...cards) {
+  const p = el("div", { class: "pf-painel", role: "tabpanel", id: `aba-${id}`, "aria-labelledby": `tab-${id}`, tabindex: "-1" }, ...cards);
+  paineis.set(id, escalonar(p));
+  return p;
+}
+
+/* ---------- Acordeão fluido (grid-template-rows 0fr -> 1fr) ---------- */
+let acIdx = 0;
+function acordeao(titulo, ...corpo) {
+  const id = `pf-ac-${++acIdx}`;
+  const inner = el("div", { class: "pf-ac-inner" }, ...corpo);
+  const painelAc = el("div", { class: "pf-ac-painel", id, role: "region", "aria-label": titulo }, inner);
+  painelAc.inert = true;
+  const bt = el("button", { type: "button", class: "pf-ac-bt", "aria-expanded": "false", "aria-controls": id }, el("span", { text: titulo }), el("span", { class: "pf-ac-ico", "aria-hidden": "true" }));
+  const item = el("div", { class: "pf-ac" }, bt, painelAc);
+  bt.addEventListener("click", () => {
+    const abrir = !item.classList.contains("aberto");
+    tocar(abrir ? "abrir" : "fechar");
+    item.classList.toggle("aberto", abrir);
+    bt.setAttribute("aria-expanded", String(abrir));
+    painelAc.inert = !abrir;
+  });
+  return item;
+}
+
+/* =====================================================================
+   ABA LENTE
+   ===================================================================== */
+function cardProximoPasso() {
+  const p = proximoPasso(perfil?.tempo_semanal, perfil?.objetivo_comunidade);
+  return card(
+    "pf-passo",
+    el("p", { class: "pf-rotulo", text: "Seu próximo passo recomendado" }),
+    el("p", { class: "dossie-kicker pf-kicker-suave", text: p.kicker }),
+    el("h3", { text: p.t }),
+    el("p", { text: p.d }),
+    el("a", { class: "an-btn", href: "conteudos.html#analises", text: p.cta })
+  );
+}
+
+function cardLenteDetalhes(dados) {
+  const { lente, porque, cicloNum, cp } = dados;
   const slugCad = SLUG_CONTRAPONTO(cicloNum);
   const existente = caderno.find((r) => r.conteudo_slug === slugCad && r.caixa_id === cp.pensador.slug);
-  const area = el("textarea", { rows: "5", maxlength: "4000", "aria-label": `Sua resposta à pergunta de ${cp.pensador.nome}`, placeholder: "Escreva com calma. Fica só no seu Caderno." });
+  const area = el("textarea", { rows: "4", maxlength: "4000", "aria-label": `Sua resposta à pergunta de ${cp.pensador.nome}`, placeholder: "Escreva com calma. Fica só no seu Caderno." });
   area.value = existente?.texto || "";
   const aviso = el("p", { class: "pf-lente-msg", role: "status" });
   const salvar = el("button", { type: "button", class: "an-btn", text: "Salvar no Caderno" });
-  const form = el("div", { class: "pf-lente-resp", hidden: true }, area, el("div", { class: "pf-lente-acoes" }, salvar), aviso);
-  const abrirResp = el("button", {
-    type: "button",
-    class: "an-btn-2",
-    text: existente?.texto ? "Ver minha resposta no Caderno" : "Responder no meu Caderno",
-    "aria-expanded": "false",
-    onClick: () => {
-      form.hidden = !form.hidden;
-      abrirResp.setAttribute("aria-expanded", String(!form.hidden));
-      if (!form.hidden) area.focus();
-      tocar("toque");
-    },
-  });
   salvar.addEventListener("click", async () => {
     const texto = area.value.trim();
     if (!texto) {
@@ -243,200 +520,39 @@ function cardLente() {
     caderno = [nova, ...caderno.filter((r) => !(r.conteudo_slug === slugCad && r.caixa_id === cp.pensador.slug))];
     if (cadernoCard) desenharCaderno(cadernoCard);
     aviso.textContent = "Salvo no seu Caderno de Fricção.";
-    abrirResp.textContent = "Ver minha resposta no Caderno";
     tocar("check");
   });
 
-  // Lente com boneco (Nietzsche): em pé, animado, com a voz gravada; o retrato pequeno sai do topo.
-  const boneco = lente.boneco ? criarBoneco(lente) : null;
-  // Quadradinho que geme e fala ao toque (Nietzsche: lente com falas e quadro_vivo).
-  const voz = !boneco && lente.falas && lente.quadro_vivo ? vozDaLente(lente) : null;
-  if (lente.video && revelarLente) {
-    revelarLente = false;
-    setTimeout(() => abrirRevelacao(lente), calmo() ? 0 : 400);
-  }
-  const c = card(
-    `pf-lente${revelarLente && !calmo() ? " pf-lente-revela" : ""}`,
-    el("p", { class: "pf-rotulo", text: `Companheiro de Mesa · Ciclo ${cicloNum}` }),
-    el(
-      "div",
-      { class: "pf-lente-topo" },
-      boneco ? null : voz ? quadroTocavel(lente, voz) : retratoLente(lente),
-      el(
-        "div",
-        {},
-        el("p", { class: "pf-lente-kicker", text: `Lente do Ciclo ${cicloNum}` }),
-        el("h3", { class: "pf-lente-nome", text: lente.nome }),
-        el("p", { class: "pf-lente-sub", text: lente.subtitulo })
-      )
-    ),
-    boneco ? boneco.palco : null,
-    boneco || voz ? el("p", { class: "nz-dica", text: "Toque nele." }) : null,
-    lente.video
-      ? el("div", { class: "nz-play-linha" }, el("button", { type: "button", class: "nz-play", "aria-label": `Ouvir a frase de ${lente.nome}`, onClick: () => (boneco?.calar(), voz?.calar(), abrirVideoFrase(lente)) }, el("span", { class: "nz-play-ico", "aria-hidden": "true", text: "▶" }), lente.fem ? "Ouvir a frase dela" : "Ouvir a frase dele"))
-      : null,
-    boneco ? boneco.balao : voz ? voz.balao : null,
-    el("blockquote", { class: "pf-lente-frase", text: `“${lente.frase_card}”` }),
+  return card(
+    "pf-lente-det-card",
+    el("p", { class: "pf-rotulo", text: `Lente do Ciclo ${cicloNum} · ${lente.nome}` }),
     el("p", { class: "pf-lente-treina" }, el("strong", { text: "Neste ciclo, a lente treina: " }), lente.treina),
     el(
-      "details",
-      { class: "pf-lente-det" },
-      el("summary", { text: "Por que esta lente apareceu no seu Ciclo" }),
-      el("ul", {}, ...porque.map((t) => el("li", { text: t }))),
-      el("p", { class: "pf-lente-nota", text: "A lente sai só dos seus hábitos, da sua prática no desafio, da habilidade que você escolheu e das microcalibrações. Não usa nada do que você contou sobre fé ou trajetória. Não é nota nem rótulo: é a companhia de mesa deste ciclo e muda com o seu treino." })
-    ),
-    el(
-      "details",
-      { class: "pf-lente-det" },
-      el("summary", { text: "Seu Contraponto de Treino" }),
-      el("p", { class: "pf-lente-cp" }, el("strong", { text: `${cp.pensador.nome} pergunta:` })),
-      el("blockquote", { class: "pf-lente-pergunta", text: cp.pergunta }),
-      el("p", { class: "pf-lente-porque" }, el("strong", { text: "Por que este contraponto te desafia agora: " }), cp.porque),
-      el("div", { class: "pf-lente-acoes" }, abrirResp),
-      form
-    ),
-    el("div", { class: "pf-lente-acoes" }, el("button", { type: "button", class: "an-btn-2", text: "Gerar card para Stories", onClick: () => (tocar("toque"), abrirCardStories(lente, cicloNum)) })),
-    ehAdmin ? seletorPreviaLente(previa, () => c.replaceWith(cardLente())) : null
-  );
-  return c;
-}
-
-// Só admin: escolher qualquer uma das 12 lentes para ver como o card fica (vale só nesta aba, nada vai para o banco).
-function seletorPreviaLente(previa, redesenhar) {
-  const sel = el(
-    "select",
-    { class: "pf-previa-sel", "aria-label": "Ver o card com outra lente" },
-    el("option", { value: "", text: "Minha lente de verdade" }),
-    ...LENTES.map((l) => el("option", { value: l.slug, text: l.nome }))
-  );
-  sel.value = previa?.slug || "";
-  sel.addEventListener("change", () => {
-    try {
-      if (sel.value) sessionStorage.setItem(CHAVE_PREVIA_LENTE, sel.value);
-      else sessionStorage.removeItem(CHAVE_PREVIA_LENTE);
-    } catch (_) {}
-    tocar("toque");
-    redesenhar();
-  });
-  return el(
-    "div",
-    { class: "pf-admin-teste" },
-    el("p", { text: "Modo de teste (só admin): veja o card com qualquer uma das 12 lentes. É só uma prévia neste aparelho; não muda a sua lente nem grava nada." }),
-    sel
-  );
-}
-
-/* ---------- 2. Próximo passo ---------- */
-function cardProximoPasso() {
-  const p = proximoPasso(perfil?.tempo_semanal, perfil?.objetivo_comunidade);
-  return card(
-    "pf-passo",
-    el("p", { class: "pf-rotulo", text: "Seu próximo passo recomendado" }),
-    el("p", { class: "dossie-kicker", style: "color:var(--texto-2)", text: p.kicker }),
-    el("h3", { text: p.t }),
-    el("p", { text: p.d }),
-    el("a", { class: "an-btn", href: "conteudos.html#analises", text: p.cta })
-  );
-}
-
-/* ---------- 3. Régua CC-MET: entrada (anamnese) × última microcalibração ---------- */
-// Cada critério fica separado. Como os dois exercícios têm argumentos diferentes, a comparação
-// honesta é a DISTÂNCIA até a referência de cada um, critério por critério (nunca uma soma).
-function barra(v, ref, classe = "") {
-  const fill = el("i");
-  const b = el("span", { class: `pf-barra ${classe}`.trim(), "aria-hidden": "true" }, fill, el("span", { class: "ref", style: `left:${(ref / 5) * 100}%` }));
-  return { b, fill, pct: ((Number(v) || 0) / 5) * 100 };
-}
-
-function cardRegua() {
-  const notas = ciclo?.bloco_c?.ccmet || {};
-  const micro = calibracao ? microDe(calibracao.conteudo_slug) : null;
-  const temCal = Boolean(micro);
-  const lista = el("div", { class: "pf-regua" });
-  CCMET.forEach((c, i) => {
-    const v = Number(notas[c.k]) || 0;
-    const e = barra(v, c.ref);
-    const vc = temCal ? Number(calibracao[c.k]) || 0 : 0;
-    const rc = temCal ? micro.ref[c.k] : 0;
-    const k = temCal ? barra(vc, rc, "cal") : null;
-
-    let tendencia = null;
-    if (temCal && v && vc) {
-      const dE = Math.abs(v - c.ref);
-      const dC = Math.abs(vc - rc);
-      tendencia = dC < dE ? ["mais-perto", "Mais perto da referência"] : dC > dE ? ["mais-longe", "Mais longe da referência"] : ["igual", "Mesma distância"];
-    }
-
-    const nota = el(
       "div",
-      { class: "pf-crit-nota", id: `nota-${c.k}`, hidden: true },
-      el("span", {}, el("b", { text: "O que avalia: " }), c.avalia),
-      el("span", {}, el("b", { text: "Na entrada (desafio da anamnese): " }), c.leitura),
-      el("span", { text: comparar(v, c.ref) }),
-      temCal ? el("span", {}, el("b", { text: `Na última calibração (${micro.titulo}): ` }), micro.leituras[c.k]) : null,
-      temCal ? el("span", { text: comparar(vc, rc) }) : null
-    );
-    const botao = el(
-      "button",
-      { type: "button", class: "pf-crit-bt", "aria-expanded": "false", "aria-controls": `nota-${c.k}` },
-      el("span", { class: "pf-crit-topo" }, el("span", { text: c.t }), tendencia ? el("small", { class: `pf-tend ${tendencia[0]}`, text: tendencia[1] }) : el("small", { text: v ? `Você: ${v} de 5 · Referência: ${c.ref}` : "Sem resposta" })),
-      temCal ? el("span", { class: "pf-barra-rot", text: `Entrada · você ${v || "—"} · ref. ${c.ref}` }) : null,
-      e.b,
-      temCal ? el("span", { class: "pf-barra-rot", text: `Última calibração · você ${vc || "—"} · ref. ${rc}` }) : null,
-      k ? k.b : null
-    );
-    const item = el("div", { class: "pf-crit" }, botao, nota);
-    botao.addEventListener("click", () => {
-      const abrir = nota.hidden;
-      tocar(abrir ? "abrir" : "fechar");
-      nota.hidden = !abrir;
-      botao.setAttribute("aria-expanded", String(abrir));
-      item.classList.toggle("aberto", abrir);
-    });
-    lista.append(item);
-    const encher = () => {
-      e.fill.style.width = `${e.pct}%`;
-      if (k) k.fill.style.width = `${k.pct}%`;
-    };
-    if (calmo()) encher();
-    else setTimeout(() => (encher(), tocar("barra")), 500 + i * 120);
-  });
-  return card(
-    "",
-    el("p", { class: "pf-rotulo", text: temCal ? "Sua Régua CC-MET · entrada × última calibração" : "Sua Régua CC-MET · Ciclo 1" }),
-    el("p", {
-      text: temCal
-        ? "Critério por critério, quanto a sua leitura ficou perto da referência na entrada e na microcalibração mais recente. Os cinco ficam separados de propósito. Toque em um critério para abrir a nota."
-        : "Como você calibrou o argumento do desafio, critério por critério. Os cinco ficam separados de propósito: um argumento pode ser forte num e fraco no outro. Toque em um critério para abrir a nota.",
-    }),
-    lista,
-    el(
-      "div",
-      { class: "pf-legenda", "aria-hidden": "true" },
-      el("span", { class: "sua", text: temCal ? "Entrada" : "Sua calibração" }),
-      temCal ? el("span", { class: "cal", text: "Última calibração" }) : null,
-      el("span", { class: "refl", text: "Referência pedagógica" })
-    ),
-    temCal ? null : el("p", { class: "pf-nota", text: "Faça a microcalibração do Debate 03 (na faixa embaixo da análise) para ver aqui a sua evolução critério por critério." })
+      { class: "pf-acordeao" },
+      acordeao(
+        "Por que esta lente apareceu no seu Ciclo",
+        el("ul", { class: "pf-lente-lista" }, ...porque.map((t) => el("li", { text: t }))),
+        el("p", { class: "pf-lente-nota", text: "A lente sai só dos seus hábitos, da sua prática no desafio, da habilidade que você escolheu e das microcalibrações. Não usa nada do que você contou sobre fé ou trajetória. Não é nota nem rótulo: é a companhia de mesa deste ciclo e muda com o seu treino." })
+      ),
+      acordeao(
+        "Seu Contraponto de Treino",
+        el("p", { class: "pf-lente-cp" }, el("strong", { text: `${cp.pensador.nome} pergunta:` })),
+        el("blockquote", { class: "pf-lente-pergunta", text: cp.pergunta }),
+        el("p", { class: "pf-lente-porque" }, el("strong", { text: "Por que este contraponto te desafia agora: " }), cp.porque),
+        el("div", { class: "pf-lente-resp" }, area, el("div", { class: "pf-lente-acoes" }, salvar), aviso)
+      )
+    )
   );
 }
 
-function comparar(v, ref) {
-  if (!v) return "";
-  const d = v - ref;
-  if (Math.abs(d) <= 1) return "Sua leitura ficou perto da referência. Esse é um hábito em prática.";
-  if (d > 1) return "Você deu mais força a este critério do que a referência. Ponto de treino: perguntar se a razão realmente sustenta a conclusão, e não só se ela soa bem.";
-  return "Você foi mais exigente que a referência aqui. Vale conferir se a frase não está cumprindo este critério melhor do que pareceu.";
-}
-
-/* ---------- 4. Espelho de calibração ---------- */
 function cardEspelho() {
   const e = espelho(ciclo?.bloco_b, ciclo?.bloco_c);
   const leitura = LEITURAS_ESPELHO[e.tipo];
   const firmeza = e.mediaHabitos >= 4.5 ? "Hábitos que você já sente firmes" : e.mediaHabitos >= 3.5 ? "Hábitos em construção" : "Hábitos que você quer firmar";
   const praticaTxt = `${e.alc} de 3 alcances lidos como o gabarito · ${e.perto} de 5 critérios perto da referência`;
   return card(
-    "",
+    "pf-espelho",
     el("p", { class: "pf-rotulo", text: "Espelho de calibração: autoavaliação × prática" }),
     el(
       "div",
@@ -471,7 +587,308 @@ function blocoMicroEspelho() {
   );
 }
 
-/* ---------- 5. Cofre da Convicção ---------- */
+// Contador discreto: quantas das 12 lentes já foram a sua lente de verdade (prévia do admin não conta).
+function contadorLentes() {
+  const vistas = new Set([ciclo?.lente_slug, perfil?.lente_atual, ...lentesCiclos].filter((s) => lenteDe(s)));
+  const n = Math.max(1, vistas.size);
+  return el(
+    "div",
+    { class: "pf-lentes-conta", role: "img", "aria-label": `${n} de ${LENTES.length} lentes descobertas` },
+    el("span", { class: "pf-lentes-pontos", "aria-hidden": "true" }, ...LENTES.map((l) => el("i", { class: vistas.has(l.slug) ? "on" : "" }))),
+    el("span", { "aria-hidden": "true", text: `${n} de ${LENTES.length} lentes descobertas` })
+  );
+}
+
+/* =====================================================================
+   ABA RÉGUA · métricas auto-referenciadas (nunca soma, nunca ranking)
+   ===================================================================== */
+const DIA_MS = 24 * 60 * 60 * 1000;
+const SEMANAS = 12;
+
+// Datas de atividade real do membro: Caderno, Mural, microcalibrações, Cofre e marcos dos debates.
+function datasDeAtividade() {
+  const prog = progressoDaConta();
+  const marcos = Object.values(prog).flatMap((d) => Object.values(d?.checkpoints || {}));
+  return [
+    ...caderno.map((r) => r.updated_at || r.created_at),
+    ...meusPosts.map((p) => p.created_at),
+    ...calibracoes.map((c) => c.updated_at || c.created_at),
+    progresso?.updated_at,
+    ...marcos,
+  ]
+    .map((v) => new Date(v))
+    .filter((d) => !Number.isNaN(d.getTime()));
+}
+
+function cardCadencia() {
+  const ini = new Date(perfil?.anamnese_concluida_em || Date.now());
+  const zero = Date.UTC(ini.getFullYear(), ini.getMonth(), ini.getDate());
+  const semanaDe = (d) => Math.floor((Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) - zero) / (7 * DIA_MS));
+  const ativas = new Set(datasDeAtividade().map(semanaDe).filter((w) => w >= 0 && w < SEMANAS));
+  const dia = diaDoCiclo(perfil?.anamnese_concluida_em);
+  const atual = Math.min(SEMANAS - 1, Math.floor((dia - 1) / 7));
+  const grade = el(
+    "ol",
+    { class: "pf-cadencia" },
+    ...Array.from({ length: SEMANAS }, (_, w) => {
+      const estado = ativas.has(w) ? "com prática" : w > atual ? "ainda vai chegar" : "sem registro";
+      return el(
+        "li",
+        { class: `pf-semana${ativas.has(w) ? " ativa" : ""}${w === atual ? " atual" : ""}${w > atual ? " futura" : ""}`, style: `--w:${w}`, "aria-label": `Semana ${w + 1}: ${estado}${w === atual ? " (semana atual)" : ""}` },
+        el("span", { "aria-hidden": "true", text: String(w + 1) })
+      );
+    })
+  );
+  aoAparecer(grade, () => grade.classList.add("acesa"));
+  const hab = achar(HABILIDADES, perfil?.habilidade_foco);
+  return card(
+    "pf-cadencia-card",
+    el("p", { class: "pf-rotulo", text: "Cadência do Ciclo · 12 semanas" }),
+    el("div", { class: "pf-ciclo-topo" }, el("b", { text: `Dia ${dia} de ${CICLO_DIAS} · semana ${atual + 1} de ${SEMANAS}` }), el("span", { text: `${CICLO_DIAS - dia} dias pela frente` })),
+    grade,
+    el("p", { class: "pf-nota", text: "Cada bloco é uma semana do seu ciclo e acende quando você pratica: debate, Caderno, Mural, Cofre ou calibração. Semana sem registro não apaga nada." }),
+    hab
+      ? el(
+          "div",
+          { class: "pf-trilha-selo" },
+          el("span", { text: "Trilha do Ciclo" }),
+          el("strong", { text: hab.trilha }),
+          el("p", { text: fraseTrilha(perfil?.objetivo_comunidade, hab.v) })
+        )
+      : null
+  );
+}
+
+/* ---------- Régua CC-MET: entrada (anamnese, fantasma) × última microcalibração (barra) ---------- */
+// Cada critério fica separado. Como os dois exercícios têm argumentos diferentes, a comparação
+// honesta é a DISTÂNCIA até a referência de cada um, critério por critério (nunca uma soma).
+const pct = (v) => `${Math.max(0, Math.min(100, ((Number(v) || 0) / 5) * 100)).toFixed(1)}%`;
+
+function cardRegua() {
+  const notas = ciclo?.bloco_c?.ccmet || {};
+  const micro = calibracao ? microDe(calibracao.conteudo_slug) : null;
+  const temCal = Boolean(micro);
+  const lista = el("div", { class: "pf-regua" });
+  CCMET.forEach((c) => {
+    const v = Number(notas[c.k]) || 0;
+    const vc = temCal ? Number(calibracao[c.k]) || 0 : 0;
+    const rc = temCal ? micro.ref[c.k] : c.ref;
+    const hoje = temCal ? vc : v;
+
+    let tendencia = null;
+    if (temCal && v && vc) {
+      const dE = Math.abs(v - c.ref);
+      const dC = Math.abs(vc - rc);
+      tendencia = dC < dE ? ["mais-perto", "Mais perto da referência"] : dC > dE ? ["mais-longe", "Mais longe da referência"] : ["igual", "Mesma distância"];
+    }
+
+    const trilho = el(
+      "span",
+      { class: "pf-regua-trilho", "aria-hidden": "true", style: `--hoje:${pct(hoje)};--ref:${pct(rc)};--entrada:${pct(v)};--ref-entrada:${pct(c.ref)}` },
+      el("i", { class: "pf-regua-fill" }),
+      el("span", { class: "pf-regua-ref" }),
+      temCal && c.ref !== rc ? el("span", { class: "pf-regua-ref-entrada" }) : null,
+      temCal && v ? el("span", { class: "pf-regua-fantasma" }) : null
+    );
+    const nota = el(
+      "div",
+      { class: "pf-crit-nota", id: `nota-${c.k}`, hidden: true },
+      el("span", {}, el("b", { text: "O que avalia: " }), c.avalia),
+      el("span", {}, el("b", { text: "Na entrada (desafio da anamnese): " }), c.leitura),
+      el("span", { text: comparar(v, c.ref) }),
+      temCal ? el("span", {}, el("b", { text: `Na última calibração (${micro.titulo}): ` }), micro.leituras[c.k]) : null,
+      temCal ? el("span", { text: comparar(vc, rc) }) : null
+    );
+    const botao = el(
+      "button",
+      { type: "button", class: "pf-crit-bt", "aria-expanded": "false", "aria-controls": `nota-${c.k}` },
+      el(
+        "span",
+        { class: "pf-crit-topo" },
+        el("span", { text: c.t }),
+        tendencia ? el("small", { class: `pf-tend ${tendencia[0]}`, text: tendencia[1] }) : el("small", { text: v ? `Você: ${v} de 5 · Referência: ${c.ref}` : "Sem resposta" })
+      ),
+      trilho,
+      temCal
+        ? el("span", { class: "pf-barra-rot" }, el("span", { class: "rot-entrada", text: `Entrada ${v || "—"} · ref. ${c.ref}` }), el("span", { class: "rot-hoje", text: `Última calibração ${vc || "—"} · ref. ${rc}` }))
+        : null
+    );
+    const item = el("div", { class: "pf-crit" }, botao, nota);
+    botao.addEventListener("click", () => {
+      const abrir = nota.hidden;
+      tocar(abrir ? "abrir" : "fechar");
+      nota.hidden = !abrir;
+      botao.setAttribute("aria-expanded", String(abrir));
+      item.classList.toggle("aberto", abrir);
+    });
+    lista.append(item);
+  });
+  // Anima quando a régua aparece: as 5 barras crescem com 70ms de diferença entre elas.
+  aoAparecer(lista, () => {
+    lista.classList.add("viva");
+    if (!calmo()) tocar("barra");
+  });
+  return card(
+    "pf-regua-card",
+    el("p", { class: "pf-rotulo", text: temCal ? "Sua Régua CC-MET · entrada × última calibração" : "Sua Régua CC-MET · Ciclo 1" }),
+    el("p", {
+      text: temCal
+        ? "Critério por critério, quanto a sua leitura ficou perto da referência na entrada e na microcalibração mais recente. Os cinco ficam separados de propósito. Toque em um critério para abrir a nota."
+        : "Como você calibrou o argumento do desafio, critério por critério. Os cinco ficam separados de propósito: um argumento pode ser forte num e fraco no outro. Toque em um critério para abrir a nota.",
+    }),
+    lista,
+    el(
+      "div",
+      { class: "pf-legenda", "aria-hidden": "true" },
+      temCal ? el("span", { class: "fant", text: "Entrada (anamnese)" }) : null,
+      el("span", { class: "sua", text: temCal ? "Última calibração" : "Sua calibração" }),
+      el("span", { class: "refl", text: "Referência pedagógica" })
+    ),
+    temCal ? null : el("p", { class: "pf-nota", text: "Faça a microcalibração do Debate 03 (na faixa embaixo da análise) para ver aqui a sua evolução critério por critério." })
+  );
+}
+
+function comparar(v, ref) {
+  if (!v) return "";
+  const d = v - ref;
+  if (Math.abs(d) <= 1) return "Sua leitura ficou perto da referência. Esse é um hábito em prática.";
+  if (d > 1) return "Você deu mais força a este critério do que a referência. Ponto de treino: perguntar se a razão realmente sustenta a conclusão, e não só se ela soa bem.";
+  return "Você foi mais exigente que a referência aqui. Vale conferir se a frase não está cumprindo este critério melhor do que pareceu.";
+}
+
+/* ---------- 3 Indicadores de Prática ----------
+   Leem a chave local da ponte de checkpoints (cc-progresso-debates, ver docs/ponte-checkpoints.md)
+   somada ao Caderno, ao Cofre e ao Mural. Cada indicador fica separado; marcos, nunca nota. */
+const MARCOS_PERCURSO = [
+  ["bloco_1_concluido", "Bloco 1"],
+  ["bloco_2_concluido", "Bloco 2"],
+];
+const MARCOS_DISCIPLINA = [
+  ["espelho_protocolo_ok", "Espelho do protocolo"],
+  ["exercicio_destravado", "Exercício destravado"],
+  ["exercicio_transferencia_ok", "Transferência"],
+];
+
+function pontos(itens) {
+  return el(
+    "ul",
+    { class: "pf-marcos" },
+    ...itens.map(([rot, feito]) => el("li", { class: feito ? "feito" : "", "aria-label": `${rot}: ${feito ? "feito" : "em aberto"}` }, el("i", { "aria-hidden": "true" }), el("span", { text: rot })))
+  );
+}
+
+function cardIndicadores() {
+  const prog = progressoDaConta();
+  const reflexoesPor = new Map();
+  for (const r of caderno) {
+    if (!String(r.texto || "").trim() || /^contraponto-/.test(r.conteudo_slug)) continue;
+    reflexoesPor.set(r.conteudo_slug, (reflexoesPor.get(r.conteudo_slug) || 0) + 1);
+  }
+  const slugs = [...new Set([...Object.keys(prog), ...reflexoesPor.keys()])];
+  const linhaDebate = (slug, marcos, extra) => {
+    const cps = prog[slug]?.checkpoints || {};
+    return el("div", { class: "pf-ind-debate" }, el("small", { text: tituloDe(slug) }), pontos([...marcos.map(([k, t]) => [t, Boolean(cps[k])]), ...extra]));
+  };
+  const vazio = el("p", { class: "pf-ind-vazio", text: "Abra um debate no Acervo: os marcos aparecem aqui conforme você avança." });
+
+  const percurso = slugs.length ? slugs.map((s) => linhaDebate(s, MARCOS_PERCURSO, [["Reflexão no Caderno", reflexoesPor.has(s)]])) : [vazio.cloneNode(true)];
+  const disciplina = slugs.filter((s) => prog[s]).map((s) => linhaDebate(s, MARCOS_DISCIPLINA, []));
+  const passos = progresso?.protocolo_passos || {};
+  const feitos = PROTOCOLO.filter((p) => passos[p.k]).length;
+  const cofre = el(
+    "div",
+    { class: "pf-ind-debate" },
+    el("small", { text: "Cofre da Convicção" }),
+    el("span", { class: "pf-ind-barra", role: "img", "aria-label": `Protocolo do Cofre: ${feitos} de 6 passos`, style: `--p:${((feitos / 6) * 100).toFixed(1)}%` }, el("i")),
+    el("span", { class: "pf-ind-rot", text: `${feitos} de 6 passos do protocolo` })
+  );
+  const respostas = meusPosts.filter((p) => p.parent_id).length;
+  const contribuicoes = meusPosts.filter((p) => !p.parent_id).length;
+  const pautas = meusPosts.filter((p) => p.destaque_pauta).length;
+  const numero = (n, t) => el("div", { class: "pf-ind-num" }, el("b", { text: String(n) }), el("span", { text: t }));
+
+  const bloco = (cls, titulo, desc, ...corpo) =>
+    el("section", { class: `pf-ind ${cls}`, "aria-label": titulo }, el("h4", { text: titulo }), el("p", { class: "pf-ind-desc", text: desc }), ...corpo);
+  const box = el(
+    "div",
+    { class: "pf-inds" },
+    bloco("percurso", "Percurso de Profundidade", "Até onde você foi dentro de cada debate.", ...percurso),
+    bloco("disciplina", "Disciplina do Protocolo", "Os exercícios que pedem método, passo a passo.", ...(disciplina.length ? disciplina : [vazio.cloneNode(true)]), cofre),
+    bloco(
+      "investigacao",
+      "Investigação Recíproca",
+      "Como você conversa com o raciocínio dos colegas no Mural.",
+      el("div", { class: "pf-ind-nums" }, numero(respostas, respostas === 1 ? "resposta a colega" : "respostas a colegas"), numero(contribuicoes, contribuicoes === 1 ? "contribuição" : "contribuições"), numero(pautas, pautas === 1 ? "virou pauta" : "viraram pauta"))
+    )
+  );
+  aoAparecer(box, () => box.classList.add("viva"));
+  return card(
+    "pf-inds-card",
+    el("p", { class: "pf-rotulo", text: "Indicadores de prática" }),
+    el("p", { text: "Três frentes de treino, cada uma por si. Nada aqui vira nota nem se compara com ninguém." }),
+    box
+  );
+}
+
+/* ---------- Selos Epistêmicos Pessoais ---------- */
+function selosAtivos() {
+  const prog = progressoDaConta();
+  const feitos = PROTOCOLO.filter((p) => progresso?.protocolo_passos?.[p.k]).length;
+  return {
+    anamnese: true,
+    // Primeiro debate concluído = Exercício de transferência feito (último marco da ponte de checkpoints).
+    debate: Object.values(prog).some((d) => d?.checkpoints?.exercicio_transferencia_ok),
+    protocolo: feitos === 6,
+    reavaliacao: Boolean(ciclo?.desfecho_conviccao),
+    calibracao: Boolean(calibracao),
+    investigacao: meusPosts.some((p) => p.parent_id),
+    pauta: meusPosts.some((p) => p.destaque_pauta),
+  };
+}
+
+function pintarSelo(no, s, ativo) {
+  no.classList.toggle("ativo", ativo);
+  no.setAttribute("aria-label", `${s.t}: ${ativo ? "conquistado" : "em aberto"}. ${s.d}`);
+  const est = no.querySelector(".pf-selo-estado");
+  if (est) est.textContent = ativo ? "Conquistado" : "Em aberto";
+}
+
+function cardSelos() {
+  const ativos = selosAtivos();
+  return card(
+    "pf-selos-card",
+    el("p", { class: "pf-rotulo", text: "Selos epistêmicos pessoais" }),
+    el("p", { text: "Sem comparação com ninguém: cada selo marca um passo seu contra o seu próprio ponto de partida." }),
+    el(
+      "div",
+      { class: "pf-selos" },
+      ...SELOS.map((s) => {
+        const no = el(
+          "div",
+          { class: "pf-selo", "data-selo": s.k, role: "img" },
+          comIcone("pf-selo-icone", IC_SELO[s.k] || IC_SELO.anamnese),
+          el("div", { class: "pf-selo-txt" }, el("strong", { text: s.t }), el("small", { text: s.d })),
+          el("span", { class: "pf-selo-estado", "aria-hidden": "true" })
+        );
+        pintarSelo(no, s, Boolean(ativos[s.k]));
+        return no;
+      })
+    )
+  );
+}
+
+function slotExpedicoes() {
+  return el(
+    "section",
+    { class: "pf-slot", "data-slot": "expedicoes-friccao", "aria-label": "Expedições de Fricção" },
+    el("p", { class: "pf-rotulo", text: "Expedições de Fricção" }),
+    el("p", { text: "Em breve." })
+  );
+}
+
+/* =====================================================================
+   ABA COFRE: Cofre da Convicção + Protocolo + Caderno de Fricção
+   ===================================================================== */
 function cardCofre() {
   const c = card("pf-cofre");
   desenharCofre(c);
@@ -480,7 +897,7 @@ function cardCofre() {
 
 function desenharCofre(c) {
   const texto = sensiveis?.conviccao_em_exame?.trim() || "";
-  const topo = el("div", { class: "pf-cofre-topo" }, comIcone("cadeado", IC.cadeado), el("div", {}, el("p", { class: "pf-rotulo", style: "margin:0", text: "Privado · só você enxerga" }), el("h3", { text: "Cofre da Convicção em Exame" })));
+  const topo = el("div", { class: "pf-cofre-topo" }, comIcone("cadeado", IC.cadeado), el("div", {}, el("p", { class: "pf-rotulo pf-rotulo-justo", text: "Privado · só você enxerga" }), el("h3", { text: "Cofre da Convicção em Exame" })));
 
   let bloco;
   if (texto) {
@@ -506,10 +923,14 @@ function desenharCofre(c) {
   // Checklist (Zeigarnik): salva em tempo real em progresso_conteudos.
   const passos = progresso?.protocolo_passos || {};
   const contador = el("b", { text: "" });
+  const fluxo = el("span", { class: "pf-protocolo-barra", "aria-hidden": "true" }, el("i"));
   const atualizarContador = () => {
     const n = PROTOCOLO.filter((p) => passos[p.k]).length;
     contador.textContent = `${n}/6`;
-    document.querySelector('[data-selo="protocolo"]')?.classList.toggle("ativo", n === 6);
+    fluxo.style.setProperty("--p", `${((n / 6) * 100).toFixed(1)}%`);
+    const selo = document.querySelector('[data-selo="protocolo"]');
+    const s = SELOS.find((x) => x.k === "protocolo");
+    if (selo && s) pintarSelo(selo, s, n === 6);
   };
   const msg = el("p", { class: "an-erro", role: "status" });
   const itens = PROTOCOLO.map((p, i) => {
@@ -528,7 +949,7 @@ function desenharCofre(c) {
         passos[p.k] = input.checked;
         atualizarContador();
         msg.textContent = `Não salvou agora: ${traduzirErro(error)}`;
-      } else progresso = { ...(progresso || {}), protocolo_passos: { ...passos } };
+      } else progresso = { ...(progresso || {}), protocolo_passos: { ...passos }, updated_at: new Date().toISOString() };
     });
     const check = el("span", { class: "pf-check", "aria-hidden": "true" });
     check.innerHTML = IC.check;
@@ -542,7 +963,8 @@ function desenharCofre(c) {
     el(
       "div",
       { class: "pf-protocolo" },
-      el("div", { class: "pf-protocolo-topo" }, el("p", { class: "pf-rotulo", style: "margin:0", text: "Protocolo de 5 Passos + Hipótese Concorrente" }), contador),
+      el("div", { class: "pf-protocolo-topo" }, el("p", { class: "pf-rotulo pf-rotulo-justo", text: "Protocolo de 5 Passos + Hipótese Concorrente" }), contador),
+      fluxo,
       ...itens,
       msg
     ),
@@ -581,16 +1003,16 @@ function formConviccao(c) {
       desenharCofre(c);
     });
     wrap.replaceChildren(
-      el("label", { class: "an-consent", style: "margin-top:0" }, consent, el("span", { text: "Autorizo salvar minhas respostas abaixo apenas para personalizar meu percurso privado (LGPD). Posso apagar com 1 clique quando quiser." })),
-      el("label", { class: "an-campo", style: "margin-top:12px" }, el("span", { text: "Escolha 1 convicção sua que você aceita colocar na mesa nos próximos 90 dias (só você enxerga isso):" }), area),
+      el("label", { class: "an-consent pf-consent-justo" }, consent, el("span", { text: "Autorizo salvar minhas respostas abaixo apenas para personalizar meu percurso privado (LGPD). Posso apagar com 1 clique quando quiser." })),
+      el("label", { class: "an-campo pf-campo-espaco" }, el("span", { text: "Escolha 1 convicção sua que você aceita colocar na mesa nos próximos 90 dias (só você enxerga isso):" }), area),
       erro,
-      el("div", { style: "margin-top:12px" }, salvar)
+      el("div", { class: "pf-campo-espaco" }, salvar)
     );
   });
   return wrap;
 }
 
-/* ---------- 6. Caderno de Fricção + exportação portátil ---------- */
+/* ---------- Caderno de Fricção + exportação portátil ---------- */
 function tituloDe(slug) {
   if (titulos.has(slug)) return titulos.get(slug);
   const cp = /^contraponto-ciclo-(\d+)$/.exec(slug);
@@ -669,14 +1091,25 @@ function desenharCaderno(c) {
         )
     );
   };
-  let filtro = "";
+  // Filtros limpos: pílulas por conteúdo (com mais de um conteúdo no Caderno).
+  let filtros = null;
   if (grupos.size > 1) {
-    const sel = el("select", { "aria-label": "Filtrar por conteúdo" }, el("option", { value: "todos", text: "Todos os conteúdos" }), ...[...grupos.keys()].map((k) => el("option", { value: k, text: tituloDe(k) })));
-    sel.addEventListener("change", () => (tocar("toque"), pintar(sel.value)));
-    filtro = el("label", { class: "pf-caderno-filtro" }, el("span", { text: "Mostrar" }), sel);
+    const opcoes = [["todos", "Todos"], ...[...grupos.keys()].map((k) => [k, tituloDe(k)])];
+    filtros = el(
+      "div",
+      { class: "pf-caderno-filtros", role: "group", "aria-label": "Filtrar por conteúdo" },
+      ...opcoes.map(([v, t]) => el("button", { type: "button", class: "pf-filtro", "data-filtro": v, "aria-pressed": String(v === "todos"), text: t }))
+    );
+    filtros.addEventListener("click", (e) => {
+      const b = e.target.closest("[data-filtro]");
+      if (!b) return;
+      tocar("toque");
+      filtros.querySelectorAll("[data-filtro]").forEach((x) => x.setAttribute("aria-pressed", String(x === b)));
+      pintar(b.dataset.filtro);
+    });
   }
   pintar("todos");
-  c.replaceChildren(...cabeca, el("p", { class: "pf-caderno-conta", text: `${total} ${total === 1 ? "reflexão registrada" : "reflexões registradas"}` }), ...(filtro ? [filtro] : []), lista, acoes);
+  c.replaceChildren(...cabeca, el("p", { class: "pf-caderno-conta", text: `${total} ${total === 1 ? "reflexão registrada" : "reflexões registradas"}` }), ...(filtros ? [filtros] : []), lista, acoes);
 }
 
 // Pergunta se o Cofre (privado) entra na exportação. Sem convicção guardada, nem pergunta.
@@ -708,10 +1141,6 @@ function perguntarCofre() {
     document.body.append(dialog);
     dialog.showModal();
   });
-}
-
-function nomeMembro() {
-  return perfil?.nome || getDisplayName(usuario, getState().profile);
 }
 
 function montarMarkdown(comCofre) {
@@ -789,7 +1218,9 @@ async function exportar(tipo) {
   setTimeout(() => window.print(), 60);
 }
 
-/* ---------- Minhas contribuições no Mural (discreto: revisar e apagar) ---------- */
+/* =====================================================================
+   ABA CONTA: Mural, preferências, reavaliação e LGPD
+   ===================================================================== */
 function cardMinhasMural() {
   const c = card("pf-mural");
   desenharMinhasMural(c);
@@ -848,42 +1279,67 @@ function desenharMinhasMural(c) {
   c.replaceChildren(...cab, lista);
 }
 
-/* ---------- 7. Selos + rodapé LGPD ---------- */
-function cardSelos() {
-  const feitos = PROTOCOLO.filter((p) => progresso?.protocolo_passos?.[p.k]).length;
-  const ativos = {
-    anamnese: true,
-    debate: false,
-    protocolo: feitos === 6,
-    reavaliacao: Boolean(ciclo?.desfecho_conviccao),
-    calibracao: Boolean(calibracao),
-    investigacao: meusPosts.some((p) => p.parent_id),
-    pauta: meusPosts.some((p) => p.destaque_pauta),
-  };
+function temaLeitor() {
+  try {
+    return localStorage.getItem(CHAVE_TEMA_LEITOR) === "papel" ? "papel" : "escuro";
+  } catch (_) {
+    return "escuro";
+  }
+}
+
+function cardPreferencias() {
+  const tema = temaLeitor();
+  const seg = el(
+    "div",
+    { class: "pf-seg", role: "radiogroup", "aria-label": "Tema do leitor das análises" },
+    ...[
+      ["escuro", "Escuro"],
+      ["papel", "Modo Papel"],
+    ].map(([v, t]) => el("button", { type: "button", role: "radio", class: "pf-seg-op", "data-tema": v, "aria-checked": String(v === tema), text: t }))
+  );
+  seg.addEventListener("click", (e) => {
+    const b = e.target.closest("[data-tema]");
+    if (!b) return;
+    try {
+      localStorage.setItem(CHAVE_TEMA_LEITOR, b.dataset.tema);
+    } catch (_) {}
+    tocar("toque");
+    seg.querySelectorAll("[data-tema]").forEach((x) => x.setAttribute("aria-checked", String(x === b)));
+  });
+  const som = botaoSom();
+  som.classList.add("pf-pref-som");
   return card(
-    "",
-    el("p", { class: "pf-rotulo", text: "Selos da sua jornada" }),
-    el("p", { text: "Sem comparação com ninguém: cada selo marca um passo seu contra o seu próprio ponto de partida." }),
-    el(
-      "div",
-      { class: "pf-selos" },
-      ...SELOS.map((s) => {
-        const icone = el("span", { class: "pf-selo-icone", "aria-hidden": "true" });
-        icone.innerHTML = ativos[s.k] ? IC.selo : IC.cadeado;
-        return el(
+    "pf-prefs",
+    el("p", { class: "pf-rotulo", text: "Preferências" }),
+    el("div", { class: "pf-pref" }, el("div", {}, el("strong", { text: "Leitura das análises" }), el("small", { text: "Como o leitor abre neste aparelho." })), seg),
+    el("div", { class: "pf-pref" }, el("div", {}, el("strong", { text: "Som da Área de Membros" }), el("small", { text: "Toques curtos e o fundo da anamnese." })), som)
+  );
+}
+
+// Reavaliação do Ciclo de 90 dias. Hoje "?refazer=1" regrava as respostas do Ciclo 1 (a linha de base),
+// então o botão segue só para admin; o ciclo novo com reavaliação de verdade entra com a camada de banco (PR C).
+function cardReavaliacao() {
+  const dia = diaDoCiclo(perfil?.anamnese_concluida_em);
+  const faltam = CICLO_DIAS - dia;
+  return card(
+    "pf-reav",
+    el("p", { class: "pf-rotulo", text: "Reavaliação do Ciclo de 90 dias" }),
+    el("p", { text: faltam > 0 ? `A reavaliação abre no fim do ciclo. Faltam ${faltam} ${faltam === 1 ? "dia" : "dias"}.` : "Seu ciclo chegou ao fim. A reavaliação abre aqui na próxima atualização da Área de Membros." }),
+    ehAdmin()
+      ? el(
           "div",
-          { class: `pf-selo${ativos[s.k] ? " ativo" : ""}`, "data-selo": s.k, "aria-label": `${s.t}: ${ativos[s.k] ? "conquistado" : "ainda trancado"}` },
-          icone,
-          el("strong", { text: s.t }),
-          el("small", { text: s.d })
-        );
-      })
-    )
+          { class: "pf-admin-teste" },
+          el("p", { text: "Modo de teste (só admin): refaça a anamnese para ver o fluxo de novo. As respostas novas substituem as atuais." }),
+          el("a", { class: "an-btn-2", href: "anamnese.html?refazer=1", text: "Refazer anamnese" }),
+          el("p", { text: "No topo do Palco, o seletor “Teste” mostra o perfil com qualquer uma das 12 lentes. É só uma prévia neste aparelho; não muda a sua lente nem grava nada." })
+        )
+      : null
   );
 }
 
 function rodapeLgpd() {
-  const dialog = el("dialog", { class: "pf-dialog", "aria-labelledby": "pf-apagar-t" });
+  document.querySelector("dialog.pf-dialog-lgpd")?.remove();
+  const dialog = el("dialog", { class: "pf-dialog pf-dialog-lgpd", "aria-labelledby": "pf-apagar-t" });
   const status = el("p", { class: "an-erro", role: "status" });
   const sim = el("button", { type: "button", class: "btn-apagar-sim", text: "Apagar agora" });
   const nao = el("button", { type: "button", class: "an-btn-2", text: "Cancelar", onClick: () => dialog.close() });
@@ -908,7 +1364,10 @@ function rodapeLgpd() {
       client.from("calibracoes").delete().eq("user_id", usuario.id),
       client.from("mural_reacoes").delete().eq("user_id", usuario.id),
     ]);
-    if (!cl.error) calibracao = null;
+    if (!cl.error) {
+      calibracao = null;
+      calibracoes = [];
+    }
     const mp = await client.from("mural_posts").delete().eq("user_id", usuario.id);
     if (!mp.error) meusPosts = [];
     const mural = document.querySelector(".pf-mural");
@@ -940,25 +1399,58 @@ function rodapeLgpd() {
     el("p", { text: "Suas respostas são suas: ninguém da comunidade vê o seu dossiê. O planejamento das pautas usa só contagens anônimas da turma." }),
     el("button", { type: "button", class: "btn-apagar", text: "Apagar meus dados (Bloco A, Convicção, Caderno, calibrações e Mural)", onClick: () => (tocar("trava"), dialog.showModal()) }),
     aviso,
-    el("p", {}, el("a", { href: "privacidade.html", style: "color:var(--texto-2)", text: "Política de privacidade" })),
-    // Só para admin: atalho de teste para passar pela anamnese de novo (as respostas novas substituem as do Ciclo 1).
-    getState().role === "admin"
-      ? el(
-          "div",
-          { class: "pf-admin-teste" },
-          el("p", { text: "Modo de teste (só admin): refaça a anamnese para ver o fluxo de novo. As respostas novas substituem as atuais." }),
-          el("a", { class: "an-btn-2", href: "anamnese.html?refazer=1", text: "Refazer anamnese" })
-        )
-      : null
+    el("p", {}, el("a", { class: "pf-lgpd-link", href: "privacidade.html", text: "Política de privacidade" }))
   );
+}
+
+/* =====================================================================
+   MONTAGEM
+   ===================================================================== */
+function montarDossie() {
+  paineis.clear();
+  acIdx = 0;
+  const dados = lenteEmUso();
+  raiz.replaceChildren(
+    topoPerfil(),
+    palcoLente(dados),
+    montarAbas(),
+    painel(
+      "lente",
+      cardProximoPasso(),
+      cardLenteDetalhes(dados),
+      cardEspelho(),
+      contadorLentes(),
+      // Slot da PR C (Sementes / Votação de Pauta): fica vazio e escondido até a camada de banco existir.
+      el("div", { class: "pf-slot", "data-slot": "sementes-pauta", hidden: true })
+    ),
+    painel("regua", cardCadencia(), cardRegua(), cardIndicadores(), cardSelos(), slotExpedicoes()),
+    painel("cofre", cardCofre(), cardCaderno()),
+    painel("conta", cardMinhasMural(), cardPreferencias(), cardReavaliacao(), rodapeLgpd())
+  );
+  ativarAba(abaDoHash() || abaAtiva, { hash: Boolean(abaDoHash()) });
 }
 
 /* ---------- início ---------- */
 function estado(texto, tipo = "", ...extra) {
+  tirarVeu();
   const p = el("p", { class: "dossie-msg", text: texto });
   if (tipo) p.dataset.tipo = tipo;
   raiz.replaceChildren(p, ...extra);
 }
+
+// Vários botões de som na página (topo, Preferências, cabeçalho do app): mantém todos com o mesmo estado.
+document.addEventListener("click", (e) => {
+  const b = e.target.closest(".botao-som");
+  if (!b) return;
+  setTimeout(() => {
+    document.querySelectorAll(".botao-som").forEach((x) => {
+      if (x === b) return;
+      const n = botaoSom();
+      n.className = x.className;
+      x.replaceWith(n);
+    });
+  }, 0);
+});
 
 (async () => {
   await initAuth();
@@ -970,15 +1462,16 @@ function estado(texto, tipo = "", ...extra) {
   }
   usuario = st.user;
   const client = getClient();
-  const [p, c, s, g, k, t, cb, mp] = await Promise.all([
+  const [p, c, s, g, k, t, cb, mp, lc] = await Promise.all([
     client.from("perfis_membros").select("*").eq("user_id", usuario.id).maybeSingle(),
     client.from("anamnese_ciclos").select("*").eq("user_id", usuario.id).eq("ciclo_num", 1).maybeSingle(),
     client.from("anamnese_dados_sensiveis").select("*").eq("user_id", usuario.id).maybeSingle(),
     client.from("progresso_conteudos").select("*").eq("user_id", usuario.id).eq("conteudo_slug", SLUG_COFRE).maybeSingle(),
     client.from("caderno_friccao").select("*").eq("user_id", usuario.id).order("updated_at", { ascending: false }),
     client.from("conteudos").select("slug,titulo"),
-    client.from("calibracoes").select("*").eq("user_id", usuario.id).order("updated_at", { ascending: false }).limit(1),
+    client.from("calibracoes").select("*").eq("user_id", usuario.id).order("updated_at", { ascending: false }).limit(60),
     client.from("mural_posts").select("id,parent_id,conteudo_slug,tag,texto,destaque_pauta,oculto_moderacao,created_at").eq("user_id", usuario.id).order("created_at", { ascending: false }),
+    client.from("anamnese_ciclos").select("ciclo_num,lente_slug").eq("user_id", usuario.id),
   ]);
   if (p.error) return estado(`Não deu para abrir o seu dossiê agora. ${traduzirErro(p.error)}`, "erro");
   perfil = p.data;
@@ -986,8 +1479,10 @@ function estado(texto, tipo = "", ...extra) {
   sensiveis = s.data;
   progresso = g.data;
   caderno = k.error ? [] : k.data || [];
-  calibracao = cb.error ? null : (cb.data || [])[0] || null;
+  calibracoes = cb.error ? [] : cb.data || [];
+  calibracao = calibracoes[0] || null;
   meusPosts = mp.error ? [] : mp.data || [];
+  lentesCiclos = lc.error ? [] : (lc.data || []).map((x) => x.lente_slug).filter(Boolean);
   titulos = new Map((t.data || []).map((x) => [x.slug, x.titulo]));
   if (!perfil || !(perfil.anamnese_ciclo_atual >= 1) || !ciclo) {
     try {
@@ -996,18 +1491,15 @@ function estado(texto, tipo = "", ...extra) {
     location.replace("anamnese.html");
     return;
   }
-  const turma = perfil.turma || (await buscarTurma(usuario, st.profile));
-  guardarLocal({ ciclo: perfil.anamnese_ciclo_atual, turma: turma || "" });
+  turmaNome = perfil.turma || (await buscarTurma(usuario, st.profile)) || "";
+  guardarLocal({ ciclo: perfil.anamnese_ciclo_atual, turma: turmaNome });
   try {
     revelarLente = sessionStorage.getItem("cc-membros-perfil-novo") === "1";
     sessionStorage.removeItem("cc-membros-perfil-novo");
   } catch (_) {}
 
-  cardIdx = 0;
-  raiz.replaceChildren(
-    hero(turma),
-    cardLente(),
-    el("div", { class: "pf-grade" }, cardProximoPasso(), cardRegua(), cardEspelho(), cardCofre(), cardCaderno(), cardMinhasMural(), cardSelos()),
-    rodapeLgpd()
-  );
+  const revelando = revelarLente;
+  montarDossie();
+  if (!revelando) tirarVeu();
+  setTimeout(tirarVeu, 2500); // rede de segurança: o véu da chegada nunca fica preso na tela
 })();

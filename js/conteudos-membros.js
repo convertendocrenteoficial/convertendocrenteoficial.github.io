@@ -934,15 +934,45 @@ function botaoAbrir(texto, item, tipo) {
 }
 
 function cardAnalise(a) {
+  const acoes = acoesLeitura(a, "Ler a análise");
   return cardConteudo({
     rotulo: CATEGORIAS[a.categoria] || CATEGORIAS.debates_tematicos,
     titulo: String(a.titulo || "Sem título"),
     subtitulo: a.origem || "",
     resumo: a.resumo || a.descricao || "",
     meta: [a.data_texto || formatarData(a.data || a.created_at), a.leitura].filter(Boolean).join(" · "),
-    midia: midiaDe(a),
-    acoes: acoesLeitura(a, "Ler a análise"),
+    midia: midiaDoAcervo(a, acoes[0]),
+    acoes,
   });
+}
+
+// Debate com pausa antes do exercício (leitor sincronizado): no Acervo, em vez do player solto,
+// uma capa limpa que abre direto o leitor. Assim o vídeo não entrega o exercício antes da leitura.
+function midiaDoAcervo(item, acao) {
+  if (!item.youtube_id || !acao) return midiaDe(item);
+  const slot = el("div", { class: "acervo-midia-slot" });
+  metaDoLeitor(item)
+    .then((meta) => {
+      if (meta.pausa && meta.youtubeId) slot.replaceChildren(capaLeitor(item, meta, acao));
+      else slot.replaceChildren(midiaDe(item) || "");
+    })
+    .catch(() => slot.replaceChildren(midiaDe(item) || ""));
+  return slot;
+}
+
+function capaLeitor(item, meta, acao) {
+  const n = meta.capitulos?.length || 0;
+  const selo = n ? `Vídeo em ${n} ${n === 1 ? "capítulo" : "capítulos"} + análise` : "Vídeo + análise";
+  const img = el("img", { src: `https://i.ytimg.com/vi/${meta.youtubeId}/hqdefault.jpg`, alt: "", loading: "lazy", decoding: "async", width: "480", height: "360" });
+  img.addEventListener("error", () => img.remove());
+  return el(
+    "button",
+    { type: "button", class: "acervo-capa", "aria-label": `${selo}: abrir ${String(item.titulo || "a análise")} no leitor`, onClick: () => acao.click() },
+    img,
+    el("span", { class: "acervo-capa-veu", "aria-hidden": "true" }),
+    el("span", { class: "acervo-capa-play", "aria-hidden": "true" }),
+    el("span", { class: "acervo-capa-selo", text: selo })
+  );
 }
 
 // Um bloco por turma, com todas as análises dela (Debates Temáticos, Clube do Livro e Guias).

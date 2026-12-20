@@ -460,3 +460,10 @@ export function montarSync(caixa, { slug, meta, enviarAoDoc }) {
     },
   };
 }
+
+/** Todo o progresso local da conta logada: { "<slug>": { checkpoints: { "<chave>": "<ISO>" }, atualizado } }.
+ *  Lido pelos Indicadores de Prática do Meu Perfil (js/meu-perfil.js). Só leitura. */
+export function progressoDaConta() {
+  const minha = lerTudo()?.[conta()];
+  return minha && typeof minha === "object" && !Array.isArray(minha) ? minha : {};
+}

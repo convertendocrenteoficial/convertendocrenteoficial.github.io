@@ -395,3 +395,17 @@ body:has(dialog[open]) .topo{view-transition-name:none}
 .mural-reacao{transition:border-color .18s var(--ease-tactile),background-color .18s var(--ease-tactile),color .18s var(--ease-tactile),transform .14s var(--ease-tactile)}
 .mural-reacao:active{transform:scale(.95)}
 .mural-reacao.minha{background:color-mix(in srgb,var(--vermelho) 30%,transparent)}
+
+/* PR B · Capa do Acervo para debates com leitor sincronizado (sem player solto, sem spoiler do exercício) */
+.acervo-capa{position:relative;display:block;width:100%;aspect-ratio:16/9;padding:0;overflow:hidden;border:1px solid var(--linha-2);border-radius:14px;background:radial-gradient(60% 70% at 50% 40%,color-mix(in srgb,var(--vermelho) 28%,transparent),transparent 72%),#0A0B0F;cursor:pointer;-webkit-tap-highlight-color:transparent;transition:transform .14s var(--ease-tactile),border-color .2s}
+.acervo-capa img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;filter:saturate(.85) brightness(.7)}
+.acervo-capa-veu{position:absolute;inset:0;background:linear-gradient(180deg,rgba(10,11,15,.15) 30%,rgba(10,11,15,.88))}
+.acervo-capa-play{position:absolute;left:50%;top:44%;width:58px;height:58px;margin:-29px 0 0 -29px;border-radius:50%;background:color-mix(in srgb,var(--vermelho) 92%,transparent);box-shadow:0 10px 30px rgba(0,0,0,.5),0 0 0 6px color-mix(in srgb,var(--vermelho-claro) 18%,transparent);transition:transform .2s var(--ease-tactile)}
+.acervo-capa-play::before{content:"";position:absolute;left:50%;top:50%;margin:-11px 0 0 -6px;border-style:solid;border-width:11px 0 11px 18px;border-color:transparent transparent transparent #fff}
+.acervo-capa-selo{position:absolute;left:12px;bottom:12px;right:12px;display:inline-flex;justify-content:center;width:max-content;max-width:calc(100% - 24px);margin-inline:auto;padding:7px 14px;border:1px solid color-mix(in srgb,var(--vermelho-claro) 50%,transparent);border-radius:999px;background:rgba(10,11,15,.82);color:var(--texto);font:600 12.5px/1.2 var(--f-texto);letter-spacing:.02em}
+.acervo-capa:hover{border-color:color-mix(in srgb,var(--vermelho-claro) 55%,transparent)}
+.acervo-capa:hover .acervo-capa-play{transform:scale(1.06)}
+.acervo-capa:active{transform:scale(.985)}
+.acervo-capa:focus-visible{outline:3px solid var(--vermelho-claro);outline-offset:2px}
+.acervo-midia-slot:empty{display:none}
+@media (prefers-reduced-motion:reduce){.acervo-capa,.acervo-capa-play{transition:none}.acervo-capa:active{transform:none}}

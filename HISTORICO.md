@@ -2,6 +2,16 @@
 
 O que mudou em cada envio, do mais novo pro mais antigo.
 
+## 20/12/2026: Meu Perfil em 4 abas, Palco da Lente e métricas visuais (PR B)
+
+- Meu Perfil virou app: topo enxuto com saudação, turma, dia do ciclo e som; logo abaixo o Palco da Lente (filósofo vivo em fundo escuro com halo carmesim, nome, frase do card e os botões "Ouvir frase" e "Card para Stories"). No computador o palco fica em 2 colunas.
+- Abas fixas no topo ao rolar: Lente, Régua, Cofre e Conta. Elas conversam com a barra do app (Caderno abre o Cofre, Régua abre a Régua, Perfil abre a Lente) sem recarregar a página.
+- Régua: Cadência do Ciclo (12 semanas que acendem com prática real), Régua CC-MET com o marcador fantasma da entrada e a barra da última calibração, 3 indicadores de prática lidos do progresso dos debates, do Caderno e do Mural, e selos com critério explícito. Nada soma nota nem compara com ninguém.
+- Anamnese mais imersiva: fio de progresso fino e elástico, troca de etapa com direção, toque tátil nos cards e passagem suave da montagem do dossiê para a revelação da Lente.
+- No Acervo, o debate com leitor sincronizado mostra uma capa "Vídeo em 3 capítulos + análise" que abre direto o leitor, sem o player solto.
+- Banco, migrations e RLS não mudaram. Cache do app atualizado (VERSAO v51).
+- Arquivos: js/meu-perfil.js, perfil.css, navegacao.js, js/anamnese.js, js/leitor-percurso.js, js/conteudos-membros.js, membros.css, sw.js, HISTORICO.md.
+
 ## 20/12/2026: Leitor sincronizado com o vídeo e Percurso do Debate
 
 - No leitor do Debate 03, uma faixa "Vídeo do debate" abre o vídeo com os 3 capítulos (Contexto e Régua, Checagens e Produtos, Espelho e Prática) e a nota de fontes do vídeo embaixo.
