@@ -26,6 +26,9 @@ Arquivos que implementam esta especificação:
   - Tela de transição de ~1,8 s ao clicar em "Gerar meu perfil" (Labor Illusion) com 3 frases sequenciais: "Organizando seu ritmo de estudo…", "Calibrando sua régua CC-MET…", "Montando seu dossiê exclusivo do Ciclo 1…". Depois, o perfil entra com cards escalonados.
   - Preenchimento animado das 5 barras do CC-MET e do checklist do Protocolo de 5 Passos (Zeigarnik).
   - "Cofre da Convicção": texto privado borrado (blur) por padrão, botão "Revelar" (ícone de olho).
+- Sons (`js/sons.js`, sintetizados com Web Audio, sem arquivos): "tic" ao escolher, virada de página ao avançar, sino em cada frase da montagem, acorde ao revelar o dossiê, deslize nas barras do CC-MET, check no Protocolo, trava no Cofre. Botão "Som / Sem som" nas duas páginas (padrão ligado, guardado em `cc-som`).
+- Cor e clima por etapa (anamnese), sempre sobre o carmim da marca: Convite (carmim), 1 Acolhimento (brasa/âmbar), 2 Espelho (vinho/violeta), 3 Desafio (escarlate), 4 Compromisso (ouro sobre carmim). Numeral grande em gradiente, selo do clima, luzes de fundo que derivam devagar, entrada escalonada dos blocos, barra com brilho e botão que "respira".
+- Fundo só na anamnese: pad grave e lento que sobe um degrau harmônico a cada etapa (Lá, Dó, Ré, Mi) e some na montagem do dossiê. Pausa quando a página fica escondida.
 
 ## 2. Regras inegociáveis de método (CC-MET 1.2-RC2.1) e LGPD
 
