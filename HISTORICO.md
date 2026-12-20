@@ -2,6 +2,16 @@
 
 O que mudou em cada envio, do mais novo pro mais antigo.
 
+## 20/12/2026: Nietzsche em pé, animado, com a voz do vivek
+
+- Meu Perfil, card "Companheiro de Mesa": quando a lente é Nietzsche, no lugar do retrato pequeno entra ele inteiro, em pé no salão gótico, animado em camadas (fundo, corpo, cabeça, queixo): respira, balança em 3D, olha para os lados, pisca, as velas tremem e o palco inclina seguindo o dedo.
+- Ao toque: tranco de dor com clarão vermelho, um dos 5 gemidos gravados pelo vivek e uma das 5 frases na voz dele, sorteados sem repetir a anterior. A boca acompanha o volume da voz. A frase aparece no balão. Com "Som desligado", só o tranco e o balão.
+- Embaixo dele, o botão "▶ Ouvir a frase dele" toca a frase do card na voz do vivek.
+- Fim da anamnese caindo em Nietzsche: tela cheia "Sua Lente do Ciclo · Friedrich Nietzsche", ele surge e diz a frase do card (botão "Ouvir Nietzsche" se o navegador bloquear o som sem toque) e "Continuar para o meu perfil".
+- Saiu a voz do aparelho (speechSynthesis) e o gemido sintetizado.
+- Cache do app atualizado (VERSAO v26).
+- Arquivos: js/boneco-nietzsche.js (novo), assets/nietzsche/ (novo: 4 camadas webp, 5 gemidos, 5 frases, frase do card), js/meu-perfil.js, js/perfil-dados.js, js/sons.js, perfil.css, sw.js, HISTORICO.md.
+
 ## 20/12/2026: Nietzsche geme e fala ao ser tocado
 
 - Meu Perfil, card "Companheiro de Mesa": quando a lente é Nietzsche, tocar no retrato faz ele dar um gemido de dor (som sintetizado no aparelho, Web Audio, sem arquivo) e dizer uma de 5 falas, sorteada a cada toque e nunca a mesma duas vezes seguidas. A fala aparece num balão embaixo do retrato e é lida em voz alta pela voz em português do próprio aparelho. Com "Som desligado", só aparece o balão.

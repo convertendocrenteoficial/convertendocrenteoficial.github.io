@@ -399,16 +399,6 @@
 .pf-lente-topo{display:flex;gap:16px;align-items:center;margin-top:12px}
 .pf-lente-retrato{flex:none;display:grid;place-items:center;width:96px;height:120px;border-radius:12px;overflow:hidden;border:1px solid rgba(244,81,92,.4);background:radial-gradient(circle at 50% 35%,#5A0006 0%,#2A0204 55%,#0B0B0B 100%)}
 .pf-lente-retrato img{width:100%;height:100%;object-fit:cover;object-position:50% 0;transform:scale(1.75);transform-origin:50% 22%}
-.pf-lente-falante{flex:none;padding:0;border:0;background:none;border-radius:12px;cursor:pointer;-webkit-tap-highlight-color:transparent}
-.pf-lente-falante:focus-visible{outline:2px solid #F4515C;outline-offset:3px}
-.pf-lente-dor{animation:pf-lente-dor .5s cubic-bezier(.36,.07,.19,.97) both}
-@keyframes pf-lente-dor{0%,100%{transform:none}15%{transform:translateX(-4px) rotate(-3deg) scale(.96)}30%{transform:translateX(4px) rotate(2deg) scale(.96)}45%{transform:translateX(-3px) rotate(-1.5deg)}60%{transform:translateX(2px) rotate(1deg)}80%{transform:translateX(-1px)}}
-.pf-lente-dor .pf-lente-retrato{box-shadow:0 0 0 3px rgba(244,81,92,.55),0 0 22px rgba(244,81,92,.45)}
-.pf-card .pf-lente-balao{position:relative;margin:14px 0 0;padding:12px 14px;border:1px solid rgba(244,81,92,.45);border-radius:14px;background:#1A0A0C;color:#F3F1EF;font:italic 400 clamp(17px,4.6vw,19px)/1.4 var(--f-titulo)}
-.pf-lente-balao::before{content:"";position:absolute;top:-8px;left:38px;width:14px;height:14px;background:#1A0A0C;border-left:1px solid rgba(244,81,92,.45);border-top:1px solid rgba(244,81,92,.45);transform:rotate(45deg)}
-.pf-lente-balao[hidden]{display:none}
-.pf-lente-balao-entra{animation:pf-lente-balao .35s cubic-bezier(.2,.7,.2,1) both}
-@keyframes pf-lente-balao{from{opacity:0;transform:translateY(-6px) scale(.97)}to{opacity:1;transform:none}}
 .pf-lente-mono{font:700 44px/1 var(--f-titulo);color:#E6E1DA;letter-spacing:.02em}
 .pf-card .pf-lente-kicker{color:#F4515C;font:600 11.5px/1.2 var(--f-texto);letter-spacing:.16em;text-transform:uppercase}
 .pf-lente-nome{margin-top:4px;font:700 clamp(26px,7vw,34px)/1.05 var(--f-titulo);color:#F3F1EF}
@@ -450,7 +440,61 @@
 .pf-stories-acoes [hidden]{display:none}
 
 @media (prefers-reduced-motion:reduce){
-  .pf-lente-revela,.pf-lente-revela .pf-lente-retrato,.pf-lente-dor,.pf-lente-balao-entra{animation:none!important}
+  .pf-lente-revela,.pf-lente-revela .pf-lente-retrato{animation:none!important}
   .pf-lente-det summary::after{transition:none}
 }
 @media print{.pf-lente{display:none}}
+
+/* ---------- Nietzsche em pé (js/boneco-nietzsche.js) ---------- */
+.nz-palco{--ix:0;--iy:0;--boca:0;position:relative;display:block;width:100%;max-width:340px;margin:16px auto 0;aspect-ratio:3/4;padding:0;border:1px solid rgba(244,81,92,.35);border-radius:16px;overflow:hidden;background:#0B0B0B;cursor:pointer;perspective:900px;-webkit-tap-highlight-color:transparent;touch-action:manipulation;box-shadow:0 18px 40px rgba(0,0,0,.55),inset 0 0 60px rgba(0,0,0,.6)}
+.nz-palco:focus-visible{outline:2px solid #F4515C;outline-offset:3px}
+.nz-palco.nz-grande{max-width:min(420px,86vw,calc((100dvh - 230px) * .75))}
+.nz-camada{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;pointer-events:none;user-select:none;-webkit-user-select:none}
+.nz-fundo{transform:scale(1.04) translate3d(calc(var(--ix) * -.25px),calc(var(--iy) * .25px),0);transition:transform .6s ease-out;filter:brightness(.92)}
+.nz-velas{position:absolute;inset:0;pointer-events:none;mix-blend-mode:screen;background:radial-gradient(circle at 14% 46%,rgba(255,170,80,.28),transparent 14%),radial-gradient(circle at 86% 46%,rgba(255,170,80,.28),transparent 14%),radial-gradient(circle at 28% 51%,rgba(255,160,70,.18),transparent 9%);animation:nz-velas 2.6s steps(14) infinite}
+@keyframes nz-velas{0%,100%{opacity:.75}20%{opacity:1}35%{opacity:.6}50%{opacity:.9}70%{opacity:.7}85%{opacity:1}}
+.nz-rig{position:absolute;inset:0;transform-style:preserve-3d;transform-origin:50% 86%;transform:rotateY(calc(var(--ix) * 1deg)) rotateX(calc(var(--iy) * 1deg));transition:transform .5s ease-out;animation:nz-balanca 7s ease-in-out infinite}
+@keyframes nz-balanca{0%,100%{rotate:y -3deg}50%{rotate:y 3deg}}
+.nz-respira{position:absolute;inset:0;transform-origin:50% 86%;animation:nz-respira 4.2s ease-in-out infinite;filter:drop-shadow(0 10px 14px rgba(0,0,0,.6))}
+@keyframes nz-respira{0%,100%{transform:scale(1,1)}45%{transform:scale(1.006,1.014) translateY(-.2%)}}
+.nz-cabeca-g{position:absolute;inset:0;transform-origin:50% 40.6%;animation:nz-olha 9s ease-in-out infinite}
+@keyframes nz-olha{0%,100%{transform:rotate(0) translateX(0)}18%{transform:rotate(-2.2deg) translateX(-.4%)}30%{transform:rotate(-2.2deg) translateX(-.4%)}52%{transform:rotate(1.8deg) translateX(.35%)}66%{transform:rotate(1.8deg) translateX(.35%)}80%{transform:rotate(.4deg) translateY(.25%)}}
+.nz-queixo{transform:translateY(calc(var(--boca) * .8%));transition:transform 40ms linear}
+.nz-palpebras{position:absolute;inset:0;pointer-events:none}
+.nz-palp{position:absolute;top:25.6%;width:4.1%;height:2.3%;border-radius:50%;background:radial-gradient(ellipse 60% 75% at 50% 35%,#7a5a4c 0%,#5c3d34 60%,rgba(60,30,26,0) 100%);box-shadow:inset 0 -2px 2px rgba(20,8,6,.7);filter:blur(.3px);transform-origin:50% 0;transform:scaleY(0);transition:transform 70ms ease-in}
+.nz-palp-e{left:44.95%}.nz-palp-d{left:54.75%}
+.nz-pisca .nz-palp{transform:scaleY(1)}
+.nz-dor{position:absolute;inset:0;pointer-events:none;opacity:0;background:radial-gradient(ellipse at 50% 30%,transparent 30%,rgba(148,0,8,.55) 100%)}
+.nz-ai .nz-dor{animation:nz-dor-flash .7s ease-out}
+.nz-ai .nz-respira{animation:nz-ai .6s cubic-bezier(.36,.07,.19,.97),nz-respira 4.2s 0.6s ease-in-out infinite}
+.nz-ai .nz-cabeca-g{animation:nz-ai-cabeca .7s cubic-bezier(.36,.07,.19,.97),nz-olha 9s .7s ease-in-out infinite}
+@keyframes nz-dor-flash{0%{opacity:0}15%{opacity:1}100%{opacity:0}}
+@keyframes nz-ai{0%,100%{transform:none}12%{transform:translateX(-1.4%) scale(.985,.97)}28%{transform:translateX(1.2%) rotate(1deg)}44%{transform:translateX(-.8%)}62%{transform:translateX(.5%)}80%{transform:translateX(-.2%)}}
+@keyframes nz-ai-cabeca{0%,100%{transform:none}14%{transform:rotate(-6deg) translateY(-.6%)}34%{transform:rotate(4deg)}56%{transform:rotate(-2deg)}}
+.pf-card .nz-balao{position:relative;max-width:340px;margin:14px auto 0;padding:12px 14px;border:1px solid rgba(244,81,92,.45);border-radius:14px;background:#1A0A0C;color:#F3F1EF;font:italic 400 clamp(17px,4.6vw,19px)/1.4 var(--f-titulo)}
+.nz-balao{position:relative}
+.nz-balao::before{content:"";position:absolute;top:-8px;left:50%;width:14px;height:14px;margin-left:-7px;background:#1A0A0C;border-left:1px solid rgba(244,81,92,.45);border-top:1px solid rgba(244,81,92,.45);transform:rotate(45deg)}
+.nz-balao[hidden]{display:none}
+.nz-balao-entra{animation:nz-balao .35s cubic-bezier(.2,.7,.2,1) both}
+@keyframes nz-balao{from{opacity:0;transform:translateY(-6px) scale(.97)}to{opacity:1;transform:none}}
+.nz-play-linha{display:flex;justify-content:center;margin-top:10px}
+.nz-play{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:8px 16px 8px 10px;border:1px solid rgba(244,81,92,.55);border-radius:999px;background:#1A0A0C;color:#F3F1EF;font:600 14.5px/1 var(--f-texto);cursor:pointer;-webkit-tap-highlight-color:transparent}
+.nz-play:active{transform:scale(.97)}
+.nz-play:focus-visible{outline:2px solid #F4515C;outline-offset:3px}
+.nz-play-ico{display:grid;place-items:center;width:28px;height:28px;border-radius:50%;background:#940008;color:#fff;font-size:12px;padding-left:2px}
+.nz-dica{margin:8px 0 0;text-align:center;color:#B3AEAA;font:400 13px/1.3 var(--f-texto)}
+
+.nz-revela{position:fixed;inset:0;z-index:1000;display:grid;place-items:center;padding:16px;background:radial-gradient(circle at 50% 30%,#2A0204 0%,#0B0B0B 70%);animation:nz-revela-entra .6s ease-out both;overflow:auto}
+.nz-revela-sai{animation:nz-revela-entra .35s ease-in reverse both}
+@keyframes nz-revela-entra{from{opacity:0}to{opacity:1}}
+.nz-revela-caixa{display:grid;gap:6px;justify-items:center;width:min(460px,100%);text-align:center}
+.nz-revela-kicker{margin:0;color:#F4515C;font:600 12px/1.2 var(--f-texto);letter-spacing:.16em;text-transform:uppercase}
+.nz-revela-nome{margin:0;color:#F3F1EF;font:700 clamp(26px,7vw,34px)/1.05 var(--f-titulo)}
+.nz-revela .nz-palco{margin-top:10px;animation:nz-surge 1.2s .2s cubic-bezier(.2,.7,.2,1) both}
+@keyframes nz-surge{from{opacity:0;transform:translateY(24px) scale(.94);filter:blur(6px)}to{opacity:1;transform:none;filter:none}}
+.nz-revela .nz-balao{max-width:420px;margin:12px 0 0;padding:12px 14px;border:1px solid rgba(244,81,92,.45);border-radius:14px;background:#1A0A0C;color:#F3F1EF;font:italic 400 clamp(17px,4.6vw,20px)/1.4 var(--f-titulo)}
+.nz-revela-acoes{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;margin-top:12px}
+
+@media (prefers-reduced-motion:reduce){
+  .nz-velas,.nz-rig,.nz-respira,.nz-cabeca-g,.nz-revela,.nz-revela .nz-palco,.nz-ai .nz-respira,.nz-ai .nz-cabeca-g{animation:none!important}
+}

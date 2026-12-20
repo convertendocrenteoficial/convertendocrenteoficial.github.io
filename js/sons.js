@@ -132,50 +132,6 @@ const SONS = {
     tom(c, { freq: 110, ate: 60, dur: 0.4, vol: 0.07 });
     sopro(c, { dur: 0.3, vol: 0.03, de: 2000, ate: 300 });
   },
-  // Retrato que fala (Meu Perfil): gemido curto de dor, voz sintetizada com formantes de "ai/uh".
-  // Cada toque sai um pouco diferente (altura e duração variam).
-  gemido: (c) => {
-    const t = c.currentTime;
-    const dur = 0.55 + Math.random() * 0.25;
-    const f0 = 150 + Math.random() * 40;
-    const o = c.createOscillator();
-    o.type = "sawtooth";
-    o.frequency.setValueAtTime(f0 * 0.9, t);
-    o.frequency.linearRampToValueAtTime(f0 * 1.25, t + 0.08);
-    o.frequency.exponentialRampToValueAtTime(f0 * 0.62, t + dur);
-    // Tremor na voz.
-    const lfo = c.createOscillator();
-    const lfoG = c.createGain();
-    lfo.frequency.value = 7 + Math.random() * 3;
-    lfoG.gain.value = f0 * 0.04;
-    lfo.connect(lfoG).connect(o.frequency);
-    const g = c.createGain();
-    g.gain.setValueAtTime(0.0001, t);
-    g.gain.exponentialRampToValueAtTime(0.22, t + 0.05);
-    g.gain.setValueAtTime(0.2, t + dur * 0.45);
-    g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
-    // Formantes: "a" abrindo para "u" (dor que se fecha).
-    const saida = c.createGain();
-    saida.gain.value = 0.5;
-    [[800, 330, 9, 1], [1150, 700, 11, 0.6], [2600, 2300, 14, 0.25]].forEach(([de, ate, q, v]) => {
-      const f = c.createBiquadFilter();
-      f.type = "bandpass";
-      f.Q.value = q;
-      f.frequency.setValueAtTime(de, t);
-      f.frequency.exponentialRampToValueAtTime(ate, t + dur);
-      const fg = c.createGain();
-      fg.gain.value = v;
-      g.connect(f).connect(fg).connect(saida);
-    });
-    o.connect(g);
-    saida.connect(mestre);
-    o.start(t);
-    lfo.start(t);
-    o.stop(t + dur + 0.05);
-    lfo.stop(t + dur + 0.05);
-    // Ar saindo junto com o gemido.
-    sopro(c, { dur: dur * 0.9, vol: 0.03, de: 1400, ate: 500, q: 0.6 });
-  },
   erro: (c) => {
     tom(c, { freq: 180, dur: 0.14, vol: 0.05, tipo: "triangle" });
     tom(c, { freq: 150, dur: 0.18, vol: 0.05, ini: 0.12, tipo: "triangle" });
@@ -191,22 +147,6 @@ export function tocar(nome) {
   try {
     SONS[nome](c);
   } catch (_) {}
-}
-
-// Fala uma frase em voz alta (voz do próprio aparelho, em português). Respeita o botão de som.
-export function falar(texto, { atraso = 0 } = {}) {
-  if (!somLigado() || !("speechSynthesis" in window) || typeof SpeechSynthesisUtterance === "undefined") return;
-  const sintese = window.speechSynthesis;
-  sintese.cancel();
-  const u = new SpeechSynthesisUtterance(texto);
-  u.lang = "pt-BR";
-  const vozes = sintese.getVoices() || [];
-  const voz = vozes.find((v) => /^pt[-_]BR/i.test(v.lang)) || vozes.find((v) => /^pt/i.test(v.lang));
-  if (voz) u.voice = voz;
-  u.rate = 0.92;
-  u.pitch = 0.75;
-  if (atraso > 0) setTimeout(() => sintese.speak(u), atraso);
-  else sintese.speak(u);
 }
 
 // Botão "Som ligado / desligado" para colocar nas páginas.
