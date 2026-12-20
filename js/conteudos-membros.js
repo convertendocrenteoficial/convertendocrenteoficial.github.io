@@ -722,6 +722,28 @@ async function carregarAdmin() {
   elListaAdmin.replaceChildren(topo, ...cards);
 }
 
+/* ===================== ANAMNESE (PRIMEIRO ACESSO) ===================== */
+
+// true quando perfis_membros.anamnese_ciclo_atual é 0 ou não existe linha.
+// "Fazer depois" na anamnese adia só nesta sessão do navegador. Erro de rede/tabela: não bloqueia nada.
+async function precisaAnamnese(st) {
+  try {
+    if (sessionStorage.getItem("cc-membros-anamnese-adiada")) return false;
+  } catch (_) {}
+  try {
+    const { data, error } = await getClient().from("perfis_membros").select("anamnese_ciclo_atual").eq("user_id", st.user.id).maybeSingle();
+    if (error) return false;
+    const ciclo = Number(data?.anamnese_ciclo_atual || 0);
+    try {
+      const atual = JSON.parse(localStorage.getItem("cc-membros-perfil") || "{}");
+      localStorage.setItem("cc-membros-perfil", JSON.stringify({ ...atual, ciclo }));
+    } catch (_) {}
+    return ciclo < 1;
+  } catch (_) {
+    return false;
+  }
+}
+
 /* ===================== BARRA DE CONTA, ABAS E ESTADOS ===================== */
 
 function renderBarra(st) {
@@ -741,6 +763,7 @@ function renderBarra(st) {
       "div",
       { class: "membros-logado" },
       el("div", { class: "membros-id" }, el("span", { class: "membros-nome", text: getDisplayName(st.user, st.profile) }), el("span", { class: "role-pill", text: ROLE_LABEL[st.role] || "Membro" })),
+      el("a", { class: "btn-membros btn-meu-perfil", href: "meu-perfil.html", text: "Meu Perfil" }),
       botaoSair()
     )
   );
@@ -811,6 +834,12 @@ async function atualizarTudo(st, { forcar = false } = {}) {
 
   if (!acesso.autorizado) {
     mostrar({ estado: renderEstadoNaoAutorizado(st) });
+    return;
+  }
+
+  // Primeiro acesso de um membro liberado: leva para a Anamnese (Ciclo 1) antes da Área de Membros.
+  if (await precisaAnamnese(st)) {
+    location.replace("anamnese.html");
     return;
   }
 

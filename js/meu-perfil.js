@@ -1,0 +1,433 @@
+// Página "Meu Perfil" (Meu Dossiê) · Ciclo 1. Especificação: docs/spec-anamnese-perfil.md
+// Tudo aqui é montado a partir das respostas do próprio membro (RLS: auth.uid() = user_id).
+// Regras: nenhuma nota única, soma ou ranking; os 5 critérios CC-MET sempre separados;
+// manter, restringir ou mudar uma convicção com o mesmo peso visual.
+
+import { initAuth, getClient, getState, getDisplayName, traduzirErro } from "./auth.js";
+import {
+  CCMET, CICLO_DIAS, HABILIDADES, LEITURAS_ESPELHO, PROTOCOLO, SELOS, SLUG_COFRE, CHAVE_ADIADA,
+  achar, avatarDe, buscarTurma, calmo, diaDoCiclo, espelho, fraseTrilha, guardarLocal, iniciais, proximoPasso,
+} from "./perfil-dados.js";
+
+const raiz = document.querySelector("[data-perfil]");
+
+function el(tag, attrs = {}, ...filhos) {
+  const n = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs)) {
+    if (v === null || v === undefined || v === false) continue;
+    if (k === "class") n.className = v;
+    else if (k === "text") n.textContent = v;
+    else if (k.startsWith("on") && typeof v === "function") n.addEventListener(k.slice(2).toLowerCase(), v);
+    else if (v === true) n.setAttribute(k, "");
+    else n.setAttribute(k, String(v));
+  }
+  for (const f of filhos) if (f !== null && f !== undefined && f !== false) n.append(typeof f === "string" ? document.createTextNode(f) : f);
+  return n;
+}
+function comIcone(classe, html) {
+  const s = el("span", { class: classe, "aria-hidden": "true" });
+  s.innerHTML = html;
+  return s;
+}
+const IC = {
+  cadeado: '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>',
+  aberto: '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 7.5-2"/></svg>',
+  olho: '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M2 12s3.6-6.5 10-6.5S22 12 22 12s-3.6 6.5-10 6.5S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>',
+  olhoFechado: '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M3 3l18 18M10.6 5.6A10 10 0 0 1 12 5.5C18.4 5.5 22 12 22 12a17 17 0 0 1-3.2 4M6.2 7.4A17 17 0 0 0 2 12s3.6 6.5 10 6.5a10 10 0 0 0 4.2-.9"/><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2"/></svg>',
+  check: '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M5 12.5l4.2 4.2L19 7"/></svg>',
+  selo: '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="10" r="6"/><path d="M8.5 15l-1.5 6 5-2.5 5 2.5-1.5-6"/></svg>',
+};
+
+let usuario, perfil, ciclo, sensiveis, progresso;
+let cardIdx = 0;
+function card(classe, ...filhos) {
+  const c = el("section", { class: `pf-card ${classe || ""}`.trim() }, ...filhos);
+  if (!calmo()) {
+    c.classList.add("pf-entra");
+    c.style.setProperty("--i", String(cardIdx++));
+  }
+  return c;
+}
+
+/* ---------- 1. Hero ---------- */
+function hero(turma) {
+  const nome = perfil?.nome || getDisplayName(usuario, getState().profile);
+  const avatar = el("div", { class: "pf-avatar" });
+  const foto = perfil?.avatar_url || avatarDe(usuario);
+  if (foto) {
+    const img = el("img", { src: foto, alt: "", referrerpolicy: "no-referrer", width: "76", height: "76" });
+    img.addEventListener("error", () => avatar.replaceChildren(document.createTextNode(iniciais(nome))));
+    avatar.append(img);
+  } else avatar.textContent = iniciais(nome);
+
+  const dia = diaDoCiclo(perfil?.anamnese_concluida_em);
+  const trilhaFill = el("i");
+  const hab = achar(HABILIDADES, perfil?.habilidade_foco);
+  const sec = el(
+    "section",
+    { class: `pf-hero${calmo() ? "" : " pf-entra"}`, "aria-labelledby": "pf-nome", style: "--i:0" },
+    el(
+      "div",
+      { class: "pf-id" },
+      avatar,
+      el(
+        "div",
+        {},
+        el("p", { class: "dossie-kicker", text: "Meu Dossiê" }),
+        el("h1", { class: "pf-nome", id: "pf-nome", text: nome }),
+        el(
+          "div",
+          { class: "pf-selos-id" },
+          turma ? el("span", { class: "pf-chip vermelho", text: turma }) : null,
+          el("span", { class: "pf-chip", text: (perfil?.estagio || "semente").replace(/^./, (c) => c.toUpperCase()) })
+        )
+      )
+    ),
+    el(
+      "div",
+      { class: "pf-ciclo" },
+      el("div", { class: "pf-ciclo-topo" }, el("b", { text: `Ciclo 1 · Dia ${dia} de ${CICLO_DIAS}` }), el("span", { text: `${CICLO_DIAS - dia} dias pela frente` })),
+      el("div", { class: "an-trilha", role: "progressbar", "aria-label": "Dias do ciclo", "aria-valuemin": "1", "aria-valuemax": String(CICLO_DIAS), "aria-valuenow": String(dia) }, trilhaFill)
+    ),
+    hab
+      ? el(
+          "div",
+          { class: "pf-trilha-selo" },
+          el("span", { text: "Trilha do Ciclo" }),
+          el("strong", { text: hab.trilha }),
+          el("p", { text: fraseTrilha(perfil?.objetivo_comunidade, hab.v) })
+        )
+      : null
+  );
+  cardIdx = 1;
+  animarLargura(trilhaFill, (dia / CICLO_DIAS) * 100);
+  return sec;
+}
+
+function animarLargura(elemento, pct) {
+  const fazer = () => (elemento.style.width = `${Math.max(0, Math.min(100, pct)).toFixed(1)}%`);
+  if (calmo()) fazer();
+  else requestAnimationFrame(() => setTimeout(fazer, 350));
+}
+
+/* ---------- 2. Próximo passo ---------- */
+function cardProximoPasso() {
+  const p = proximoPasso(perfil?.tempo_semanal, perfil?.objetivo_comunidade);
+  return card(
+    "pf-passo",
+    el("p", { class: "pf-rotulo", text: "Seu próximo passo recomendado" }),
+    el("p", { class: "dossie-kicker", style: "color:var(--texto-2)", text: p.kicker }),
+    el("h3", { text: p.t }),
+    el("p", { text: p.d }),
+    el("a", { class: "an-btn", href: "conteudos.html#analises", text: p.cta })
+  );
+}
+
+/* ---------- 3. Régua CC-MET ---------- */
+function cardRegua() {
+  const notas = ciclo?.bloco_c?.ccmet || {};
+  const lista = el("div", { class: "pf-regua" });
+  CCMET.forEach((c, i) => {
+    const v = Number(notas[c.k]) || 0;
+    const fill = el("i");
+    const nota = el(
+      "div",
+      { class: "pf-crit-nota", id: `nota-${c.k}`, hidden: true },
+      el("span", {}, el("b", { text: "O que avalia: " }), c.avalia),
+      el("span", {}, el("b", { text: "Na frase do desafio: " }), c.leitura),
+      el("span", { text: comparar(v, c.ref) })
+    );
+    const botao = el(
+      "button",
+      { type: "button", class: "pf-crit-bt", "aria-expanded": "false", "aria-controls": `nota-${c.k}` },
+      el("span", { class: "pf-crit-topo" }, el("span", { text: c.t }), el("small", { text: v ? `Você: ${v} de 5 · Referência: ${c.ref}` : "Sem resposta" })),
+      el("span", { class: "pf-barra", "aria-hidden": "true" }, fill, el("span", { class: "ref", style: `left:${(c.ref / 5) * 100}%` }))
+    );
+    const item = el("div", { class: "pf-crit" }, botao, nota);
+    botao.addEventListener("click", () => {
+      const abrir = nota.hidden;
+      nota.hidden = !abrir;
+      botao.setAttribute("aria-expanded", String(abrir));
+      item.classList.toggle("aberto", abrir);
+    });
+    lista.append(item);
+    if (calmo()) fill.style.width = `${(v / 5) * 100}%`;
+    else setTimeout(() => (fill.style.width = `${(v / 5) * 100}%`), 500 + i * 120);
+  });
+  return card(
+    "",
+    el("p", { class: "pf-rotulo", text: "Sua Régua CC-MET · Ciclo 1" }),
+    el("p", { text: "Como você calibrou o argumento do desafio, critério por critério. Os cinco ficam separados de propósito: um argumento pode ser forte num e fraco no outro. Toque em um critério para abrir a nota." }),
+    lista,
+    el("div", { class: "pf-legenda", "aria-hidden": "true" }, el("span", { class: "sua", text: "Sua calibração" }), el("span", { class: "refl", text: "Referência pedagógica" }))
+  );
+}
+
+function comparar(v, ref) {
+  if (!v) return "";
+  const d = v - ref;
+  if (Math.abs(d) <= 1) return "Sua leitura ficou perto da referência. Esse é um hábito em prática.";
+  if (d > 1) return "Você deu mais força a este critério do que a referência. Ponto de treino: perguntar se a razão realmente sustenta a conclusão, e não só se ela soa bem.";
+  return "Você foi mais exigente que a referência aqui. Vale conferir se a frase não está cumprindo este critério melhor do que pareceu.";
+}
+
+/* ---------- 4. Espelho de calibração ---------- */
+function cardEspelho() {
+  const e = espelho(ciclo?.bloco_b, ciclo?.bloco_c);
+  const leitura = LEITURAS_ESPELHO[e.tipo];
+  const firmeza = e.mediaHabitos >= 4.5 ? "Hábitos que você já sente firmes" : e.mediaHabitos >= 3.5 ? "Hábitos em construção" : "Hábitos que você quer firmar";
+  const praticaTxt = `${e.alc} de 3 alcances lidos como o gabarito · ${e.perto} de 5 critérios perto da referência`;
+  return card(
+    "",
+    el("p", { class: "pf-rotulo", text: "Espelho de calibração: autoavaliação × prática" }),
+    el(
+      "div",
+      { class: "pf-espelho-cols" },
+      el("div", { class: "pf-espelho-col" }, el("small", { text: "Autoavaliação" }), el("strong", { text: firmeza }), el("strong", { text: `Confiança marcada: ${e.conf}%` })),
+      el("span", { class: "pf-espelho-x", "aria-hidden": "true", text: "×" }),
+      el("div", { class: "pf-espelho-col" }, el("small", { text: "Prática (itens 13 e 14)" }), el("strong", { text: praticaTxt }))
+    ),
+    el("div", { class: "pf-leitura" }, el("h4", { text: leitura.t }), el("p", { text: leitura.d })),
+    el(
+      "div",
+      { class: "pf-duo" },
+      el("div", {}, el("h5", { text: "Ponto forte" }), el("strong", { text: e.forte.t }), el("p", { text: e.forte.d })),
+      el("div", {}, el("h5", { text: "Hábito-foco dos 90 dias" }), el("strong", { text: e.foco.t }), el("p", { text: e.foco.d }))
+    )
+  );
+}
+
+/* ---------- 5. Cofre da Convicção ---------- */
+function cardCofre() {
+  const c = card("pf-cofre");
+  desenharCofre(c);
+  return c;
+}
+
+function desenharCofre(c) {
+  const texto = sensiveis?.conviccao_em_exame?.trim() || "";
+  const topo = el("div", { class: "pf-cofre-topo" }, comIcone("cadeado", IC.cadeado), el("div", {}, el("p", { class: "pf-rotulo", style: "margin:0", text: "Privado · só você enxerga" }), el("h3", { text: "Cofre da Convicção em Exame" })));
+
+  let bloco;
+  if (texto) {
+    const quote = el("blockquote", { text: texto, "aria-hidden": "true" });
+    const caixa = el("div", { class: "pf-conviccao" }, quote);
+    const icone = el("span", { "aria-hidden": "true" });
+    const rot = el("span", { text: "Revelar" });
+    const bt = el("button", { type: "button", class: "an-btn-2 pf-revelar", "aria-pressed": "false" }, icone, rot);
+    const pintar = (aberta) => {
+      caixa.classList.toggle("revelada", aberta);
+      quote.setAttribute("aria-hidden", String(!aberta));
+      icone.innerHTML = aberta ? IC.olhoFechado : IC.olho;
+      rot.textContent = aberta ? "Ocultar" : "Revelar";
+      bt.setAttribute("aria-pressed", String(aberta));
+    };
+    pintar(false);
+    bt.addEventListener("click", () => pintar(!caixa.classList.contains("revelada")));
+    bloco = el("div", {}, caixa, bt);
+  } else {
+    bloco = formConviccao(c);
+  }
+
+  // Checklist (Zeigarnik): salva em tempo real em progresso_conteudos.
+  const passos = progresso?.protocolo_passos || {};
+  const contador = el("b", { text: "" });
+  const atualizarContador = () => {
+    const n = PROTOCOLO.filter((p) => passos[p.k]).length;
+    contador.textContent = `${n}/6`;
+    document.querySelector('[data-selo="protocolo"]')?.classList.toggle("ativo", n === 6);
+  };
+  const msg = el("p", { class: "an-erro", role: "status" });
+  const itens = PROTOCOLO.map((p, i) => {
+    const input = el("input", { type: "checkbox", name: p.k });
+    input.checked = Boolean(passos[p.k]);
+    input.addEventListener("change", async () => {
+      passos[p.k] = input.checked;
+      atualizarContador();
+      msg.textContent = "";
+      const { error } = await getClient()
+        .from("progresso_conteudos")
+        .upsert({ user_id: usuario.id, conteudo_slug: SLUG_COFRE, protocolo_passos: passos, concluido: PROTOCOLO.every((x) => passos[x.k]) }, { onConflict: "user_id,conteudo_slug" });
+      if (error) {
+        input.checked = !input.checked;
+        passos[p.k] = input.checked;
+        atualizarContador();
+        msg.textContent = `Não salvou agora: ${traduzirErro(error)}`;
+      } else progresso = { ...(progresso || {}), protocolo_passos: { ...passos } };
+    });
+    const check = el("span", { class: "pf-check", "aria-hidden": "true" });
+    check.innerHTML = IC.check;
+    return el("label", { class: "pf-passo-item" }, input, check, el("div", {}, el("strong", { text: `${i + 1}. ${p.t}` }), el("span", { text: p.d })));
+  });
+  atualizarContador();
+
+  c.replaceChildren(
+    topo,
+    bloco,
+    el(
+      "div",
+      { class: "pf-protocolo" },
+      el("div", { class: "pf-protocolo-topo" }, el("p", { class: "pf-rotulo", style: "margin:0", text: "Protocolo de 5 Passos + Hipótese Concorrente" }), contador),
+      ...itens,
+      msg
+    ),
+    el("p", { class: "pf-nota", text: "Ao fim dos 90 dias, você registra o desfecho. As três saídas valem o mesmo:" }),
+    el("div", { class: "pf-desfechos", "aria-label": "Desfechos possíveis, todos com o mesmo valor" }, el("span", { text: "Manteve" }), el("span", { text: "Restringiu" }), el("span", { text: "Mudou" }))
+  );
+}
+
+function formConviccao(c) {
+  const wrap = el("div", { class: "pf-conviccao" });
+  const abrir = el("button", { type: "button", class: "an-btn-2", text: "Escolher uma convicção agora" });
+  wrap.append(el("p", { text: "Você ainda não escolheu uma convicção para examinar neste ciclo. É opcional, privado e só você enxerga." }), abrir);
+  abrir.addEventListener("click", () => {
+    const consent = el("input", { type: "checkbox" });
+    const area = el("textarea", { rows: "3", maxlength: "600", disabled: true });
+    consent.addEventListener("change", () => (area.disabled = !consent.checked));
+    const erro = el("p", { class: "an-erro", role: "alert" });
+    const salvar = el("button", { type: "button", class: "an-btn", text: "Trancar no Cofre" });
+    salvar.addEventListener("click", async () => {
+      erro.textContent = "";
+      if (!consent.checked) return (erro.textContent = "Para guardar, marque a autorização acima.");
+      const texto = area.value.trim();
+      if (texto.length < 3) return (erro.textContent = "Escreva a convicção numa frase.");
+      salvar.disabled = true;
+      const agora = new Date().toISOString();
+      const { error } = await getClient()
+        .from("anamnese_dados_sensiveis")
+        .upsert({ user_id: usuario.id, consentimento_lgpd: true, consentimento_em: sensiveis?.consentimento_em || agora, conviccao_em_exame: texto.slice(0, 600) }, { onConflict: "user_id" });
+      if (error) {
+        salvar.disabled = false;
+        erro.textContent = traduzirErro(error);
+        return;
+      }
+      sensiveis = { ...(sensiveis || {}), consentimento_lgpd: true, conviccao_em_exame: texto };
+      desenharCofre(c);
+    });
+    wrap.replaceChildren(
+      el("label", { class: "an-consent", style: "margin-top:0" }, consent, el("span", { text: "Autorizo salvar minhas respostas abaixo apenas para personalizar meu percurso privado (LGPD). Posso apagar com 1 clique quando quiser." })),
+      el("label", { class: "an-campo", style: "margin-top:12px" }, el("span", { text: "Escolha 1 convicção sua que você aceita colocar na mesa nos próximos 90 dias (só você enxerga isso):" }), area),
+      erro,
+      el("div", { style: "margin-top:12px" }, salvar)
+    );
+  });
+  return wrap;
+}
+
+/* ---------- 6. Selos + rodapé LGPD ---------- */
+function cardSelos() {
+  const feitos = PROTOCOLO.filter((p) => progresso?.protocolo_passos?.[p.k]).length;
+  const ativos = { anamnese: true, debate: false, protocolo: feitos === 6, reavaliacao: Boolean(ciclo?.desfecho_conviccao) };
+  return card(
+    "",
+    el("p", { class: "pf-rotulo", text: "Selos da sua jornada" }),
+    el("p", { text: "Sem comparação com ninguém: cada selo marca um passo seu contra o seu próprio ponto de partida." }),
+    el(
+      "div",
+      { class: "pf-selos" },
+      ...SELOS.map((s) => {
+        const icone = el("span", { class: "pf-selo-icone", "aria-hidden": "true" });
+        icone.innerHTML = ativos[s.k] ? IC.selo : IC.cadeado;
+        return el(
+          "div",
+          { class: `pf-selo${ativos[s.k] ? " ativo" : ""}`, "data-selo": s.k, "aria-label": `${s.t}: ${ativos[s.k] ? "conquistado" : "ainda trancado"}` },
+          icone,
+          el("strong", { text: s.t }),
+          el("small", { text: s.d })
+        );
+      })
+    )
+  );
+}
+
+function rodapeLgpd() {
+  const dialog = el("dialog", { class: "pf-dialog", "aria-labelledby": "pf-apagar-t" });
+  const status = el("p", { class: "an-erro", role: "status" });
+  const sim = el("button", { type: "button", class: "btn-apagar-sim", text: "Apagar agora" });
+  const nao = el("button", { type: "button", class: "an-btn-2", text: "Cancelar", onClick: () => dialog.close() });
+  dialog.append(
+    el(
+      "div",
+      { class: "pf-dialog-corpo" },
+      el("h2", { id: "pf-apagar-t", text: "Apagar seus dados sensíveis?" }),
+      el("p", { text: "Isso apaga de vez as respostas da Trajetória pessoal (Bloco A) e a convicção do seu Cofre. Sua conta, seu acesso, sua régua e seu checklist continuam." }),
+      status,
+      el("div", { class: "pf-dialog-acoes" }, nao, sim)
+    )
+  );
+  sim.addEventListener("click", async () => {
+    sim.disabled = true;
+    status.textContent = "";
+    const { error } = await getClient().from("anamnese_dados_sensiveis").delete().eq("user_id", usuario.id);
+    sim.disabled = false;
+    if (error) {
+      status.textContent = traduzirErro(error);
+      return;
+    }
+    sensiveis = null;
+    dialog.close();
+    const cofre = document.querySelector(".pf-cofre");
+    if (cofre) desenharCofre(cofre);
+    aviso.textContent = "Pronto: seus dados sensíveis foram apagados. Sua conta continua ativa.";
+  });
+  document.body.append(dialog);
+  const aviso = el("p", { role: "status", "aria-live": "polite" });
+  return el(
+    "footer",
+    { class: "pf-lgpd", "aria-labelledby": "pf-lgpd-t" },
+    el("h2", { id: "pf-lgpd-t", text: "Privacidade & LGPD" }),
+    el("p", { text: "Suas respostas são suas: ninguém da comunidade vê o seu dossiê. O planejamento das pautas usa só contagens anônimas da turma." }),
+    el("button", { type: "button", class: "btn-apagar", text: "Apagar meus dados sensíveis (Bloco A e Convicção)", onClick: () => dialog.showModal() }),
+    aviso,
+    el("p", {}, el("a", { href: "privacidade.html", style: "color:var(--texto-2)", text: "Política de privacidade" }))
+  );
+}
+
+/* ---------- início ---------- */
+function estado(texto, tipo = "", ...extra) {
+  const p = el("p", { class: "dossie-msg", text: texto });
+  if (tipo) p.dataset.tipo = tipo;
+  raiz.replaceChildren(p, ...extra);
+}
+
+(async () => {
+  await initAuth();
+  const st = getState();
+  if (!st.configured) return estado(st.configError || "Área de Membros indisponível no momento.", "erro");
+  if (!st.user) {
+    location.replace("conteudos.html#entrar");
+    return;
+  }
+  usuario = st.user;
+  const client = getClient();
+  const [p, c, s, g] = await Promise.all([
+    client.from("perfis_membros").select("*").eq("user_id", usuario.id).maybeSingle(),
+    client.from("anamnese_ciclos").select("*").eq("user_id", usuario.id).eq("ciclo_num", 1).maybeSingle(),
+    client.from("anamnese_dados_sensiveis").select("*").eq("user_id", usuario.id).maybeSingle(),
+    client.from("progresso_conteudos").select("*").eq("user_id", usuario.id).eq("conteudo_slug", SLUG_COFRE).maybeSingle(),
+  ]);
+  if (p.error) return estado(`Não deu para abrir o seu dossiê agora. ${traduzirErro(p.error)}`, "erro");
+  perfil = p.data;
+  ciclo = c.data;
+  sensiveis = s.data;
+  progresso = g.data;
+  if (!perfil || !(perfil.anamnese_ciclo_atual >= 1) || !ciclo) {
+    try {
+      sessionStorage.removeItem(CHAVE_ADIADA);
+    } catch (_) {}
+    location.replace("anamnese.html");
+    return;
+  }
+  const turma = perfil.turma || (await buscarTurma(usuario, st.profile));
+  guardarLocal({ ciclo: perfil.anamnese_ciclo_atual, turma: turma || "" });
+  try {
+    sessionStorage.removeItem("cc-membros-perfil-novo");
+  } catch (_) {}
+
+  cardIdx = 0;
+  raiz.replaceChildren(
+    hero(turma),
+    el("div", { class: "pf-grade" }, cardProximoPasso(), cardRegua(), cardEspelho(), cardCofre(), cardSelos()),
+    rodapeLgpd()
+  );
+})();

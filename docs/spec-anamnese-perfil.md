@@ -1,0 +1,146 @@
+# Especificação · Anamnese Interativa + "Meu Perfil" (Meu Dossiê)
+
+Referência permanente para as próximas sprints da Área de Membros de convertendocrente.com.br.
+Versão 1 · 20/12/2026 · Ciclo 1 · Régua CC-MET 1.2-RC2.1.
+
+Arquivos que implementam esta especificação:
+
+| Arquivo | Papel |
+| --- | --- |
+| `supabase/migrations/20261220090000_anamnese_perfil.sql` | Tabelas, RLS, view anônima e RPC de admin |
+| `anamnese.html` + `js/anamnese.js` | Anamnese Interativa (4 etapas, 16 itens) |
+| `meu-perfil.html` + `js/meu-perfil.js` | Página "Meu Perfil" personalizada |
+| `js/perfil-dados.js` | Itens da anamnese, gabaritos, trilhas e leitura do espelho (fonte única) |
+| `perfil.css` | Visual compartilhado das duas páginas |
+| `js/conteudos-membros.js` | Redireciona para a anamnese no primeiro acesso |
+| `navegacao.js` | Atalho "Meu Perfil" no cabeçalho (foto/iniciais + selo da turma) |
+
+---
+
+## 1. Direção visual, animações e gatilhos de UX
+
+- Estética: identidade editorial dark do site (fundo escuro profundo, detalhes em vermelho carmesim, bordas finas sutis, tipografia editorial de alto contraste, mobile-first). Visual de "dossiê intelectual exclusivo". **Zero confete, zero gamificação infantil.**
+- Micro-animações em CSS/JS leve, todas desligadas com `prefers-reduced-motion`:
+  - Transição suave entre etapas da anamnese (slide/fade), barra de progresso contínua no topo, cartões clicáveis com estado ativo elegante (escala sutil + borda vermelha).
+  - Micro-feedback contextual de 1 linha ao avançar (ex.: "Ritmo registrado — vamos ajustar suas recomendações a isso").
+  - Tela de transição de ~1,8 s ao clicar em "Gerar meu perfil" (Labor Illusion) com 3 frases sequenciais: "Organizando seu ritmo de estudo…", "Calibrando sua régua CC-MET…", "Montando seu dossiê exclusivo do Ciclo 1…". Depois, o perfil entra com cards escalonados.
+  - Preenchimento animado das 5 barras do CC-MET e do checklist do Protocolo de 5 Passos (Zeigarnik).
+  - "Cofre da Convicção": texto privado borrado (blur) por padrão, botão "Revelar" (ícone de olho).
+
+## 2. Regras inegociáveis de método (CC-MET 1.2-RC2.1) e LGPD
+
+- Nunca exibir nota única/soma total, ranking entre membros ou rótulo de inteligência/crença.
+- Os 5 critérios do CC-MET (Clareza, Relevância, Suficiência, Força Inferencial, Exatidão) aparecem **sempre separados**.
+- Manter, restringir ou mudar uma convicção têm exatamente o mesmo peso visual e o mesmo valor.
+- Linguagem pedagógica e construtiva ("hábito em prática", "ponto de treino"), nunca diagnóstico psicológico ("você tem viés X").
+- LGPD (Art. 5º II e Art. 11): respostas do Bloco A (religião/trajetória) e a convicção livre (16b) são dados pessoais sensíveis.
+  - Ficam em tabela própria (`anamnese_dados_sensiveis`) com RLS estrito `auth.uid() = user_id`.
+  - Exigem checkbox de consentimento específico **desmarcado por padrão**.
+  - Botão claro para pular, sem nenhum bloqueio de acesso.
+  - Botão no rodapé do perfil para apagar esses dados em 1 clique, mantendo a conta ativa.
+
+## 3. Banco de dados (Supabase, projeto `paerpofwmlgeiqjwltmf`)
+
+RLS habilitado em todas as tabelas.
+
+1. `perfis_membros`: `user_id` (PK, ref `auth.users`), `nome`, `avatar_url`, `turma`, `estagio` (default `'semente'`), `tempo_semanal`, `objetivo_comunidade`, `habilidade_foco`, `anamnese_ciclo_atual` (int default 0), `anamnese_concluida_em` (timestamptz), `updated_at`. RLS: só `auth.uid() = user_id`.
+2. `anamnese_dados_sensiveis`: `user_id` (PK, ref `auth.users`), `consentimento_lgpd` (bool), `consentimento_em` (timestamptz), `posicao_atual`, `mudou_infancia`, `influencias` (text[]), `conviccao_em_exame` (text), `updated_at`. RLS estrito: só `auth.uid() = user_id` para SELECT/INSERT/UPDATE/DELETE. Nem o admin lê.
+3. `anamnese_ciclos`: `id` (uuid PK), `user_id`, `ciclo_num` (int), `bloco_b` (jsonb, 7 itens), `bloco_c` (jsonb: alcance, 5 critérios CC-MET separados, justificativa curta, `confianca_pct`), `desfecho_conviccao` (`'manteve' | 'restringiu' | 'mudou'`, nullable), `desfecho_justificativa` (nullable), `created_at`. Único por (`user_id`, `ciclo_num`). RLS: só `auth.uid() = user_id`.
+4. `progresso_conteudos`: `id` (uuid PK), `user_id`, `conteudo_slug`, `concluido` (bool), `protocolo_passos` (jsonb default `'{}'`), `updated_at`. Unique (`user_id`, `conteudo_slug`). RLS: só `auth.uid() = user_id`. O checklist do Cofre usa o slug `cofre-ciclo-1`.
+5. View `vw_turma_pautas_anon`: contagens anônimas (sem `user_id` nem e-mail) de objetivos, tempo semanal, habilidades-foco e critérios CC-MET, para planejar pautas. Acesso só para `service_role` (revogada de `anon`/`authenticated`). O admin lê pela RPC `cc_turma_pautas_anon()`, que confere `cc_eh_admin()`.
+
+### Formato do JSON
+
+```json
+// anamnese_ciclos.bloco_b — escala 1 a 6 (sem ponto neutro)
+{ "i6": 1-6, "i7": 1-6, "i8": 1-6, "i9": 1-6, "i10": 1-6, "i11": 1-6, "i12": 1-6 }
+
+// anamnese_ciclos.bloco_c
+{
+  "alcance": { "a": "possibilidade|frequencia|garantia", "b": "...", "c": "..." },
+  "alcance_justificativa": "texto curto opcional (item 13)",
+  "ccmet": { "clareza": 1-5, "relevancia": 1-5, "suficiencia": 1-5, "forca_inferencial": 1-5, "exatidao": 1-5 },
+  "confianca_pct": 50-100
+}
+
+// progresso_conteudos.protocolo_passos (slug cofre-ciclo-1)
+{ "p1": true, "p2": false, ... "p6": false }
+```
+
+## 4. Fluxo automático de entrada
+
+- Logo após o login (Google ou código por e-mail), a página Conteúdos lê `perfis_membros.anamnese_ciclo_atual`.
+- Se for 0 (ou não houver linha), redireciona para `anamnese.html`.
+- Ao concluir: grava no Supabase, `anamnese_ciclo_atual = 1`, `anamnese_concluida_em = now()`, roda a transição de montagem do dossiê e leva direto para `meu-perfil.html`.
+- Nos acessos seguintes, entra direto na Área de Membros; o cabeçalho mostra o atalho "Meu Perfil" (foto do Google ou iniciais + selo da turma).
+- A anamnese tem um link discreto "Fazer depois", que só adia o redirecionamento nesta sessão do navegador (não bloqueia acesso a nada).
+
+## 5. As 4 etapas da anamnese (16 itens)
+
+Abertura: "Vamos montar o seu dossiê de estudo. Não medimos fé nem inteligência, e ninguém aqui é ranqueado contra ninguém — a única régua é a sua própria evolução."
+
+### Etapa 1 — Seu Ritmo e Contexto (Bloco A)
+
+- 4. "Quanto tempo real por semana você consegue dedicar sem se frustrar?" (< 30 min | 30 a 60 min | 1 a 2h | Mais de 2h)
+- 5. "O que você mais busca aqui dentro?" (Aprender a argumentar | Entender minha fé/visão | Conversar com quem pensa diferente | Sair de dúvidas | Montar repertório)
+- Bloco colapsável com cadeado: "Trajetória pessoal (100% opcional e privado)"
+  - Checkbox desmarcado: "Autorizo salvar minhas respostas abaixo apenas para personalizar meu percurso privado (LGPD). Posso apagar com 1 clique quando quiser."
+  - Botão secundário: "Pular bloco opcional e continuar"
+  - Itens 1–3 só liberam com o checkbox marcado:
+    1. "Hoje você se descreve como:" (Crente praticante | Crente sem igreja | Em dúvida | Sem religião | Outro | Prefiro não informar)
+    2. "Essa posição é a mesma da sua infância?" (Sim | Mudou uma vez | Mudou mais de uma vez | Prefiro não informar)
+    3. "O que mais influenciou sua posição atual?" (múltipla: Família | Igreja/comunidade | Leitura/estudo | Experiência pessoal | Amigos | Crise ou perda | Outro)
+
+### Etapa 2 — Seus Hábitos de Raciocínio (Bloco B · 1 a 6, sem ponto neutro)
+
+1 = Discordo totalmente → 6 = Concordo totalmente.
+
+- 6. "Quando alguém critica uma convicção importante minha, costumo sentir como um ataque pessoal." (reverso no espelho)
+- 7. "Quando ouço um argumento contra a minha posição, procuro reconstruir a melhor versão dele antes de responder."
+- 8. "Exijo das ideias com que concordo o mesmo nível de prova que exijo das ideias de que discordo."
+- 9. "Consigo dizer claramente que tipo de evidência ou argumento me faria revisar uma convicção importante."
+- 10. "Se uma crença me traz paz ou sentido, isso já pesa mais para mim do que saber se ela se sustenta." (reverso no espelho)
+- 11. "Antes de concluir algo sobre um grupo inteiro (crentes, ateus, igrejas), penso nos casos que não conheço."
+- 12. "Sei explicar por que confio nas minhas principais fontes de informação — e em quais assuntos não confiaria nelas."
+
+### Etapa 3 — Desafio Prático de Calibração (Bloco C)
+
+- 13. Cenário: "Uma pesquisa entrevistou 200 universitários religiosos e constatou que 60% passaram a questionar ensinamentos da infância no primeiro ano de curso." Botões [Possibilidade] [Frequência] [Garantia]:
+  - A) "A convivência universitária pode levar jovens religiosos a revisar crenças da infância." → Possibilidade
+  - B) "Na amostra entrevistada, a maioria relatou questionamentos no primeiro ano." → Frequência
+  - C) "Todo jovem religioso que entrar na universidade vai abandonar a fé." → Garantia
+  - Campo opcional: "Em uma frase, onde a opção C passa do ponto?"
+- 14. Régua CC-MET (pílulas 1 = fraco a 5 = forte, sem somar): "A maioria das pessoas adota a religião dos pais na infância; portanto, a crença religiosa dessas pessoas não pode ser verdadeira." Clareza | Relevância | Suficiência | Força Inferencial | Exatidão.
+  - Referência pedagógica: Clareza alta e Exatidão plausível na premissa; Relevância, Suficiência e Força Inferencial baixas (falácia genética: a origem de uma ideia não prova sua falsidade).
+  - Referência usada no código: Clareza 5, Relevância 2, Suficiência 1, Força Inferencial 1, Exatidão 4. "Perto da referência" = diferença de até 1 ponto.
+- 15. Slider de confiança, 50% a 100%: "De 50% (chute) a 100% (certeza absoluta), qual sua confiança de que suas calibrações nos itens 13 e 14 acertaram o alvo?"
+
+### Etapa 4 — Seu Compromisso de 90 Dias (Bloco D)
+
+- 16a. "Qual habilidade você quer afiar neste primeiro ciclo de 90 dias?" (Ouvir o outro lado | Argumentar melhor | Checar fontes | Lidar com dúvida | Mudar de ideia sem culpa)
+- 16b. Campo privado e opcional (mesma regra LGPD; fica trancado no Cofre): "Escolha 1 convicção sua que você aceita colocar na mesa nos próximos 90 dias (só você enxerga isso):"
+
+## 6. Página "Meu Perfil"
+
+1. **Hero do membro**: foto do Google ou monograma, nome, selo da turma, estágio (Semente), "Ciclo 1 · Dia X de 90" (contado de `anamnese_concluida_em`). Selo da trilha pela habilidade 16a e frase que liga o objetivo (5) à habilidade:
+   - Ouvir o outro lado → "Trilha do Ciclo: Ouvir sem Armadura"
+   - Argumentar melhor → "Trilha do Ciclo: Afiar a Argumentação"
+   - Checar fontes → "Trilha do Ciclo: Curadoria de Fontes"
+   - Lidar com dúvida → "Trilha do Ciclo: Habitar a Dúvida"
+   - Mudar de ideia sem culpa → "Trilha do Ciclo: Revisar sem Culpa"
+2. **Seu próximo passo recomendado**: pelo tempo (4) + objetivo (5). `< 30 min` → síntese em texto do Debate 03 (~10 min); `30 a 60 min` → síntese + trecho do vídeo; `1 a 2h` ou `+2h` → vídeo completo + análise HTML. CTA para `conteudos.html#analises`.
+3. **Sua Régua CC-MET · Ciclo 1**: 5 barras independentes e animadas (item 14). Tocar abre nota explicando o critério e comparando com a referência da falácia genética. Nenhuma soma.
+4. **Espelho de calibração (autoavaliação × prática)**: autoavaliação = média do Bloco B (itens 6 e 10 invertidos) + confiança; prática = acertos no item 13 (0–3) + critérios do item 14 perto da referência (0–5). Três leituras construtivas:
+   - Calibração alinhada
+   - Confiança à frente da prática (confiança alta e deslize na garantia/alcance ou na falácia genética → convite a desacelerar)
+   - Rigor maior do que a confiança (acertou bem, confiança baixa → boa cautela epistêmica)
+   - Mais 1 ponto forte (maior hábito do Bloco B ou acerto do Bloco C) e 1 hábito-foco (menor hábito do Bloco B) para os 90 dias.
+   - Os números do espelho nunca viram nota única na tela; aparecem como frases.
+5. **Cofre da Convicção em Exame**: cadeado, texto 16b borrado + "Revelar / Ocultar" (ou "Escolher uma convicção agora"). Checklist animado de 6 passos (1. Formular com precisão · 2. Identificar razões · 3. Delimitar alcance · 4. Procurar objeção · 5. Dizer o que faria mudar · 6. Repetir com a hipótese concorrente), progresso `X/6`, salvo em tempo real em `progresso_conteudos`. Nota discreta: ao fim dos 90 dias, registrar se manteve, restringiu ou mudou (mesmo valor para as 3).
+6. **Selos pessoais e rodapé LGPD**: `Anamnese Ciclo 1` desbloqueado; `Primeiro Debate`, `Protocolo Completo` (acende com 6/6) e `Reavaliação 90d` bloqueados. Rodapé "Privacidade & LGPD" com "Apagar meus dados sensíveis (Bloco A e Convicção)" → modal de confirmação → DELETE em `anamnese_dados_sensiveis`, sem deslogar.
+
+## Próximas sprints (ideias registradas, não implementadas)
+
+- Tela de reavaliação aos 90 dias (Ciclo 2) gravando `desfecho_conviccao` e comparando ciclos.
+- Selo "Primeiro Debate" ligado a `progresso_conteudos.concluido` do Debate 03.
+- Painel de pautas para admin lendo `cc_turma_pautas_anon()`.

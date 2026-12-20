@@ -317,6 +317,15 @@ if (ehInicio) {
       return String(m.nome || m.full_name || m.name || (u && u.email ? u.email.split("@")[0] : "") || "Membro").trim();
     };
     const iniciais = (nome) => nome.split(/\s+/).filter(Boolean).slice(0, 2).map((p) => p[0]).join("").toUpperCase() || "M";
+    const fotoDe = (u) => {
+      const m = (u && u.user_metadata) || {};
+      const f = m.avatar_url || m.picture || "";
+      return /^https:\/\//i.test(f) ? f : "";
+    };
+    // Selo da turma e ciclo da anamnese, guardados pela Área de Membros (apagados no "Sair").
+    const lerPerfil = () => {
+      try { return JSON.parse(localStorage.getItem("cc-membros-perfil") || "{}") || {}; } catch (e) { return {}; }
+    };
     const iconePessoa = '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" focusable="false"><circle cx="12" cy="8.5" r="3.6"/><path d="M5 20c.8-3.6 3.6-5.6 7-5.6s6.2 2 7 5.6"/></svg>';
 
     const fechar = () => {
@@ -332,12 +341,30 @@ if (ehInicio) {
       }
       const nome = nomeDe(u);
       const curto = nome.split(/\s+/)[0].slice(0, 14);
+      const extra = lerPerfil();
       conta.innerHTML =
-        '<button type="button" class="conta-botao" aria-expanded="false" aria-haspopup="true"><span class="conta-iniciais" aria-hidden="true"></span><span class="conta-nome"></span></button>' +
-        '<div class="conta-menu" hidden><p class="conta-menu-nome"></p><a href="conteudos.html#analises">Meus conteúdos</a><button type="button" class="conta-sair">Sair</button></div>';
-      conta.querySelector(".conta-iniciais").textContent = iniciais(nome);
+        '<a class="conta-perfil" href="meu-perfil.html">Meu Perfil</a>' +
+        '<button type="button" class="conta-botao" aria-expanded="false" aria-haspopup="true"><span class="conta-iniciais" aria-hidden="true"></span><span class="conta-turma" hidden></span><span class="conta-nome"></span></button>' +
+        '<div class="conta-menu" hidden><p class="conta-menu-nome"></p><a href="meu-perfil.html">Meu Perfil</a><a href="conteudos.html#analises">Meus conteúdos</a><button type="button" class="conta-sair">Sair</button></div>';
+      const bolinha = conta.querySelector(".conta-iniciais");
+      bolinha.textContent = iniciais(nome);
+      const foto = fotoDe(u);
+      if (foto) {
+        const img = new Image();
+        img.alt = "";
+        img.referrerPolicy = "no-referrer";
+        img.onload = () => bolinha.replaceChildren(img);
+        img.src = foto;
+      }
+      if (extra.turma) {
+        const t = conta.querySelector(".conta-turma");
+        t.textContent = String(extra.turma).replace(/^Turma\s*/i, "T");
+        t.title = String(extra.turma);
+        t.hidden = false;
+      }
+      if (location.pathname.endsWith("meu-perfil.html")) conta.querySelector(".conta-perfil").setAttribute("aria-current", "page");
       conta.querySelector(".conta-nome").textContent = curto;
-      conta.querySelector(".conta-menu-nome").textContent = nome;
+      conta.querySelector(".conta-menu-nome").textContent = extra.turma ? nome + " · " + extra.turma : nome;
       const botao = conta.querySelector(".conta-botao");
       botao.setAttribute("aria-label", "Sua conta: " + nome);
       botao.addEventListener("click", (e) => {
@@ -364,7 +391,8 @@ if (ehInicio) {
     document.addEventListener("click", (e) => { if (!conta.contains(e.target)) fechar(); });
     document.addEventListener("keydown", (e) => { if (e.key === "Escape") fechar(); });
     addEventListener("cc-auth", (e) => render(e.detail && e.detail.user));
-    addEventListener("storage", (e) => { if (!e.key || e.key.startsWith("sb-")) render(lerUsuario()); });
+    addEventListener("storage", (e) => { if (!e.key || e.key.startsWith("sb-") || e.key === "cc-membros-perfil") render(lerUsuario()); });
+    addEventListener("cc-perfil", () => render(lerUsuario()));
     render(lerUsuario());
   }
 }
