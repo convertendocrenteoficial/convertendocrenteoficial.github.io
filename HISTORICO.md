@@ -2,6 +2,15 @@
 
 O que mudou em cada envio, do mais novo pro mais antigo.
 
+## 20/12/2026: Visual escuro luminoso e Área de Membros com cara de app (PR A)
+
+- Cores novas no site todo: fundo mais profundo, linhas translúcidas e um vermelho carmesim mais vivo. Os títulos passaram para a fonte Newsreader (guardada no próprio site); a Bodoni ficou só no jogo da home, no Card para Stories e na impressão do Caderno.
+- Logado, Conteúdos e Meu Perfil viram app: no celular, uma barra fixa embaixo com Acervo, Caderno, Régua e Perfil; no computador, a mesma barra fica na lateral esquerda e o cabeçalho fica mais fino. A Anamnese abre sem o menu do site, para foco total. Deslogado, nada muda.
+- Acervo com cards mais limpos e filtros em uma linha que desliza para o lado no celular. No leitor, a troca Modo Escuro/Papel ficou suave, e as reações do Mural respondem na hora.
+- Menu de ícones, arraste lateral, aberturas animadas, olho da Privacidade e jogo continuam como estavam. Nenhum texto mudou.
+- Cache do app atualizado (VERSAO v49).
+- Arquivos: style.css, membros.css (novo), perfil.css, navegacao.js, conteudos.html, js/conteudos-membros.js, js/mural.js, sw.js, newsreader-*.woff2 (novos), fontes-licenca.txt, cabeçalho (preload e theme-color) de todas as páginas, HISTORICO.md.
+
 ## 20/12/2026: Feed da pupila mais sensível e mais nítido
 
 - O feed dentro do olho na Privacidade agora anda 3 vezes mais a cada rolagem da página (dedo ou roda do mouse), então qualquer movimento já aparece.
