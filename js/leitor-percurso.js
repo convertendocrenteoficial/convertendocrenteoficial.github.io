@@ -296,6 +296,37 @@ export function montarSync(caixa, { slug, meta, enviarAoDoc }) {
     caps.forEach((b, i) => b.setAttribute("aria-pressed", String(i === atual)));
   }
 
+  // Telemetria (PR C): uma parte do vídeo conta como concluída quando 70% dela foi assistida
+  // em reprodução contínua (pular para frente não conta). Avisa js/telemetria.js por evento de janela.
+  const partes = meta.capitulos?.length ? meta.capitulos : [{ id: "inteiro", inicio: 0 }];
+  const assistido = new Map();
+  const partesFeitas = new Set();
+  let ultimoT = null;
+  function contarParte(t) {
+    const d = ultimoT == null ? 0 : t - ultimoT;
+    ultimoT = t;
+    if (!(d > 0 && d < 2)) return;
+    let i = -1;
+    partes.forEach((c, k) => {
+      if (t >= c.inicio) i = k;
+    });
+    if (i < 0 || partesFeitas.has(i)) return;
+    let fim = partes[i + 1]?.inicio;
+    if (fim == null) {
+      try {
+        fim = Number(player.getDuration()) || 0;
+      } catch (_) {
+        fim = 0;
+      }
+    }
+    if (!fim) return;
+    assistido.set(i, (assistido.get(i) || 0) + d);
+    if (assistido.get(i) < Math.max(10, fim - partes[i].inicio) * 0.7) return;
+    partesFeitas.add(i);
+    const id = String(partes[i].id || i + 1).toLowerCase().replace(/[^a-z0-9_-]/g, "").slice(0, 30) || String(i + 1);
+    dispatchEvent(new CustomEvent("cc-jornada", { detail: { tipo: "video_parte_concluida", alvo: `${slug}:${id}`, meta: { parte: i + 1 } } }));
+  }
+
   function mostrarAviso(sim) {
     aviso.hidden = !sim;
     painel.classList.toggle("com-aviso", sim);
@@ -310,6 +341,7 @@ export function montarSync(caixa, { slug, meta, enviarAoDoc }) {
       return;
     }
     marcarCapitulo(t);
+    contarParte(t);
     if (meta.pausa && !ignorouPausa && !liberado() && t >= meta.pausa) {
       try {
         player.pauseVideo();
@@ -322,6 +354,7 @@ export function montarSync(caixa, { slug, meta, enviarAoDoc }) {
   function aoMudarEstado(ev) {
     clearInterval(relogio);
     relogio = 0;
+    ultimoT = null;
     if (ev.data === 1) {
       vigiar();
       relogio = setInterval(vigiar, 400);

@@ -828,3 +828,45 @@ body[data-fase="4"] .an-aura i:nth-child(3){opacity:.4}
   .anamnese-viva .an-trilha i,.an-aura i,.an-montagem::after,.an-montagem-caixa{transition:none!important}
   .an-card:active,.an-pilula:active,.an-seg label:active,.anamnese-viva .an-card:has(input:checked):active{transform:none}
 }
+
+/* ===== PR C · Gamificação epistêmica (Sementes, Expedições, histórico de ciclos) ===== */
+.pf-slot[data-slot="sementes-pauta"]{padding:0;border:0}
+.gm-saldo{display:flex;align-items:center;gap:14px;margin:4px 0 12px}
+.gm-saldo strong{display:block;color:var(--texto);font:600 22px/1.15 var(--f-titulo)}
+.gm-saldo small{display:block;margin-top:2px;color:var(--texto-2);font:500 13px/1.3 var(--f-texto)}
+.gm-semente{flex:none;width:40px;height:40px;border-radius:50% 50% 50% 8px;transform:rotate(-45deg);background:radial-gradient(circle at 35% 30%,#8fd18a,#2f7a3a 70%);box-shadow:inset 0 -3px 6px rgba(0,0,0,.35),0 4px 14px rgba(47,122,58,.35)}
+.gm-semana{display:block;height:6px;overflow:hidden;border-radius:6px;background:var(--grafite-2)}
+.gm-semana i{display:block;width:var(--p);height:100%;background:linear-gradient(90deg,#2f7a3a,#8fd18a);transition:width .8s ease}
+.pf-card .gm-como{margin-top:12px;font-size:13.5px}
+.pf-card .gm-aviso{margin-top:12px;padding:10px 12px;border:1px solid rgba(143,209,138,.35);border-radius:10px;background:rgba(47,122,58,.12);color:var(--texto-corpo);font-size:14px}
+.gm-votar{margin-top:14px}
+.pf-slot.gm-exp-slot{border-style:solid;background:var(--grafite);box-shadow:var(--sombra)}
+.pf-slot.gm-exp-slot>p:not(.pf-rotulo){color:var(--texto-2);font:400 15px/1.55 var(--f-texto)}
+.gm-exps{display:grid;gap:10px;margin-top:14px}
+@media (min-width:900px){.gm-exps{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.gm-exp{display:grid;gap:8px;padding:14px;border:1px solid var(--linha);border-radius:12px;background:var(--preto)}
+.gm-exp.ativa{border-color:color-mix(in srgb,var(--vermelho-claro) 45%,transparent)}
+.gm-exp.concluida{border-color:rgba(143,209,138,.4)}
+.gm-exp-topo{display:flex;align-items:flex-start;justify-content:space-between;gap:10px}
+.gm-exp-topo strong{color:var(--texto);font:600 16px/1.3 var(--f-texto)}
+.gm-exp-estado{flex:none;padding:3px 9px;border:1px solid var(--linha-2);border-radius:var(--pilula);color:var(--texto-2);font:600 11px/1.3 var(--f-texto);letter-spacing:.04em;text-transform:uppercase}
+.gm-exp.concluida .gm-exp-estado{border-color:rgba(143,209,138,.5);color:#8fd18a}
+.gm-exp.ativa .gm-exp-estado{border-color:color-mix(in srgb,var(--vermelho-claro) 55%,transparent);color:var(--vermelho-claro-2)}
+.gm-exp>p{margin:0;color:var(--texto-2);font:400 14.5px/1.5 var(--f-texto)}
+.gm-exp-corpo{display:grid;gap:10px;justify-items:start}
+.gm-exp-campo{display:grid;gap:6px;width:100%}
+.gm-exp-campo span{color:var(--texto-corpo);font:500 14px/1.4 var(--f-texto)}
+.gm-exp-campo textarea{width:100%;box-sizing:border-box;min-height:110px;padding:12px;border:1px solid var(--linha-2);border-radius:12px;background:var(--grafite);color:var(--texto-corpo);font:400 16px/1.55 var(--f-texto);resize:vertical}
+.gm-exp-campo textarea:focus{outline:2px solid var(--vermelho-claro);outline-offset:1px}
+.gm-exp-acoes{display:flex;flex-wrap:wrap;align-items:center;gap:10px}
+.gm-msg{min-height:1.2em;margin:0;color:var(--texto-2);font:400 13.5px/1.45 var(--f-texto)}
+.pf-hist{margin-top:14px}
+.pf-card .pf-hist-t{margin-bottom:8px;color:var(--texto-corpo);font-weight:600}
+.pf-hist-tab{width:100%;border-collapse:collapse;font:400 14px/1.4 var(--f-texto)}
+.pf-hist-tab th,.pf-hist-tab td{padding:7px 8px;border-bottom:1px solid var(--linha);text-align:left}
+.pf-hist-tab thead th{color:var(--vermelho-claro);font:600 11px/1.3 var(--f-texto);letter-spacing:.1em;text-transform:uppercase}
+.pf-hist-tab tbody th{color:var(--texto-2);font-weight:500}
+.pf-hist-tab td{color:var(--texto);font-variant-numeric:tabular-nums}
+.pf-card .pf-hist-nota{margin-top:8px;font-size:13.5px}
+.pf-reav-bt{margin-top:12px}
+@media (prefers-reduced-motion:reduce){.gm-semana i{transition:none}}

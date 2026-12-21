@@ -8,6 +8,7 @@
 import { getClient, getState, traduzirErro } from "./auth.js";
 import { MURAL_TAGS, MURAL_REACOES, MURAL_TEXTO_MIN, MURAL_TEXTO_MAX, iniciais, lenteDe } from "./perfil-dados.js";
 import { tocar } from "./sons.js";
+import { registrarEvento, gamificacaoDisponivel } from "./telemetria.js";
 
 function el(tag, attrs = {}, ...filhos) {
   const n = document.createElement(tag);
@@ -49,6 +50,10 @@ export function montarMural(caixa, { slug, turmaId, aoAbrir }) {
   let respondendo = null; // id do post que está recebendo resposta
   let editando = null; // id do post em edição
   let apagando = null; // id do post aguardando confirmação
+  // "Semear (+1)" (PR C): só aparece com a camada de gamificação no banco. Sem contador público.
+  let podeSemear = false;
+  const semeados = new Set(); // posts que eu já semeei
+  let semearMsg = { id: null, texto: "" };
 
   const estado = el("small", { class: "micro-estado", text: "Perguntas e objeções da turma" });
   const barra = el(
@@ -93,6 +98,13 @@ export function montarMural(caixa, { slug, turmaId, aoAbrir }) {
     }
     carregado = true;
     posts = data || [];
+    if (await gamificacaoDisponivel()) {
+      const r = await client.from("mural_sementes_envios").select("post_id").eq("remetente_id", uid);
+      if (!r.error) {
+        podeSemear = true;
+        for (const x of r.data || []) semeados.add(x.post_id);
+      }
+    }
     pintar();
   }
 
@@ -100,6 +112,7 @@ export function montarMural(caixa, { slug, turmaId, aoAbrir }) {
     const { error } = await client.from("mural_posts").insert({ user_id: uid, turma_id: turmaId, conteudo_slug: slug, parent_id: parentId, tag, texto });
     if (error) return traduzirErro(error);
     tocar("completo");
+    registrarEvento("mural_postado", slug, { tag, resposta: Boolean(parentId) });
     respondendo = null;
     await carregar();
     return null;
@@ -237,6 +250,29 @@ export function montarMural(caixa, { slug, turmaId, aoAbrir }) {
     return form;
   }
 
+  const MOTIVO_SEMEAR = {
+    limite_semanal: "Você já semeou 3 contribuições nesta semana. Na segunda-feira abre de novo.",
+    ja_semeado: "Você já semeou esta contribuição.",
+    auto_envio: "Não dá para semear a própria contribuição.",
+    post_indisponivel: "Esta contribuição não está mais disponível.",
+  };
+  async function semear(p) {
+    if (semeados.has(p.id)) return;
+    semeados.add(p.id);
+    semearMsg = { id: p.id, texto: "" };
+    pintar();
+    const { data, error } = await client.rpc("semear_colega_mural", { p_post_id: p.id });
+    if (error || !data?.ok) {
+      if (data?.motivo !== "ja_semeado") semeados.delete(p.id);
+      semearMsg = { id: p.id, texto: error ? traduzirErro(error) : MOTIVO_SEMEAR[data?.motivo] || "Não deu para semear agora." };
+      tocar("erro");
+    } else {
+      tocar("check");
+      semearMsg = { id: p.id, texto: "Semente enviada. O autor recebe um aviso privado, sem saber de quem veio." };
+    }
+    pintar();
+  }
+
   /* ---------- um post ---------- */
   function cartao(p, respostas = []) {
     const tag = tagDe(p.tag);
@@ -324,6 +360,20 @@ export function montarMural(caixa, { slug, turmaId, aoAbrir }) {
     );
 
     const acoes = el("div", { class: "mural-acoes" });
+    if (podeSemear && !p.eh_meu && !p.oculto_moderacao) {
+      const ja = semeados.has(p.id);
+      acoes.append(
+        el("button", {
+          type: "button",
+          class: `micro-link semear${ja ? " feito" : ""}`,
+          text: ja ? "Semeado" : "Semear (+1)",
+          title: "Dá 1 Semente ao autor desta contribuição. Até 3 por semana.",
+          "aria-pressed": String(ja),
+          disabled: ja ? true : null,
+          onClick: () => semear(p),
+        })
+      );
+    }
     if (!p.parent_id && !p.oculto_moderacao) acoes.append(el("button", { type: "button", class: "micro-link", text: "Investigar resposta", onClick: () => ((respondendo = respondendo === p.id ? null : p.id), tocar("abrir"), pintar()) }));
     if (p.eh_meu && editando !== p.id) {
       acoes.append(el("button", { type: "button", class: "micro-link", text: "Editar", onClick: () => ((editando = p.id), pintar()) }));
@@ -353,6 +403,8 @@ export function montarMural(caixa, { slug, turmaId, aoAbrir }) {
           )
         : null;
 
+    const avisoSemear = semearMsg.id === p.id && semearMsg.texto ? el("p", { class: "mural-semear-msg", role: "status", text: semearMsg.texto }) : null;
+
     const art = el(
       "article",
       { class: `mural-post${p.parent_id ? " resposta" : ""}${p.destaque_pauta ? " pauta" : ""}${p.oculto_moderacao ? " oculto" : ""}` },
@@ -361,6 +413,7 @@ export function montarMural(caixa, { slug, turmaId, aoAbrir }) {
       corpo,
       reacoes,
       acoes,
+      avisoSemear,
       confirma
     );
     if (!p.parent_id) {

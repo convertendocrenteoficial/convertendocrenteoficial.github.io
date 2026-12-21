@@ -62,3 +62,28 @@ Com `youtube_id`, o leitor mostra a faixa "Vídeo do debate" (YouTube IFrame Pla
 youtube-nocookie). Na `pausa_antes_exercicio`, se `exercicio_destravado` ou `exercicio_transferencia_ok`
 ainda não existir no progresso, o vídeo pausa e mostra o aviso com "Ir para o Exercício 7" e
 "Assistir fecho mesmo assim". Se a API não carregar, entra um player simples sem trava.
+
+## PR C: os marcos vão para o banco (gamificação epistêmica)
+
+Migration: `supabase/migrations/20261221120000_gamificacao_epistemica.sql`. Código: `js/telemetria.js` (eventos e créditos)
+e `js/gamificacao.js` (Sementes, Pautas, Destaques, Expedições, Próximo Passo e painel admin).
+
+| origem | evento em `eventos_jornada` | Sementes (`creditar_semente_marco`) |
+| --- | --- | --- |
+| `bloco_1_concluido` | `bloco_1_concluido` (alvo = slug) | +1 (`bloco_1`) |
+| `bloco_2_concluido` | `bloco_2_concluido` | +1 (`bloco_2`) |
+| `espelho_protocolo_ok` | `espelho_protocolo_ok` | +1 (`espelho_protocolo`) |
+| `exercicio_transferencia_ok` | `exercicio_transferencia_ok` | +2 (`exercicio_transferencia`) |
+| `exercicio_destravado` | (só local) | — |
+| Microcalibração salva | `micro_concluida` | +1 (`micro`) |
+| Expedição concluída | `expedicao_concluida` (alvo = slug da expedição) | +3 (`expedicao`) |
+| 70% de um capítulo do vídeo | `video_parte_concluida` (alvo = `slug:id`) | — |
+| 3 min com o documento aberto | `leitura_engajada` | — |
+| Caderno salvo / Cofre revelado / Contraponto salvo | `caderno_salvo` / `cofre_revisitado` / `contraponto_respondido` | — |
+| Ouvir frase / Card para Stories | `lente_audio_ouvido` / `stories_gerado` (alvo = lente) | — |
+| Post no Mural / Semente recebida | `mural_postado` / `mural_reacao_recebida` (só pela RPC) | +1 ao autor (`semente_recebida`) |
+
+- Teto: 5 por debate, 10 por semana (segunda 00:00, Brasília). Acima do teto o crédito fica para depois: ao abrir o app,
+  `sincronizarJornada()` reenvia os marcos locais (`cc-progresso-debates`), as microcalibrações e as expedições concluídas.
+- Nunca vai texto do membro para `eventos_jornada` (`meta` só aceita marcadores curtos).
+- Sem a migration, tudo falha em silêncio e as novidades ficam escondidas.

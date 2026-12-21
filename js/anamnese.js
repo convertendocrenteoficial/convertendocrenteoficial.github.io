@@ -1,5 +1,8 @@
 // Anamnese Interativa · Ciclo 1 (4 etapas, 16 itens). Especificação: docs/spec-anamnese-perfil.md
 // Grava em perfis_membros, anamnese_ciclos e (só com consentimento LGPD) anamnese_dados_sensiveis.
+// "?ciclo=novo" (PR C): reavaliação no fim dos 90 dias. Grava um ciclo NOVO (anamnese_ciclos N +
+// ciclos_historico N) e nunca regrava a linha de base do Ciclo 1 nem os dados sensíveis.
+// "?refazer=1" regrava o Ciclo 1 e é só para admin (modo de teste).
 // Todo texto vindo do usuário é renderizado com textContent. Proteção real: RLS no Supabase.
 
 import { initAuth, getClient, getState, getDisplayName, traduzirErro } from "./auth.js";
@@ -9,6 +12,7 @@ import {
   calcularLenteDoCiclo,
 } from "./perfil-dados.js";
 import { tocar, botaoSom, iniciarFundo, etapaFundo, pararFundo } from "./sons.js";
+import { registrarEvento } from "./telemetria.js";
 
 const raiz = document.querySelector("[data-anamnese]");
 const ETAPAS = 4;
@@ -23,11 +27,19 @@ const r = {
   tempo: "", objetivo: "",
   consentimento: false, posicao: "", infancia: "", influencias: [],
   b: {}, alcance: {}, alcanceJust: "", ccmet: {}, confianca: 75,
-  habilidade: "", conviccao: "",
+  habilidade: "", conviccao: "", desfecho: "",
 };
 let etapa = 0; // 0 = abertura
 let usuario = null;
 let perfilBase = null;
+// Reavaliação de ciclo (?ciclo=novo): número do ciclo que vai abrir e se há convicção no Cofre.
+let cicloNovo = 0;
+let temConviccao = false;
+const DESFECHOS = [
+  { v: "manteve", t: "Manteve" },
+  { v: "restringiu", t: "Restringiu" },
+  { v: "mudou", t: "Mudou" },
+];
 
 /* ---------- utilitários de DOM ---------- */
 function el(tag, attrs = {}, ...filhos) {
@@ -179,21 +191,29 @@ function abertura() {
       "div",
       { class: "an-cabeca" },
       clima(0),
-      el("p", { class: "dossie-kicker", text: `Ciclo 1 · Anamnese${nome ? ` de ${nome}` : ""}` }),
-      el("h1", { id: "an-t0", text: "Vamos montar o seu dossiê de estudo." }),
+      el("p", { class: "dossie-kicker", text: cicloNovo ? `Ciclo ${cicloNovo} · Reavaliação${nome ? ` de ${nome}` : ""}` : `Ciclo 1 · Anamnese${nome ? ` de ${nome}` : ""}` }),
+      el("h1", { id: "an-t0", text: cicloNovo ? "Hora de medir o caminho do seu ciclo." : "Vamos montar o seu dossiê de estudo." }),
       el("p", { class: "dossie-lead" }, "Não medimos fé nem inteligência, e ninguém aqui é ranqueado contra ninguém — ", el("em", { text: "a única régua é a sua própria evolução." }))
     ),
-    el(
-      "div",
-      { class: "pf-card" },
-      el("p", { class: "pf-rotulo", text: "Como funciona" }),
-      el("p", { text: "São 4 etapas curtas, uns 3 minutos: seu ritmo, seus hábitos de raciocínio, um desafio prático de calibração e o seu compromisso para os próximos 90 dias." }),
-      el("p", { text: "O que for pessoal (religião, trajetória, a convicção que você quiser examinar) é opcional, privado e só fica salvo se você autorizar." })
-    ),
+    cicloNovo
+      ? el(
+          "div",
+          { class: "pf-card" },
+          el("p", { class: "pf-rotulo", text: "Como funciona" }),
+          el("p", { text: "As mesmas 4 etapas curtas da entrada. Responda pensando em hoje, não no que respondeu antes." }),
+          el("p", { text: `Sua entrada do Ciclo 1 fica guardada como está. As respostas de agora viram o retrato do Ciclo ${cicloNovo}, lado a lado com ela no seu perfil.` })
+        )
+      : el(
+          "div",
+          { class: "pf-card" },
+          el("p", { class: "pf-rotulo", text: "Como funciona" }),
+          el("p", { text: "São 4 etapas curtas, uns 3 minutos: seu ritmo, seus hábitos de raciocínio, um desafio prático de calibração e o seu compromisso para os próximos 90 dias." }),
+          el("p", { text: "O que for pessoal (religião, trajetória, a convicção que você quiser examinar) é opcional, privado e só fica salvo se você autorizar." })
+        ),
     el(
       "div",
       { class: "an-nav" },
-      el("button", { type: "button", class: "an-link", text: "Fazer depois", onClick: adiar }),
+      el("button", { type: "button", class: "an-link", text: "Fazer depois", onClick: cicloNovo ? () => location.replace("meu-perfil.html#conta") : adiar }),
       el("button", { type: "button", class: "an-btn", text: "Começar", onClick: () => ir(1) })
     )
   );
@@ -257,8 +277,8 @@ function etapa1() {
     el("div", { class: "an-cabeca" }, numeral(1), clima(1), el("p", { class: "dossie-kicker", text: "Etapa 1 · Bloco A" }), el("h2", { id: "an-t1", text: "Seu Ritmo e Contexto" })),
     pergunta("Quanto tempo real por semana você consegue dedicar sem se frustrar?", cartoes({ nome: "tempo", opcoes: TEMPOS, valor: r.tempo, classe: "duas", onMudar: (v) => ((r.tempo = v), sincronizar()) })),
     pergunta("O que você mais busca aqui dentro?", cartoes({ nome: "objetivo", opcoes: OBJETIVOS, valor: r.objetivo, onMudar: (v) => ((r.objetivo = v), sincronizar()) })),
-    detalhes,
-    pular,
+    cicloNovo ? null : detalhes,
+    cicloNovo ? null : pular,
     erro,
     nav
   );
@@ -397,8 +417,11 @@ function etapa4() {
       numeral(4), clima(4), el("p", { class: "dossie-kicker", text: "Etapa 4 · Bloco D" }),
       el("h2", { id: "an-t4", text: "Seu Compromisso de 90 Dias" })
     ),
-    pergunta("16a. Qual habilidade você quer afiar neste primeiro ciclo de 90 dias?", cartoes({ nome: "habilidade", opcoes: HABILIDADES, valor: r.habilidade, onMudar: (v) => ((r.habilidade = v), sincronizar()) })),
-    el(
+    pergunta(
+      cicloNovo ? "16a. Qual habilidade você quer afiar neste novo ciclo de 90 dias?" : "16a. Qual habilidade você quer afiar neste primeiro ciclo de 90 dias?",
+      cartoes({ nome: "habilidade", opcoes: HABILIDADES, valor: r.habilidade, onMudar: (v) => ((r.habilidade = v), sincronizar()) })
+    ),
+    cicloNovo ? desfechoCofre() : el(
       "div",
       { class: "an-privado" },
       el(
@@ -420,6 +443,17 @@ function etapa4() {
   );
   sincronizar();
   return sec;
+}
+
+// Reavaliação: desfecho da convicção do Cofre (opcional). As três saídas têm o mesmo peso visual.
+// Só grava a escolha (nunca o texto da convicção) no retrato do ciclo novo.
+function desfechoCofre() {
+  if (!temConviccao) return null;
+  return pergunta(
+    "16b. Depois destes 90 dias, a convicção que você trancou no Cofre:",
+    cartoes({ nome: "desfecho", opcoes: DESFECHOS, valor: r.desfecho, classe: "tres", onMudar: (v) => (r.desfecho = v) }),
+    "Opcional. As três saídas valem o mesmo. Fica só no seu histórico."
+  );
 }
 
 const RENDER = [abertura, etapa1, etapa2, etapa3, etapa4];
@@ -463,7 +497,7 @@ function adiar() {
 
 /* ---------- Labor Illusion + gravação ---------- */
 function montagem() {
-  const frases = ["Organizando seu ritmo de estudo…", "Calibrando sua régua CC-MET…", "Montando seu dossiê exclusivo do Ciclo 1…"].map((t) => el("p", { text: t }));
+  const frases = ["Organizando seu ritmo de estudo…", "Calibrando sua régua CC-MET…", `Montando seu dossiê exclusivo do Ciclo ${cicloNovo || 1}…`].map((t) => el("p", { text: t }));
   const tela = el(
     "div",
     { class: "an-montagem", role: "status", "aria-live": "polite" },
@@ -481,6 +515,7 @@ function montagem() {
 }
 
 async function salvar() {
+  if (cicloNovo) return salvarCicloNovo();
   const client = getClient();
   const uidAtual = usuario.id;
   const turma = await buscarTurma(usuario, getState().profile);
@@ -546,6 +581,65 @@ async function salvar() {
   guardarLocal({ ciclo: 1, turma: turma || "" });
 }
 
+// Reavaliação de 90 dias: grava o Ciclo N sem tocar na linha de base (anamnese_ciclos ciclo 1) nem no Cofre.
+async function salvarCicloNovo() {
+  const client = getClient();
+  const uidAtual = usuario.id;
+  const n = cicloNovo;
+  const blocoB = Object.fromEntries(BLOCO_B.map((i) => [i.k, Number(r.b[i.k])]));
+  const blocoC = {
+    alcance: { ...r.alcance },
+    alcance_justificativa: r.alcanceJust.trim().slice(0, 200),
+    ccmet: Object.fromEntries(CCMET.map((c) => [c.k, Number(r.ccmet[c.k])])),
+    confianca_pct: Number(r.confianca),
+  };
+  const { lente } = calcularLenteDoCiclo({ habilidade_foco: r.habilidade }, { bloco_b: blocoB, bloco_c: blocoC }, []);
+
+  // 1) Retrato da entrada (cópia do Ciclo 1 + o ritmo e a habilidade de antes), só se ainda não existir.
+  const c1 = await client.from("anamnese_ciclos").select("bloco_b,bloco_c,lente_slug").eq("user_id", uidAtual).eq("ciclo_num", 1).maybeSingle();
+  if (c1.data) {
+    await client.from("ciclos_historico").upsert(
+      {
+        user_id: uidAtual,
+        numero_ciclo: 1,
+        lente_slug: c1.data.lente_slug || null,
+        regua_snapshot: {
+          origem: "linha_de_base",
+          bloco_b: c1.data.bloco_b,
+          bloco_c: c1.data.bloco_c,
+          habilidade_foco: perfilBase?.habilidade_foco || null,
+          tempo_semanal: perfilBase?.tempo_semanal || null,
+          objetivo_comunidade: perfilBase?.objetivo_comunidade || null,
+        },
+      },
+      { onConflict: "user_id,numero_ciclo", ignoreDuplicates: true }
+    );
+  }
+
+  // 2) Retrato do ciclo novo (o banco confere os 90 dias e a sequência dos ciclos).
+  let res = await client.from("ciclos_historico").insert({
+    user_id: uidAtual,
+    numero_ciclo: n,
+    lente_slug: lente.slug,
+    regua_snapshot: { bloco_b: blocoB, bloco_c: blocoC, habilidade_foco: r.habilidade, tempo_semanal: r.tempo, objetivo_comunidade: r.objetivo, desfecho_anterior: r.desfecho || null },
+  });
+  if (res.error && res.error.code !== "23505") throw res.error;
+
+  // 3) Respostas completas do ciclo novo numa linha NOVA de anamnese_ciclos (a do Ciclo 1 fica como está).
+  res = await client.from("anamnese_ciclos").upsert({ user_id: uidAtual, ciclo_num: n, bloco_b: blocoB, bloco_c: blocoC, lente_slug: lente.slug }, { onConflict: "user_id,ciclo_num" });
+  if (res.error) throw res.error;
+
+  // 4) Perfil aponta para o ciclo novo. anamnese_concluida_em (data da entrada) não muda.
+  res = await client
+    .from("perfis_membros")
+    .update({ tempo_semanal: r.tempo, objetivo_comunidade: r.objetivo, habilidade_foco: r.habilidade, anamnese_ciclo_atual: n, lente_atual: lente.slug })
+    .eq("user_id", uidAtual);
+  if (res.error) throw res.error;
+
+  await registrarEvento("ciclo_reavaliado", `ciclo-${n}`);
+  guardarLocal({ ciclo: n, turma: perfilBase?.turma || "" });
+}
+
 async function gerar(botao, erro) {
   botao.disabled = true;
   const { tela, minimo } = montagem();
@@ -588,12 +682,19 @@ function estado(texto, tipo = "") {
     return;
   }
   usuario = st.user;
-  const refazer = new URLSearchParams(location.search).has("refazer");
+  const params = new URLSearchParams(location.search);
+  // Regravar o Ciclo 1 (linha de base) é só modo de teste do admin.
+  const refazer = params.has("refazer") && st.role === "admin";
   try {
     const { data } = await getClient().from("perfis_membros").select("*").eq("user_id", usuario.id).maybeSingle();
     perfilBase = data || null;
   } catch (_) {}
-  if (perfilBase?.anamnese_ciclo_atual >= 1 && !refazer) {
+  if (params.get("ciclo") === "novo" && perfilBase?.anamnese_ciclo_atual >= 1 && !refazer) {
+    if (!(await prepararCicloNovo(st))) {
+      location.replace("meu-perfil.html#conta");
+      return;
+    }
+  } else if (perfilBase?.anamnese_ciclo_atual >= 1 && !refazer) {
     location.replace("meu-perfil.html");
     return;
   }
@@ -605,3 +706,22 @@ function estado(texto, tipo = "") {
   casca = montarCasca();
   ir(0);
 })();
+
+// Reavaliação liberada? Fim dos 90 dias do ciclo em curso (admin pode testar antes) e camada de banco da PR C ativa.
+async function prepararCicloNovo(st) {
+  const client = getClient();
+  const atual = Number(perfilBase.anamnese_ciclo_atual) || 1;
+  let inicio = perfilBase.anamnese_concluida_em;
+  if (atual > 1) {
+    const { data } = await client.from("anamnese_ciclos").select("created_at").eq("user_id", usuario.id).eq("ciclo_num", atual).maybeSingle();
+    inicio = data?.created_at || inicio;
+  }
+  const dias = Math.floor((Date.now() - new Date(inicio || Date.now()).getTime()) / 86400000);
+  if (dias < 89 && st.role !== "admin") return false;
+  const sonda = await client.from("ciclos_historico").select("id").eq("user_id", usuario.id).limit(1);
+  if (sonda.error) return false;
+  const sens = await client.from("anamnese_dados_sensiveis").select("conviccao_em_exame").eq("user_id", usuario.id).maybeSingle();
+  temConviccao = Boolean(sens.data?.conviccao_em_exame?.trim());
+  cicloNovo = atual + 1;
+  return true;
+}

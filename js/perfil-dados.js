@@ -175,12 +175,15 @@ export const PROTOCOLO = [
 
 export const SELOS = [
   { k: "anamnese", t: "Anamnese Ciclo 1", d: "Seu ponto de partida está registrado." },
-  { k: "debate", t: "Primeiro Debate", d: "Acende quando você concluir o seu primeiro debate." },
-  { k: "protocolo", t: "Protocolo Completo", d: "Acende quando os 6 passos do Cofre estiverem feitos." },
-  { k: "reavaliacao", t: "Reavaliação 90d", d: "Acende quando você fizer a reavaliação do fim do ciclo." },
+  { k: "friccao", t: "Primeira Fricção", d: "Acende quando você salvar a sua primeira reflexão no Caderno." },
+  { k: "debate", t: "Primeiro Debate · Da Possibilidade à Garantia", d: "Acende quando você concluir o Exercício de transferência do seu primeiro debate." },
+  { k: "espelho", t: "Espelho Vivo", d: "Acende quando você fechar o Espelho e o protocolo de um debate." },
+  { k: "protocolo", t: "Protocolo Vivo", d: "Acende quando os 6 passos do Cofre estiverem feitos." },
   { k: "calibracao", t: "1ª Calibração Semanal", d: "Acende quando você fizer a sua primeira microcalibração." },
   { k: "investigacao", t: "Investigação Recíproca", d: "Acende quando você investigar a contribuição de um colega no Mural." },
   { k: "pauta", t: "Pauta da Turma", d: "Acende quando uma contribuição sua virar pauta do encontro." },
+  { k: "reavaliacao", t: "Coragem de Revisar", d: "Acende quando você fizer a reavaliação do fim do ciclo de 90 dias." },
+  { k: "rigor", t: "Rigor na Mesa", d: "Acende quando você concluir uma Expedição de Fricção." },
 ];
 
 /* ---------- Utilitários ---------- */
