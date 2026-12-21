@@ -186,23 +186,11 @@
       <a class="botao so-largo" href="o-fruto.html">Conhecer a comunidade</a>
       <a class="link-seta" href="https://www.instagram.com/convertendocrente/" target="_blank" rel="noopener">Ver a página no Instagram</a>
     </div>
-    <a class="dica-scroll" href="#jogo">Role para explorar<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6 9l6 6 6-6"/></svg></a>
+    <a class="dica-scroll" href="#cruz">Role para explorar<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6 9l6 6 6-6"/></svg></a>
   </div>
 </section>
 
-<section class="secao" id="jogo" aria-labelledby="t-jogo">
-  <div class="wrap">
-    <div class="cabeca">
-      <h2 id="t-jogo">Sócrates × Trasímaco</h2>
-      <p>Um jogo em seis etapas sobre quando a investigação honesta vence a lacração, e quando perde. Tem som 3D: fica melhor com fone.</p>
-    </div>
-    <jogo-socrates link-comunidade="o-fruto.html"></jogo-socrates>
-    <noscript><p class="nota" style="text-align:center">O jogo precisa de JavaScript ligado para funcionar.</p></noscript>
-  </div>
-</section>
-<script src="jogo-socrates.js" defer></script>
-
-<section class="secao grafite" aria-labelledby="t-cruz">
+<section class="secao grafite" id="cruz" aria-labelledby="t-cruz">
   <div class="wrap">
     <div class="cabeca">
       <p class="num">01</p>
@@ -980,7 +968,7 @@
 }
 </script>
 <script>
-// Destaques de Conteúdos (sincroniza com conteudos.json) e ajuste mobile do jogo Sócrates × Trasímaco.
+// Destaques de Conteúdos (sincroniza com conteudos.json).
 {
   const lista = document.querySelector("[data-recentes]");
   const selo = document.querySelector("[data-selo-conteudos]");
@@ -1016,32 +1004,6 @@
         }));
       })
       .catch(() => {});
-  }
-
-  // Ajusta o tamanho dos bustos (Sócrates/Trasímaco) em telas estreitas sem alterar jogo-socrates.js.
-  const jogo = document.querySelector("jogo-socrates");
-  if (jogo) {
-    const aplicar = () => {
-      const sr = jogo.shadowRoot;
-      if (!sr || sr.querySelector("#cc-jogo-mobile")) return Boolean(sr);
-      const st = document.createElement("style");
-      st.id = "cc-jogo-mobile";
-      st.textContent = [
-        ".icon-btn{border:1px solid var(--line-2)}",
-        ".btn-c{padding:14px 10px}",
-        "@container stx (max-width:420px){",
-        "  .actor-fig svg,.m3d{max-width:144px}",
-        "  .badge{font-size:9.5px;padding:5px 8px}",
-        "  .net-svg{max-height:260px}",
-        "}"
-      ].join("");
-      sr.append(st);
-      return true;
-    };
-    if (!aplicar()) {
-      const t = setInterval(() => { if (aplicar()) clearInterval(t); }, 250);
-      setTimeout(() => clearInterval(t), 15000);
-    }
   }
 }
 </script>

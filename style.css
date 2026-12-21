@@ -618,8 +618,6 @@ a,button,summary,label,[role=button]{touch-action:manipulation}
    navegacao.js liga body.app-membro (Conteúdos e Meu Perfil, logado) e body.app-imersivo (Anamnese).
    O .trilho continua no HTML: no modo app ele só fica escondido. Páginas públicas não mudam. */
 
-/* O jogo da home mantém a Bodoni dos títulos dele (lê --f-titulo do site) */
-jogo-socrates{--f-titulo:var(--f-bodoni)}
 
 /* Botão de som (js/sons.js): estilo base também fora do Meu Perfil */
 .botao-som{display:inline-flex;align-items:center;gap:6px;min-height:32px;padding:0 10px;border:1px solid var(--linha-2);border-radius:var(--pilula);background:transparent;color:var(--texto-2);font:600 11px/1 var(--f-texto);letter-spacing:.06em;text-transform:uppercase;cursor:pointer;-webkit-tap-highlight-color:transparent}
