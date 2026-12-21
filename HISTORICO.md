@@ -2,6 +2,14 @@
 
 O que mudou em cada envio, do mais novo pro mais antigo.
 
+## 21/12/2026: Jogo Sócrates × Trasímaco sai da página inicial
+
+- A pedido do vivek, a seção do jogo Sócrates × Trasímaco saiu da home. A capa, as seções numeradas e a navegação ficaram como estavam.
+- A seta "Role para explorar" da capa agora leva direto à seção 01.
+- O arquivo jogo-socrates.js continua no repositório, mas nenhuma página o carrega.
+- Cache do app atualizado (VERSAO v53).
+- Arquivos: index.html, style.css, sw.js, HISTORICO.md.
+
 ## 20/12/2026: Meu Perfil em 4 abas, Palco da Lente e métricas visuais (PR B)
 
 - Meu Perfil virou app: topo enxuto com saudação, turma, dia do ciclo e som; logo abaixo o Palco da Lente (filósofo vivo em fundo escuro com halo carmesim, nome, frase do card e os botões "Ouvir frase" e "Card para Stories"). No computador o palco fica em 2 colunas.
