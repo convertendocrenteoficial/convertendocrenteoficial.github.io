@@ -25,6 +25,8 @@ import { CCMET, ALCANCES, ESCALA_CCMET, LEITURAS_MICRO, microDe, semanaIso, comp
 import { tocar } from "./sons.js";
 import { montarMural } from "./mural.js";
 import { SCRIPT_CHECKPOINTS, CHAVES_CHECKPOINT, metaDoLeitor, montarSync } from "./leitor-percurso.js";
+import { registrarEvento, marcoDeDebate, marcoMicro, sincronizarJornada } from "./telemetria.js";
+import { montarDestaquesMesa, montarPautas, montarPainelAdmin } from "./gamificacao.js";
 
 // Categorias das Análises (bloco de cada turma).
 const CATEGORIAS = {
@@ -44,6 +46,9 @@ const elFiltros = $("[data-filtros-analises]");
 const elListaAnalises = $("[data-lista-analises]");
 const elListaGuias = $("[data-lista-guias]");
 const elListaAdmin = $("[data-lista-admin]");
+const elDestaques = $("[data-destaques-mesa]");
+const elPautas = $("[data-pautas]");
+const elAdminGamificacao = $("[data-admin-gamificacao]");
 
 let abaAtiva = "analises";
 let acesso = null; // { turmas, minhas, liberadas:Set<id>, autorizado, semTabela }
@@ -181,6 +186,7 @@ function ensureLeitor() {
 
 function limparLeitor() {
   ponte = null;
+  clearTimeout(timerLeitura);
   syncCtl?.destruir();
   syncCtl = null;
   pendentesSync.length = 0;
@@ -334,6 +340,8 @@ async function salvarCaderno(slug, caixa, lente, texto) {
     ? await q.upsert({ user_id: uid, conteudo_slug: slug, caixa_id: caixa, lente: lente || null, texto }, { onConflict: "user_id,conteudo_slug,caixa_id" })
     : await q.delete().eq("user_id", uid).eq("conteudo_slug", slug).eq("caixa_id", caixa);
   if (error) console.warn("[caderno]", error.message);
+  // Telemetria: só o fato de ter salvo (nunca o texto).
+  else if (texto.trim()) registrarEvento("caderno_salvo", slug);
   return !error;
 }
 
@@ -362,6 +370,8 @@ addEventListener("message", async (ev) => {
     // Ponte padrão de checkpoints: só chaves conhecidas; o debate é sempre o do leitor aberto (p.slug).
     if (!p.slug || !CHAVES_CHECKPOINT.includes(d.chave)) return;
     noSync((c) => c.checkpoint(d.chave));
+    // Banco (PR C): evento da jornada + Sementes do marco. Falha em silêncio sem a migration.
+    marcoDeDebate(p.slug, d.chave);
   } else if (d.tipo === "checkpoint_mapa") {
     if (!Array.isArray(d.chaves)) return;
     const chaves = d.chaves.filter((k) => typeof k === "string" && CHAVES_CHECKPOINT.includes(k));
@@ -377,6 +387,28 @@ addEventListener("message", async (ev) => {
     muralCtl?.tese?.({ texto: texto.trim(), classe: classe.trim(), evidencia: evidencia.trim() });
   }
 });
+
+/* ---------- Leitura engajada: 3 minutos com o documento aberto e a aba visível ---------- */
+let timerLeitura = 0;
+function vigiarLeitura(slug) {
+  clearTimeout(timerLeitura);
+  if (!slug) return;
+  let restante = 180000;
+  let desde = Date.now();
+  const passo = () => {
+    if (!leitorEl?.open || ponte?.slug !== slug) return;
+    if (document.hidden) {
+      desde = Date.now();
+      timerLeitura = setTimeout(passo, 5000);
+      return;
+    }
+    restante -= Date.now() - desde;
+    desde = Date.now();
+    if (restante <= 0) registrarEvento("leitura_engajada", slug);
+    else timerLeitura = setTimeout(passo, Math.min(restante, 15000));
+  };
+  timerLeitura = setTimeout(passo, 15000);
+}
 
 /* ---------- Leitor sincronizado (vídeo + Percurso do Debate) ---------- */
 let syncCtl = null;
@@ -430,6 +462,7 @@ async function abrirItem(item, tipo = "principal") {
     const html = extrairHtml(item);
     if (html) {
       corpo.replaceChildren(iframeIsolado(titulo, { srcdoc: html }, item));
+      vigiarLeitura(slugDoItem(item));
       montarSyncDo(item);
       montarMicro(item);
       montarMuralDo(item);
@@ -444,6 +477,7 @@ async function abrirItem(item, tipo = "principal") {
         const resp = await fetch(url, { cache: "no-store" });
         if (!resp.ok) throw new Error("Arquivo indisponível.");
         corpo.replaceChildren(iframeIsolado(titulo, { srcdoc: await resp.text() }, item));
+        vigiarLeitura(slugDoItem(item));
         montarSyncDo(item);
         montarMicro(item);
         montarMuralDo(item);
@@ -604,6 +638,7 @@ async function montarMicro(item) {
           return;
         }
         salva = { ...linha, updated_at: new Date().toISOString() };
+        marcoMicro(slug);
         pintarEstado();
         tocar("completo");
         resumo();
@@ -1122,7 +1157,17 @@ async function carregarGuias() {
 
 /* ===================== APROVAÇÕES (ADMIN) ===================== */
 
+let painelAdminMontado = false;
 async function carregarAdmin() {
+  if (!painelAdminMontado && elAdminGamificacao) {
+    painelAdminMontado = true;
+    buscarConteudos().then((cs) =>
+      montarPainelAdmin(elAdminGamificacao, {
+        debates: cs.filter((c) => c.tipo === "analise_debate").map((c) => ({ slug: c.slug, titulo: c.titulo })),
+        tituloDe: (s) => cs.find((c) => c.slug === s)?.titulo || s,
+      })
+    );
+  }
   if (!elListaAdmin) return;
   elListaAdmin.replaceChildren(vazio("Carregando solicitações…"));
   const client = getClient();
@@ -1255,6 +1300,7 @@ function selecionarAba(nome, { atualizarHash = true } = {}) {
 
 // Atalho vindo do Meu Perfil (Caderno de Fricção): conteudos.html#ler=<slug> abre o conteúdo direto.
 let lerPendente = null;
+let irParaPautas = false; // conteudos.html#pautas (atalho do Meu Perfil): rola até a votação
 function abrirPendente(lista, aba) {
   if (!lerPendente) return;
   const item = lista.find((i) => slugDoItem(i) === lerPendente);
@@ -1271,7 +1317,9 @@ function lerHash() {
     if (RX_SLUG.test(s)) lerPendente = s;
     return;
   }
+  irParaPautas = h === "#pautas";
   if (h === "#guias" || h === "#leitura") abaAtiva = "guias";
+  else if (h === "#pautas") abaAtiva = "analises";
   else if (h === "#admin") abaAtiva = "admin";
   else if (h === "#analises" || h === "#debates") abaAtiva = "analises";
   if (h === "#entrar") openAuthModal("entrar");
@@ -1337,6 +1385,20 @@ async function atualizarTudo(st, { forcar = false } = {}) {
   selecionarAba(abaAtiva, { atualizarHash: false });
   carregarAnalises();
   carregarGuias();
+  carregarGamificacao();
+}
+
+/* ===================== PR C: Destaques da Mesa, votação e sincronia da jornada ===================== */
+async function carregarGamificacao() {
+  // Leva para o banco o progresso local da PR A (uma vez por aba). Falha em silêncio sem a migration.
+  sincronizarJornada();
+  const cs = await buscarConteudos();
+  const tituloDe = (s) => cs.find((c) => c.slug === s)?.titulo || s;
+  await Promise.all([montarDestaquesMesa(elDestaques, { tituloDe }), montarPautas(elPautas)]);
+  if (irParaPautas && elPautas && !elPautas.hidden) {
+    irParaPautas = false;
+    elPautas.scrollIntoView({ behavior: "smooth", block: "start" });
+  }
 }
 
 /* ===================== INICIALIZAÇÃO ===================== */
@@ -1346,6 +1408,10 @@ document.querySelectorAll("[data-abrir-auth]").forEach((b) => b.addEventListener
 addEventListener("hashchange", () => {
   lerHash();
   if (elHub && !elHub.hidden) selecionarAba(abaAtiva, { atualizarHash: false });
+  if (irParaPautas && elPautas && !elPautas.hidden) {
+    irParaPautas = false;
+    elPautas.scrollIntoView({ behavior: "smooth", block: "start" });
+  }
 });
 
 lerHash();
