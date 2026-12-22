@@ -2,6 +2,12 @@
 
 O que mudou em cada envio, do mais novo pro mais antigo.
 
+## 22/12/2026: Nietzsche sem reação ao toque (cache v60)
+
+- Saíram o toque, os gemidos, as 5 frases e o "Toque nele." no quadradinho do Nietzsche. Ele fica igual às outras 11 lentes.
+- "Ouvir frase" continua, como em todas as lentes. As gravações seguem guardadas em assets/nietzsche/.
+- Arquivos: js/meu-perfil.js, js/perfil-dados.js, sw.js, HISTORICO.md.
+
 ## 22/12/2026: Correções do check-up geral (cache v59)
 
 - Nome: o app nunca mais usa o começo do e-mail como nome. Vale o nome digitado no pedido de turma ou o do Google.

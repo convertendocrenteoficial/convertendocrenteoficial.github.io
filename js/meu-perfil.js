@@ -19,7 +19,7 @@ import {
 } from "./perfil-dados.js";
 import { tocar, botaoSom } from "./sons.js";
 import { somBento, somAba, somAcao, somConquista } from "./ui-sons.js";
-import { criarBoneco, abrirRevelacao, abrirVideoFrase, vozDaLente } from "./boneco-nietzsche.js";
+import { criarBoneco, abrirRevelacao, abrirVideoFrase } from "./boneco-nietzsche.js";
 import { abrirCardStories, iniciaisLente } from "./card-stories.js";
 import { progressoDaConta, limparProgresso } from "./leitor-percurso.js";
 import { icone3d, emblema3d, seloVerificado } from "./icones-3d.js";
@@ -263,26 +263,6 @@ function quadroVivo(lente) {
   );
 }
 
-// Quadro vivo que reage ao toque: estremece, fecha os olhos e chama a voz (gemido + frase).
-function quadroTocavel(lente, voz) {
-  const q = quadroVivo(lente);
-  q.classList.add("pq-toca");
-  q.setAttribute("role", "button");
-  q.setAttribute("tabindex", "0");
-  q.setAttribute("aria-label", `Tocar em ${lente.nome}`);
-  const ai = () => {
-    if (!calmo()) {
-      q.classList.remove("pq-ai");
-      void q.offsetWidth;
-      q.classList.add("pq-ai");
-    }
-    voz.cutucar();
-  };
-  q.addEventListener("click", ai);
-  q.addEventListener("keydown", (e) => (e.key === "Enter" || e.key === " ") && (e.preventDefault(), ai()));
-  return q;
-}
-
 function retratoLente(lente) {
   if (lente.quadro_vivo) return quadroVivo(lente);
   const box = el("div", { class: "pf-lente-retrato" });
@@ -345,9 +325,7 @@ function palcoLente(dados) {
   const { lente, previa, cicloNum } = dados;
   // Lente com boneco grande (boneco: true; hoje nenhuma usa): o .nz-palco de js/boneco-nietzsche.js.
   const boneco = lente.boneco ? criarBoneco(lente) : null;
-  // Quadradinho que geme e fala ao toque (Nietzsche: lente com falas e quadro_vivo).
-  const voz = !boneco && lente.falas && lente.quadro_vivo ? vozDaLente(lente) : null;
-  const figura = boneco ? boneco.palco : el("div", { class: "pf-palco-escala" }, el("div", { class: "pf-palco-zoom" }, voz ? quadroTocavel(lente, voz) : retratoLente(lente)));
+  const figura = boneco ? boneco.palco : el("div", { class: "pf-palco-escala" }, el("div", { class: "pf-palco-zoom" }, retratoLente(lente)));
 
   const ouvir = lente.video
     ? el(
@@ -359,7 +337,6 @@ function palcoLente(dados) {
     : null;
   ouvir?.addEventListener("click", () => {
     boneco?.calar();
-    voz?.calar();
     abrirVideoFrase(lente);
     acompanharVideo(ouvir);
     if (!previa) registrarEvento("lente_audio_ouvido", lente.slug);
@@ -405,7 +382,7 @@ function palcoLente(dados) {
       "div",
       { class: `pf-palco-fig${boneco ? " com-boneco" : ""}` },
       figura,
-      boneco || voz ? el("p", { class: "nz-dica", text: "Toque nele." }) : null
+      boneco ? el("p", { class: "nz-dica", text: "Toque nele." }) : null
     ),
     el(
       "div",
@@ -415,7 +392,7 @@ function palcoLente(dados) {
       el("p", { class: "pf-palco-sub", text: lente.subtitulo }),
       el("blockquote", { class: "pf-palco-frase", text: `“${lente.frase_card}”` })
     ),
-    boneco ? boneco.balao : voz ? voz.balao : null,
+    boneco ? boneco.balao : null,
     el("div", { class: "pf-palco-acoes" }, ouvir, stories)
   );
 
