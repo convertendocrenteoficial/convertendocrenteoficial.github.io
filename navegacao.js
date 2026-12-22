@@ -341,6 +341,13 @@ function ccLerUsuario() {
       if (b && m) { b.setAttribute("aria-expanded", "false"); m.hidden = true; }
     };
 
+    // Na Biblioteca logada a barra é a do app: bolinha leva à Conta e o botão ao lado abre os atalhos.
+    const naBiblioteca = /\/conteudos\.html$/.test(location.pathname);
+    const contaApp =
+      '<a class="conta-avatar" href="meu-perfil.html#conta"><span class="conta-iniciais" aria-hidden="true"></span></a>' +
+      '<button type="button" class="conta-botao conta-mais" aria-expanded="false" aria-haspopup="true"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><path d="M5 7h14M5 12h14M5 17h14"/></svg></button>' +
+      '<div class="conta-menu" hidden><p class="conta-menu-nome"></p><a href="meu-perfil.html#lente">Meu Perfil</a><a href="index.html">Página inicial do site</a><a href="o-fruto.html">Fruto</a><a href="perguntas.html">Perguntas</a><a href="privacidade.html">Privacidade</a><button type="button" class="conta-sair">Sair</button></div>';
+
     const render = (u) => {
       if (!u) {
         conta.innerHTML = '<a class="conta-entrar" href="conteudos.html#entrar" aria-label="Entrar na Área de Membros" title="Entrar na Área de Membros">' + iconePessoa + '<span>Entrar</span></a>';
@@ -349,7 +356,7 @@ function ccLerUsuario() {
       const nome = nomeDe(u);
       const curto = nome.split(/\s+/)[0].slice(0, 14);
       const extra = lerPerfil();
-      conta.innerHTML =
+      conta.innerHTML = naBiblioteca ? contaApp :
         '<a class="conta-perfil" href="meu-perfil.html">Meu Perfil</a>' +
         '<button type="button" class="conta-botao" aria-expanded="false" aria-haspopup="true"><span class="conta-iniciais" aria-hidden="true"></span><span class="conta-turma" hidden></span><span class="conta-nome"></span></button>' +
         '<div class="conta-menu" hidden><p class="conta-menu-nome"></p><a href="meu-perfil.html">Meu Perfil</a><a href="conteudos.html#analises">Meus conteúdos</a><button type="button" class="conta-sair">Sair</button></div>';
@@ -363,17 +370,20 @@ function ccLerUsuario() {
         img.onload = () => bolinha.replaceChildren(img);
         img.src = foto;
       }
-      if (extra.turma) {
-        const t = conta.querySelector(".conta-turma");
+      const t = conta.querySelector(".conta-turma");
+      if (extra.turma && t) {
         t.textContent = String(extra.turma).replace(/^Turma\s*/i, "T");
         t.title = String(extra.turma);
         t.hidden = false;
       }
       if (location.pathname.endsWith("meu-perfil.html")) conta.querySelector(".conta-perfil").setAttribute("aria-current", "page");
-      conta.querySelector(".conta-nome").textContent = curto;
+      const elNome = conta.querySelector(".conta-nome");
+      if (elNome) elNome.textContent = curto;
+      const avatar = conta.querySelector(".conta-avatar");
+      if (avatar) avatar.setAttribute("aria-label", "Sua conta: " + nome);
       conta.querySelector(".conta-menu-nome").textContent = extra.turma ? nome + " · " + extra.turma : nome;
       const botao = conta.querySelector(".conta-botao");
-      botao.setAttribute("aria-label", "Sua conta: " + nome);
+      botao.setAttribute("aria-label", naBiblioteca ? "Menu" : "Sua conta: " + nome);
       botao.addEventListener("click", (e) => {
         e.stopPropagation();
         const menu = conta.querySelector(".conta-menu");
@@ -407,7 +417,7 @@ function ccLerUsuario() {
 // Área de Membros em modo app (20/12/2026).
 // - anamnese.html: modo imersivo (body.app-imersivo), sem o menu público, para foco total na avaliação.
 // - conteudos.html e meu-perfil.html com a pessoa logada (body.app-membro): no celular, uma barra de abas
-//   fixa embaixo (Biblioteca, Caderno, Régua, Perfil) no lugar do menu de ícones; no computador (>=900px),
+//   fixa embaixo (Biblioteca, Régua, Cofre, Perfil: a mesma ordem das abas do Meu Perfil logo acima) no lugar do menu de ícones; no computador (>=900px),
 //   a mesma barra vira um trilho lateral à esquerda e o cabeçalho fica enxuto.
 // O menu de ícones (.trilho) continua no HTML: só fica escondido, e o arraste lateral segue lendo a ordem dele.
 // Deslogado, Conteúdos continua com a vitrine e a navegação pública de sempre.
@@ -424,14 +434,15 @@ function ccLerUsuario() {
     const DESTINOS = [
       {id: "acervo", rotulo: "Biblioteca", href: "conteudos.html#analises",
         icone: svg('<path d="M5 4.5h4v15H5zM10 4.5h4v15h-4z"/><path d="m15.2 5.4 3.8-1 3 14.6-3.8 1z"/>')},
-      {id: "caderno", rotulo: "Caderno", href: "meu-perfil.html#cofre", alvo: () => document.querySelector(".pf-abas-ancora"),
-        icone: svg('<path d="M6 3.5h11a1.5 1.5 0 0 1 1.5 1.5v14a1.5 1.5 0 0 1-1.5 1.5H6z"/><path d="M6 3.5v17M9.5 8h5.5M9.5 11.5h5.5"/>')},
       {id: "regua", rotulo: "Régua", href: "meu-perfil.html#regua", alvo: () => document.querySelector(".pf-abas-ancora"),
         icone: svg('<rect x="2.5" y="8" width="19" height="8" rx="1.5"/><path d="M6.5 8v3.5M10.5 8v2.2M14.5 8v3.5M18.5 8v2.2"/>')},
+      // O Caderno de Fricção (com impressão e exportação) fica dentro da aba Cofre do Meu Perfil.
+      {id: "cofre", rotulo: "Cofre", href: "meu-perfil.html#cofre", alvo: () => document.querySelector(".pf-abas-ancora"),
+        icone: svg('<rect x="3.5" y="4" width="17" height="15" rx="2.5"/><circle cx="12" cy="11.5" r="3.4"/><path d="M12 8.1v1.7M12 13.2v1.7M8.6 11.5h1.7M13.7 11.5h1.7M7 19v1.8M17 19v1.8"/>')},
       {id: "perfil", rotulo: "Perfil", href: "meu-perfil.html#lente", alvo: () => (location.hash === "#conta" && document.querySelector(".pf-abas-ancora")) || document.querySelector(".pf-topo") || document.querySelector(".pf-lente"),
         icone: svg('<circle cx="12" cy="8.5" r="3.6"/><path d="M5 20c.8-3.6 3.6-5.6 7-5.6s6.2 2 7 5.6"/>')}
     ];
-    const DO_HASH = {"#cofre": "caderno", "#regua": "regua", "#lente": "perfil", "#conta": "perfil"};
+    const DO_HASH = {"#cofre": "cofre", "#regua": "regua", "#lente": "perfil", "#conta": "perfil"};
     const ativo = () => (nosConteudos ? "acervo" : DO_HASH[location.hash] || "perfil");
     let nav = null, titulo = null, observador = null;
 
@@ -472,6 +483,8 @@ function ccLerUsuario() {
         const a = e.target.closest("a[data-destino]");
         if (!a) return;
         const destino = DESTINOS.find((d) => d.id === a.dataset.destino);
+        // Já na Biblioteca: tocar em "Biblioteca" volta ao começo dela.
+        if (nosConteudos && destino.id === "acervo" && !e.metaKey && !e.ctrlKey) scrollTo({top: 0, behavior: calmo() ? "auto" : "smooth"});
         // Destino na mesma página do Meu Perfil: rola até o card sem recarregar.
         if (noPerfil && destino.alvo) {
           e.preventDefault();
@@ -504,6 +517,12 @@ function ccLerUsuario() {
 
     const ligar = (logado) => {
       corpo.classList.toggle("app-membro", logado);
+      // Biblioteca logada: css/biblioteca.css só vale com esta classe (um script no <head> já a coloca antes de pintar a tela).
+      if (nosConteudos) {
+        document.documentElement.classList.toggle("bib-app", logado);
+        const cor = document.querySelector('meta[name="theme-color"]');
+        if (cor) cor.content = logado ? "#080D19" : "#0D0E12";
+      }
       if (logado && !nav) montar();
       if (nav) nav.hidden = !logado;
     };

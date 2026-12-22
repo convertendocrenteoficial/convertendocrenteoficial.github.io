@@ -1,0 +1,263 @@
+/* =====================================================================
+   Biblioteca em modo app (conteudos.html com a conta aberta).
+   Tudo vale só em html.bib-app: um script no <head> coloca a classe quando há sessão no aparelho e
+   navegacao.js confirma. Deslogado, a página pública continua com style.css + membros.css.
+   Superfícies, relevo e texto são os do Meu Perfil (perfil.css); a cor da sala é a Esmeralda das Sementes.
+   Tons: .tom-tematico (esmeralda), .tom-clube (âmbar), .tom-guia (ciano-índigo).
+   ===================================================================== */
+html:not(.bib-app) :is(.marca-app,.selo-admin,.som-app,.bib-hero-txt){display:none}
+html.bib-app :is(.marca-site,.som-site,.membros-barra,[data-vitrine],.faixa,.capa .rotulo,.capa .wrap>h1,.capa .wrap>.sub){display:none}
+
+html.bib-app{
+  --pf-bg:#080D19; --pf-surface:#131E35; --pf-surface-2:#1B2947;
+  --preto:var(--pf-bg); --grafite:var(--pf-surface); --grafite-2:var(--pf-surface-2);
+  --linha:rgba(255,255,255,.14); --linha-2:rgba(255,255,255,.22);
+  --texto:#FFFFFF; --texto-corpo:#E6EDF7; --texto-2:#C6D2E6;
+  --f-forte:"Inter Forte","Inter",system-ui,-apple-system,sans-serif;
+  --borda-luz:rgba(255,255,255,.14); --brilho:inset 0 1px 0 rgba(255,255,255,.16); --labio:#070B15;
+  --esm:#10B981; --esm-viva:#22C55E;
+}
+/* A família "vermelho" do site vira Esmeralda nas peças da sala; vermelho fica só para erro e recusa */
+html.bib-app :is(main,.topo,.app-tabs,.leitor-dialog){--vermelho:#0B7455;--vermelho-vivo:#0E8A66;--vermelho-escuro:#0A5F46;--vermelho-claro:var(--esm);--vermelho-claro-2:#7FE0BF}
+html.bib-app :is(.auth-status[data-tipo="erro"],.micro-erro,.mural-erro,.btn-recusar,.status-recusada,.conta-sair,.mural-confirma){--vermelho:#B81422;--vermelho-claro:#F04B59;--vermelho-claro-2:#FF7582}
+
+html.bib-app body{background:radial-gradient(70% 380px at 50% 0,rgba(16,185,129,.17),transparent 80%) no-repeat,var(--pf-bg)}
+html.bib-app :is(.bib-abas,.bib-bt,.bib-pilula,.conta-avatar,.conta-mais,.bib-sementes,.som){-webkit-tap-highlight-color:transparent}
+
+/* ---------- Barra superior do app ---------- */
+html.bib-app .topo{background:color-mix(in srgb,var(--pf-bg) 82%,transparent)}
+html.bib-app .topo .wrap{min-height:54px;gap:8px;justify-content:flex-start}
+html.bib-app .topo .marca{flex:none;gap:8px;margin-right:0;padding-block:6px;font:600 16px/1.2 var(--f-titulo);letter-spacing:0;white-space:nowrap;color:#fff}
+html.bib-app .topo .marca img{width:24px;height:24px}
+.selo-admin{flex:none;padding:4px 7px;border:1px solid rgba(245,158,11,.55);border-radius:var(--pilula);background:rgba(245,158,11,.14);color:#FDE68A;font:600 10px/1 var(--f-texto);letter-spacing:.09em;text-transform:uppercase}
+html.bib-app .topo .conta{gap:6px;margin-left:0}
+html.bib-app .topo .app-som{display:inline-flex;flex:none;margin-left:auto}
+.conta-avatar{display:grid;place-items:center;width:44px;height:44px;border-radius:50%;text-decoration:none}
+html.bib-app .conta-avatar .conta-iniciais{border-color:color-mix(in srgb,var(--esm) 70%,transparent);background:#0B5C46;color:#fff}
+.conta-mais{justify-content:center;width:40px;min-height:40px;padding:0;border:1px solid rgba(255,255,255,.2);border-radius:12px;background:#24335A;box-shadow:inset 0 1px 0 rgba(255,255,255,.14),0 3px 0 #0B1222;transition:transform .09s var(--ease-tactile),box-shadow .09s}
+html.bib-app .topo .conta-mais{padding:0}
+.conta-mais:active{transform:translateY(2px);box-shadow:inset 0 1px 0 rgba(255,255,255,.1),0 1px 0 #0B1222}
+@media (max-width:899px){
+  html.bib-app .topo .wrap{gap:6px}
+  html.bib-app .topo .marca{gap:6px;font-size:14.5px}
+  html.bib-app .topo .marca img{width:22px;height:22px}
+  .conta-avatar{width:40px}
+  .conta-mais{width:38px}
+  html.bib-app .topo .conta{gap:2px}
+  .selo-admin{padding:4px 6px;font-size:9.5px;letter-spacing:.05em}
+  html.bib-app .topo .app-som{justify-content:center;width:36px;min-height:40px;padding:0;border-color:transparent}
+  html.bib-app .topo .app-som span{display:none}
+  html.bib-app .topo .app-som svg{width:19px;height:19px}
+}
+@media (max-width:374px){html.bib-app .topo .marca img{display:none}}
+@media (min-width:900px){html.bib-app body.app-membro .topo .app-titulo{margin-right:0}}
+
+/* ---------- Hero ---------- */
+html.bib-app .capa{padding:10px 0 0;overflow:visible;text-align:left}
+html.bib-app .capa::before,html.bib-app .capa::after{display:none}
+html.bib-app .capa .wrap{position:relative}
+html.bib-app .capa .wrap::before{content:"";position:absolute;inset:0 var(--gutter);z-index:-1;border:1px solid color-mix(in srgb,var(--esm) 45%,rgba(255,255,255,.14));border-radius:20px;
+  background:radial-gradient(200px 200px at 72px 46%,rgba(16,185,129,.34),transparent 74%),linear-gradient(165deg,color-mix(in srgb,#0B7455 62%,var(--pf-surface-2)),color-mix(in srgb,#0B7455 22%,var(--pf-surface)) 52%,var(--pf-surface));
+  box-shadow:var(--brilho),0 4px 0 #06291F,0 22px 44px rgba(0,0,0,.42)}
+html.bib-app .capa .wrap{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:14px;padding:14px calc(var(--gutter) + 14px) 12px}
+/* O retrato ocupa 66% do quadro do vídeo: as margens negativas tiram a sobra da conta */
+html.bib-app .abertura{--foto:96px;margin:0;justify-items:center;gap:5px}
+html.bib-app .palco{width:calc(var(--foto) / .66);margin:calc(var(--foto) * -.2576);margin-bottom:calc(var(--foto) * -.2576)}
+html.bib-app .palco::before{content:"";position:absolute;inset:14.5%;z-index:2;border-radius:50%;box-shadow:0 0 0 2px var(--esm-viva),0 0 18px rgba(34,197,94,.55),inset 0 0 8px rgba(34,197,94,.35);pointer-events:none}
+html.bib-app .abertura .som{min-height:32px;margin-top:4px;padding:0 12px;border:1px solid rgba(255,255,255,.2);border-radius:10px;background:#1B4A45;color:#fff;font:600 12px/1 var(--f-texto);opacity:1;box-shadow:inset 0 1px 0 rgba(255,255,255,.16),0 3px 0 #06221C;transition:transform .09s,box-shadow .09s}
+html.bib-app .abertura .som::after{content:"";position:absolute;inset:-7px -10px} /* área de toque de 44px+ */
+html.bib-app .abertura .som:active{transform:translateY(2px);box-shadow:inset 0 1px 0 rgba(255,255,255,.1),0 1px 0 #06221C}
+.bib-olho{margin:0 0 4px;color:#86EFAC;font:600 10.5px/1.3 var(--f-texto);letter-spacing:.12em;text-transform:uppercase}
+.bib-hero-txt h1{margin:0;color:#fff;font:700 clamp(30px,8.6vw,48px)/1.04 var(--f-titulo);letter-spacing:-.01em}
+.bib-hero-txt .bib-sub{margin:6px 0 10px;color:var(--texto-corpo);font:400 14px/1.4 var(--f-texto);text-wrap:pretty}
+.bib-sementes{position:relative;display:inline-flex;align-items:center;gap:8px;min-height:34px;padding:3px 14px 3px 6px;border:1px solid rgba(34,197,94,.55);border-radius:var(--pilula);background:#0C2A20;box-shadow:var(--brilho),0 3px 0 #06231A;color:#fff;font:800 13.5px/1 var(--f-forte);text-decoration:none;font-variant-numeric:tabular-nums;transition:transform .09s,box-shadow .09s}
+.bib-sementes::after{content:"";position:absolute;inset:-6px 0}
+.bib-sementes:hover{color:#fff;border-color:var(--esm-viva)}
+.bib-sementes:active{transform:translateY(2px);box-shadow:var(--brilho),0 1px 0 #06231A}
+.bib-sementes-ico{width:26px;height:26px}
+.i3d{display:block;width:100%;height:100%;filter:drop-shadow(0 3px 5px rgba(0,0,0,.45))}
+@media (min-width:900px){
+  html.bib-app .capa{padding-top:20px}
+  html.bib-app .abertura{--foto:120px}
+  html.bib-app .capa .wrap{gap:28px;padding:22px calc(var(--gutter) + 28px) 20px}
+  .bib-olho{font-size:11.5px}
+  .bib-hero-txt .bib-sub{font-size:16px}
+}
+
+/* ---------- Abas da sala ---------- */
+.bib-abas{display:flex;gap:4px;margin-top:22px;padding:5px;border:1px solid var(--borda-luz);border-radius:16px;background:var(--pf-surface);box-shadow:var(--brilho),0 10px 24px rgba(0,0,0,.4)}
+.bib-aba{--cor:#0B7455;--fundo:#06382A;position:relative;flex:1 1 auto;display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:48px;padding:0 10px;border:1px solid transparent;border-bottom:4px solid transparent;border-radius:12px;background:transparent;color:var(--texto-corpo);font:600 14px/1 var(--f-texto);white-space:nowrap;cursor:pointer;transition:transform .09s var(--ease-tactile),background-color .2s,color .2s}
+.bib-aba[hidden]{display:none}
+.bib-aba svg{flex:none;width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.bib-aba[data-aba="guias"]{--cor:linear-gradient(100deg,#0E7091,#4F46E5);--fundo:#1E2467}
+.bib-aba[data-aba="admin"]{--cor:#8A4B05;--fundo:#4A2803}
+.bib-aba[aria-selected="true"]{border-color:rgba(255,255,255,.24);border-bottom-color:var(--fundo);background:var(--cor);background-clip:padding-box;color:#fff;font:700 14px/1 var(--f-forte);box-shadow:inset 0 1px 0 rgba(255,255,255,.3)}
+.bib-aba:active{transform:translateY(2px)}
+.bib-aba:focus-visible{outline:2px solid #fff;outline-offset:2px}
+.bib-conta{min-width:20px;padding:4px 6px;border-radius:var(--pilula);background:rgba(255,255,255,.16);color:#fff;font:800 11px/1 var(--f-forte);text-align:center;font-variant-numeric:tabular-nums}
+.bib-conta[hidden]{display:none}
+.bib-conta[data-conta="admin"]{background:#F59E0B;color:#1C1917}
+@media (max-width:599px){
+  .bib-aba svg{display:none}
+  .bib-aba[data-aba="guias"] svg{display:block}
+  .bib-abas:has([data-aba="admin"]:not([hidden])) .bib-aba{gap:5px;padding-inline:6px;font-size:13px}
+  /* Admin no celular: Aprovações é uma aba compacta (escudo + número); o nome vai no aria-label */
+  .bib-aba[data-aba="admin"]{flex:0 0 auto;min-width:48px}
+  .bib-aba[data-aba="admin"] svg{display:block}
+  .bib-aba[data-aba="admin"] span{display:none}
+}
+@media (min-width:900px){.bib-aba[data-aba="admin"]{flex:0 0 auto;padding-inline:18px}}
+
+/* ---------- Painéis ---------- */
+.bib-painel{padding-top:18px;padding-bottom:36px;scroll-margin-top:10px}
+.bib-painel>.gm-bloco-acervo{margin:30px 0 0}
+.bib-cab{margin:0 0 16px}
+.bib-cab h2{margin:0;color:#fff;font:700 clamp(26px,7vw,34px)/1.1 var(--f-titulo)}
+.bib-cab p{margin:6px 0 0;color:var(--texto-corpo);font:400 15px/1.45 var(--f-texto)}
+.bib-cab strong{color:#fff;font-weight:600}
+.bib-cab .bib-selo-todos{display:inline-block;margin:0 0 10px;padding:6px 10px;border:1px solid rgba(56,189,248,.5);border-radius:var(--pilula);background:rgba(56,189,248,.13);color:#BAE6FD;font:600 10.5px/1.2 var(--f-texto);letter-spacing:.09em;text-transform:uppercase}
+
+/* Pílulas de turma e de filtro: uma linha só, com rolagem lateral */
+.bib-turmas,.bib-linha{position:relative;display:flex;gap:8px;margin-inline:calc(var(--gutter) * -1);padding:2px var(--gutter) 7px;overflow-x:auto;overscroll-behavior-x:contain;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+:is(.bib-turmas,.bib-linha)::-webkit-scrollbar{display:none}
+.bib-turmas[hidden]{display:none}
+.bib-filtros{display:grid;gap:10px;margin:8px 0 14px}
+.bib-filtros:empty{display:none}
+.bib-pilula{position:relative;flex:none;display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 14px;border:1px solid rgba(255,255,255,.2);border-radius:12px;background:#1E2C4E;color:var(--texto-corpo);font:600 13.5px/1 var(--f-texto);white-space:nowrap;cursor:pointer;box-shadow:inset 0 1px 0 rgba(255,255,255,.14),0 3px 0 #0B1222;transition:transform .09s var(--ease-tactile),box-shadow .09s,background-color .2s,border-color .2s}
+.bib-pilula:active{transform:translateY(2px);box-shadow:inset 0 1px 0 rgba(255,255,255,.1),0 1px 0 #0B1222}
+.bib-pilula:focus-visible{outline:2px solid #fff;outline-offset:2px}
+.bib-pilula[aria-pressed="true"]{border-color:rgba(255,255,255,.55);background:#38507F;color:#fff}
+.bib-turma[aria-pressed="true"]{border-color:color-mix(in srgb,var(--esm) 75%,#fff);background:#0B5C46;box-shadow:inset 0 1px 0 rgba(255,255,255,.24),0 3px 0 #053527}
+.bib-turma small{padding:4px 7px;border-radius:var(--pilula);background:rgba(255,255,255,.17);color:#fff;font:600 10.5px/1 var(--f-texto)}
+.bib-ponto::before{content:"";width:9px;height:9px;border-radius:50%;background:var(--tom);box-shadow:0 0 8px color-mix(in srgb,var(--tom) 60%,transparent)}
+.bib-ponto[aria-pressed="true"]{border-color:var(--tom);background:color-mix(in srgb,var(--tom) 24%,var(--pf-surface-2))}
+@media (max-width:420px){.bib-filtros .bib-linha{gap:6px}.bib-filtros .bib-pilula{gap:6px;padding-inline:10px;font-size:13px}.bib-filtros .bib-ponto::before{width:8px;height:8px}}
+.bib-busca{width:100%;min-height:46px;padding:0 14px;border:1px solid var(--linha-2);border-radius:12px;background:var(--pf-bg);color:#fff;font:400 16px/1.3 var(--f-texto)}
+.bib-busca::placeholder{color:var(--texto-2)}
+.bib-busca:focus{outline:2px solid #38BDF8;outline-offset:1px}
+
+/* ---------- Tons ---------- */
+.tom-tematico{--tom:#22C55E;--tom-forte:#0B7455;--tom-tinta:#052E16;--tom-labio:#06291F}
+.tom-clube{--tom:#F59E0B;--tom-forte:#8A4B05;--tom-tinta:#1C1917;--tom-labio:#3A2004}
+.tom-guia{--tom:#38BDF8;--tom-forte:#3730A3;--tom-tinta:#082F49;--tom-labio:#070B15}
+
+/* ---------- Botões ---------- */
+.bib-bt{--labio-bt:#0B1222;display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:46px;padding:8px 18px;border:1px solid rgba(255,255,255,.24);border-radius:14px;background:linear-gradient(180deg,#2F4068,#24335A);color:#fff;font:600 14.5px/1.15 var(--f-texto);text-align:center;text-decoration:none;cursor:pointer;box-shadow:inset 0 1px 0 rgba(255,255,255,.22),0 4px 0 var(--labio-bt);transition:transform .09s var(--ease-tactile),box-shadow .09s var(--ease-tactile),filter .2s}
+.bib-bt:hover{color:#fff;filter:brightness(1.08)}
+.bib-bt:active{transform:translateY(2px);box-shadow:inset 0 1px 0 rgba(255,255,255,.14),0 2px 0 var(--labio-bt)}
+.bib-bt:focus-visible{outline:2px solid #fff;outline-offset:3px}
+.bib-ouro,.bib-ouro:hover{--labio-bt:#B45309;border-color:#FFE27A;background:linear-gradient(180deg,#FFC800,#F59E0B);color:#111827;font:800 15px/1.15 var(--f-forte);letter-spacing:.03em;text-transform:uppercase}
+.bib-esmeralda{--labio-bt:#053B2A;background:#0B7455}
+.bib-indigo{--labio-bt:#231E70;background:#4F46E5}
+.bib-ciano{--labio-bt:#063B50;background:#0E7091}
+
+/* ---------- Cards ---------- */
+.bib-lista,.bib-pedidos{display:grid;gap:18px}
+.bib-card{position:relative;display:grid;gap:12px;align-content:start;padding:16px;border:1px solid var(--borda-luz);border-radius:18px;background:linear-gradient(180deg,var(--pf-surface-2),var(--pf-surface) 150px);box-shadow:var(--brilho),0 4px 0 var(--labio),0 18px 34px rgba(0,0,0,.38)}
+.bib-clicavel{cursor:pointer;-webkit-tap-highlight-color:transparent;transition:transform .12s var(--ease-tactile),border-color .2s}
+@media (hover:hover){.bib-clicavel:hover{border-color:color-mix(in srgb,var(--tom) 60%,transparent)}}
+.bib-clicavel:active:not(:has(:is(a,button,audio):active)){transform:translateY(2px)}
+.bib-card-topo{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px}
+.bib-card p{margin:0}
+.bib-tag{padding:6px 9px;border-radius:var(--pilula);background:var(--tom);color:var(--tom-tinta);font:800 10.5px/1.1 var(--f-forte);letter-spacing:.06em;text-transform:uppercase}
+.bib-meta{color:var(--texto-corpo);font:500 12.5px/1.4 var(--f-texto)}
+.bib-card-txt{display:grid;gap:6px}
+.bib-card h3{margin:0;color:#fff;font:700 21px/1.2 var(--f-titulo);text-wrap:pretty}
+.bib-origem,.bib-autor{color:color-mix(in srgb,var(--tom) 45%,#fff);font:600 13px/1.35 var(--f-texto)}
+.bib-resumo{color:var(--texto-corpo);font:400 15px/1.5 var(--f-texto)}
+.bib-card-pe{display:flex;flex-wrap:wrap;align-items:center;gap:12px;padding-bottom:4px}
+.bib-semente{display:inline-flex;align-items:center;min-height:28px;padding:0 10px;border:1px solid rgba(34,197,94,.5);border-radius:var(--pilula);background:rgba(34,197,94,.14);color:#BBF7D0;font:600 12.5px/1 var(--f-texto)}
+.bib-semente.feito::before{content:"";width:5px;height:9px;margin:-3px 8px 0 2px;border:solid currentColor;border-width:0 2px 2px 0;transform:rotate(45deg)}
+.bib-midia{overflow:hidden;border-radius:14px}
+
+/* Card Focal: saturado na cor da dinâmica */
+.bib-focal{border-color:color-mix(in srgb,var(--tom) 50%,rgba(255,255,255,.14));background:linear-gradient(165deg,color-mix(in srgb,var(--tom-forte) 66%,var(--pf-surface-2)),color-mix(in srgb,var(--tom-forte) 24%,var(--pf-surface)) 52%,var(--pf-surface));box-shadow:var(--brilho),0 5px 0 var(--tom-labio),0 22px 44px rgba(0,0,0,.42)}
+.bib-focal h3{font-size:clamp(24px,6.6vw,32px);line-height:1.14}
+.bib-focal .bib-ouro{flex:1 1 100%;min-height:52px}
+.bib-focal .bib-card-pe{gap:12px}
+
+/* Demais debates: filete lateral na cor da dinâmica */
+.bib-item{padding-left:20px;overflow:hidden}
+.bib-item::before{content:"";position:absolute;left:0;top:0;bottom:0;width:5px;background:var(--tom)}
+.bib-item .bib-card-pe{justify-content:space-between}
+
+.bib-vazio{justify-items:center;gap:16px;padding:30px 22px;text-align:center;border-color:color-mix(in srgb,var(--tom) 45%,transparent);background:linear-gradient(180deg,color-mix(in srgb,var(--tom) 13%,var(--pf-surface-2)),var(--pf-surface))}
+.bib-vazio p{max-width:34ch;color:#fff;font:500 18px/1.42 var(--f-titulo);text-wrap:balance}
+
+/* Capa do vídeo: play em relevo */
+html.bib-app .acervo-capa{border-color:rgba(255,255,255,.2);background:radial-gradient(60% 70% at 50% 40%,color-mix(in srgb,var(--tom,#22C55E) 30%,transparent),transparent 72%),#0A1222}
+html.bib-app .acervo-capa img{filter:brightness(.82)}
+html.bib-app :is(.acervo-capa-play,.mm-play){background:linear-gradient(180deg,#fff,#D5DFEE);box-shadow:inset 0 1px 0 #fff,0 5px 0 #8494AF,0 14px 28px rgba(0,0,0,.55)}
+html.bib-app :is(.acervo-capa-play,.mm-play)::before{border-left-color:#0B1222}
+html.bib-app .acervo-capa:active .acervo-capa-play{transform:translateY(3px);box-shadow:inset 0 1px 0 #fff,0 2px 0 #8494AF,0 8px 16px rgba(0,0,0,.5)}
+html.bib-app .acervo-capa-selo{border-color:rgba(255,255,255,.3);background:rgba(8,13,25,.86);color:#fff}
+
+/* Guias: estante */
+.bib-guias{display:grid;gap:18px}
+.bib-guia{display:flex;flex-direction:column;border-color:rgba(56,189,248,.3)}
+.bib-guia .bib-card-topo{justify-content:space-between}
+.bib-fone{padding:6px 10px;border:1px solid rgba(56,189,248,.55);border-radius:var(--pilula);background:rgba(56,189,248,.15);color:#fff;font:600 12px/1.1 var(--f-texto);white-space:nowrap}
+.bib-guia .bib-card-pe{margin-top:auto}
+.bib-guia .bib-card-pe .bib-bt{flex:1 1 130px;padding-inline:10px;font-size:14px;white-space:nowrap}
+.bib-audio{width:100%}
+.bib-audio[hidden]{display:none}
+@media (min-width:700px){
+  .bib-guias{grid-template-columns:repeat(auto-fill,minmax(300px,1fr))}
+  .bib-item:has(.bib-midia){grid-template-columns:220px minmax(0,1fr);column-gap:18px;grid-template-rows:auto auto 1fr}
+  .bib-item:has(.bib-midia) .bib-midia{grid-column:1;grid-row:1 / 4;align-self:start}
+  .bib-item:has(.bib-midia)>:not(.bib-midia){grid-column:2}
+  .bib-item .acervo-capa-selo{display:none}
+  .bib-focal{padding:22px}
+  .bib-focal:has(.bib-midia){grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);column-gap:24px;grid-template-rows:auto 1fr auto}
+  .bib-focal:has(.bib-midia) .bib-card-topo{grid-column:1 / -1}
+  .bib-focal:has(.bib-midia) .bib-midia{grid-column:1;grid-row:2 / 4;align-self:center}
+  .bib-focal:has(.bib-midia) :is(.bib-card-txt,.bib-card-pe){grid-column:2}
+}
+
+/* Votação, Destaques e painel do admin na mesma superfície */
+html.bib-app :is(.gm-pauta,.gm-destaque,.gm-admin-bloco){border-color:var(--borda-luz);border-radius:18px;background:linear-gradient(180deg,var(--pf-surface-2),var(--pf-surface) 150px);box-shadow:var(--brilho),0 4px 0 var(--labio),0 18px 34px rgba(0,0,0,.38)}
+html.bib-app main :is(.gm-sub,.gm-pauta p,.gm-destaque-desc,.gm-destaque-item figcaption,.gm-num small,.gm-funil-linha,.gm-lista li b,.gm-admin-item small,.admin-dados dt,.vazio){color:var(--texto-corpo)}
+html.bib-app main :is(.gm-pauta,.gm-admin-bloco) h3{color:#fff;font-weight:700}
+html.bib-app main .vazio{border-style:solid;border-color:var(--borda-luz);background:var(--pf-surface)}
+html.bib-app main :is(.btn-admin,.btn-secundario,.btn-membros){--labio-bt:#0B1222;border:1px solid rgba(255,255,255,.22);border-radius:12px;color:#fff;box-shadow:inset 0 1px 0 rgba(255,255,255,.18),0 3px 0 var(--labio-bt);transition:transform .09s var(--ease-tactile),box-shadow .09s}
+html.bib-app main .btn-secundario{min-height:44px;background:#24335A;font-weight:600}
+html.bib-app main :is(.btn-aprovar,.gm-votar-bt){--labio-bt:#0A4021;background:#15803D}
+html.bib-app main .btn-recusar{--labio-bt:#2A0A10;border-color:rgba(240,75,89,.6);background:#4A1620;color:#FFD5D9}
+html.bib-app main :is(.btn-admin,.btn-secundario,.btn-membros):active:not(:disabled){transform:translateY(2px);box-shadow:inset 0 1px 0 rgba(255,255,255,.12),0 1px 0 var(--labio-bt)}
+.bib-pedidos .admin-topo .bib-linha{margin-inline:0;padding-inline:0;flex-wrap:wrap;overflow:visible}
+.bib-pedidos .admin-card-head,.bib-pedidos .admin-dados{margin:0}
+.bib-pedidos+.gm-admin{margin-top:28px}
+html.bib-app .trava-card{border-color:color-mix(in srgb,var(--esm) 45%,rgba(255,255,255,.14));border-radius:20px;background:linear-gradient(165deg,color-mix(in srgb,#0B7455 34%,var(--pf-surface-2)),var(--pf-surface) 60%);box-shadow:var(--brilho),0 4px 0 var(--labio),0 22px 44px rgba(0,0,0,.42)}
+html.bib-app .trava-card p{color:var(--texto-corpo)}
+html.bib-app .trava-card .status-pendente{color:#FCD34D}
+
+/* ---------- Leitor (página interna da análise e do guia) ---------- */
+html.bib-app .leitor-dialog::backdrop{background:rgba(5,8,15,.86)}
+html.bib-app .leitor-topo{gap:10px}
+html.bib-app .leitor-titulo{flex:1 1 auto;color:#fff;font-weight:600}
+html.bib-app .leitor-fechar{min-height:40px;border-color:rgba(255,255,255,.22);border-radius:12px;background:#24335A;color:#fff;box-shadow:inset 0 1px 0 rgba(255,255,255,.14),0 3px 0 #0B1222;transition:transform .09s,box-shadow .09s}
+html.bib-app .leitor-fechar:hover{border-color:var(--esm);color:#fff}
+html.bib-app .leitor-fechar:active{transform:translateY(2px);box-shadow:inset 0 1px 0 rgba(255,255,255,.1),0 1px 0 #0B1222}
+.leitor-voltar{display:inline-flex;align-items:center;gap:8px}
+@media (max-width:759px){
+  html.bib-app .leitor-topo{flex-wrap:wrap;justify-content:space-between;padding:calc(8px + env(safe-area-inset-top,0px)) 12px 9px}
+  html.bib-app .leitor-titulo{order:3;flex:1 1 100%;font-size:15px}
+  html.bib-app .leitor-fechar{padding-inline:12px}
+}
+
+/* ---------- Rodapé do app: a mesma linha discreta do Meu Perfil ---------- */
+html.bib-app .rodape{padding-block:14px;border-top:0;background:transparent;font-size:13.5px;text-align:center}
+html.bib-app .rodape .wrap>:not(.rodape-app){display:none}
+html.bib-app .rodape-app{display:block;margin:0;color:var(--texto-2)}
+html.bib-app .rodape-app a{color:var(--texto-2);text-decoration:none}
+html.bib-app .rodape-app a:hover{color:#fff;text-decoration:underline}
+
+/* ---------- Movimento ---------- */
+@media (prefers-reduced-motion:no-preference){
+  .bib-painel:not([hidden]){animation:bib-entra .3s var(--ease-editorial) backwards}
+  .bib-entra{animation:bib-entra .34s var(--ease-editorial) backwards;animation-delay:calc(var(--i,0) * 40ms)}
+  @keyframes bib-entra{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+}
+@media (prefers-reduced-motion:reduce){
+  html.bib-app :is(.bib-aba,.bib-pilula,.bib-bt,.bib-card,.bib-sementes,.conta-mais,.leitor-fechar,.som,.acervo-capa,.acervo-capa-play,.btn-admin,.btn-secundario):active{transform:none!important}
+}

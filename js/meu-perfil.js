@@ -642,7 +642,7 @@ addEventListener("hashchange", () => {
   const h = abaDoHash();
   if (h && h !== abaAtiva && paineis.size) ativarAba(h, { hash: false });
 });
-// A barra do app (navegacao.js) avisa aqui quando a pessoa toca em Caderno, Régua ou Perfil.
+// A barra do app (navegacao.js) avisa aqui quando a pessoa toca em Régua, Cofre ou Perfil.
 addEventListener("cc-perfil-aba", (e) => {
   const id = String(e.detail || "").replace(/^#/, "");
   if (paineis.size) ativarAba(id, { hash: false });
