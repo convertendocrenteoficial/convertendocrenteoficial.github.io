@@ -4,9 +4,11 @@
 // manter, restringir ou mudar uma convicção com o mesmo peso visual.
 // Toda métrica compara o membro só com a própria linha de base (a anamnese).
 //
-// Estrutura (PR B): topo enxuto + Palco da Lente (hero) + abas segmentadas sticky
+// Estrutura: topo enxuto + Palco da Lente (hero) + Faixa Bento de 4 métricas (PR D) + abas segmentadas sticky
 // Lente (#lente) · Régua (#regua) · Cofre (#cofre) · Conta (#conta), sincronizadas pelo hash
 // com a barra de abas do app (navegacao.js), sem recarregar a página.
+// Tema (PR D): data-lente-tema="<slug>" no container (e no <html>, para a barra do app e os diálogos);
+// as cores de cada lente e de cada pilar de dado ficam em perfil.css.
 
 import { initAuth, getClient, getState, getDisplayName, traduzirErro } from "./auth.js";
 import {
@@ -19,7 +21,8 @@ import { tocar, botaoSom } from "./sons.js";
 import { criarBoneco, abrirRevelacao, abrirVideoFrase, vozDaLente } from "./boneco-nietzsche.js";
 import { abrirCardStories, iniciaisLente } from "./card-stories.js";
 import { progressoDaConta } from "./leitor-percurso.js";
-import { registrarEvento, sincronizarJornada } from "./telemetria.js";
+import { icone3d, emblema3d } from "./icones-3d.js";
+import { registrarEvento, sincronizarJornada, TETO_SEMANAL } from "./telemetria.js";
 import {
   carregarJornada, desenharSementes, desenharExpedicoes, proximoPassoDinamico, temEvento, expedicaoDe,
 } from "./gamificacao.js";
@@ -68,17 +71,17 @@ const IC = {
   stories: SVG('<rect x="6.5" y="2.5" width="11" height="19" rx="2.5"/><path d="M10 6h4M9.5 15.5l2.5-3 2.5 3"/>'),
 };
 // Ícones finos dos Selos Epistêmicos (um por selo).
-const IC_SELO = {
-  anamnese: SVG('<path d="M7 3.5h7.5L18 7v13.5H7z"/><path d="M14.5 3.5V7H18M9.5 11h6M9.5 14h6M9.5 17h3.5"/>'),
-  debate: SVG('<path d="M4 5.5h10v7H8.5L5.5 15v-2.5H4z"/><path d="M14 9h6v7h-1.5V18.5L16 16h-4v-3"/>'),
-  protocolo: SVG('<path d="M5 6.5l1.6 1.6L9.5 5.2M5 12l1.6 1.6 2.9-2.9M5 17.5l1.6 1.6 2.9-2.9"/><path d="M12 7h7M12 12.5h7M12 18h7"/>'),
-  reavaliacao: SVG('<path d="M19.5 12a7.5 7.5 0 1 1-2.2-5.3"/><path d="M19.5 4.5v4h-4"/><path d="M12 8v4l2.5 2"/>'),
-  calibracao: SVG('<path d="M3.5 17a8.5 8.5 0 0 1 17 0"/><path d="M12 17l4-6"/><circle cx="12" cy="17" r="1.2"/><path d="M6 13.5l1 .6M18 13.5l-1 .6M12 9v1.2"/>'),
-  investigacao: SVG('<circle cx="10.5" cy="10.5" r="5.5"/><path d="M14.5 14.5l5.5 5.5M8.5 9a2.5 2.5 0 0 1 3.4-1.3"/>'),
-  pauta: SVG('<path d="M6 21V4M6 4.5h11l-2.5 4 2.5 4H6"/>'),
-  friccao: SVG('<path d="M5 19.5l3.5-1 10-10a1.8 1.8 0 0 0-2.5-2.5l-10 10z"/><path d="M14.5 7.5l2.5 2.5M4 21h16"/>'),
-  espelho: SVG('<ellipse cx="12" cy="10" rx="6" ry="7.5"/><path d="M12 17.5V21M9 21h6M9.5 7.5a3 3 0 0 1 2.5-1.5"/>'),
-  rigor: SVG('<path d="M12 3v18M5 7h14"/><path d="M5 7l-3 6a3 3 0 0 0 6 0zM19 7l-3 6a3 3 0 0 0 6 0z"/>'),
+const TRACO_SELO = {
+  anamnese: '<path d="M7 3.5h7.5L18 7v13.5H7z"/><path d="M14.5 3.5V7H18M9.5 11h6M9.5 14h6M9.5 17h3.5"/>',
+  debate: '<path d="M4 5.5h10v7H8.5L5.5 15v-2.5H4z"/><path d="M14 9h6v7h-1.5V18.5L16 16h-4v-3"/>',
+  protocolo: '<path d="M5 6.5l1.6 1.6L9.5 5.2M5 12l1.6 1.6 2.9-2.9M5 17.5l1.6 1.6 2.9-2.9"/><path d="M12 7h7M12 12.5h7M12 18h7"/>',
+  reavaliacao: '<path d="M19.5 12a7.5 7.5 0 1 1-2.2-5.3"/><path d="M19.5 4.5v4h-4"/><path d="M12 8v4l2.5 2"/>',
+  calibracao: '<path d="M3.5 17a8.5 8.5 0 0 1 17 0"/><path d="M12 17l4-6"/><circle cx="12" cy="17" r="1.2"/><path d="M6 13.5l1 .6M18 13.5l-1 .6M12 9v1.2"/>',
+  investigacao: '<circle cx="10.5" cy="10.5" r="5.5"/><path d="M14.5 14.5l5.5 5.5M8.5 9a2.5 2.5 0 0 1 3.4-1.3"/>',
+  pauta: '<path d="M6 21V4M6 4.5h11l-2.5 4 2.5 4H6"/>',
+  friccao: '<path d="M5 19.5l3.5-1 10-10a1.8 1.8 0 0 0-2.5-2.5l-10 10z"/><path d="M14.5 7.5l2.5 2.5M4 21h16"/>',
+  espelho: '<ellipse cx="12" cy="10" rx="6" ry="7.5"/><path d="M12 17.5V21M9 21h6M9.5 7.5a3 3 0 0 1 2.5-1.5"/>',
+  rigor: '<path d="M12 3v18M5 7h14"/><path d="M5 7l-3 6a3 3 0 0 0 6 0zM19 7l-3 6a3 3 0 0 0 6 0z"/>',
 };
 
 let usuario, perfil, ciclo, sensiveis, progresso;
@@ -142,7 +145,7 @@ function aoAparecer(alvo, fazer) {
 }
 
 /* =====================================================================
-   1. TOPO ENXUTO: saudação, selo da turma/ciclo e som
+   1. TOPO ENXUTO: saudação, turma e estágio (ciclo, dia e som ficam no Palco e na Faixa Bento)
    ===================================================================== */
 function saudacao() {
   const h = new Date().getHours();
@@ -160,10 +163,6 @@ function topoPerfil() {
     avatar.append(img);
   } else avatar.textContent = iniciais(nome);
 
-  const dia = diaDoCiclo(inicioCiclo());
-  const cicloNum = perfil?.anamnese_ciclo_atual || 1;
-  const som = botaoSom();
-  som.classList.add("pf-som");
   return el(
     "header",
     { class: `pf-topo${calmo() ? "" : " pf-entra"}`, "aria-labelledby": "pf-nome" },
@@ -177,12 +176,16 @@ function topoPerfil() {
         "div",
         { class: "pf-selos-id" },
         turmaNome ? el("span", { class: "pf-chip vermelho", text: turmaNome }) : null,
-        el("span", { class: "pf-chip", text: `Ciclo ${cicloNum} · Dia ${dia} de ${CICLO_DIAS}` }),
         el("span", { class: "pf-chip pf-chip-suave", text: (perfil?.estagio || "semente").replace(/^./, (c) => c.toUpperCase()) })
       )
-    ),
-    som
+    )
   );
+}
+
+// Cor da lente no container do Perfil e no <html> (barra do app, cabeçalho e diálogos ficam fora do container).
+function aplicarTema(slug) {
+  raiz.dataset.lenteTema = slug;
+  document.documentElement.dataset.lenteTema = slug;
 }
 
 /* =====================================================================
@@ -328,28 +331,44 @@ function palcoLente(dados) {
     "Card para Stories"
   );
 
+  const som = botaoSom();
+  som.classList.add("pf-som");
+  const vistas = lentesDescobertas().size || 1;
+  const cabeca = el(
+    "div",
+    { class: "pf-palco-cab" },
+    el(
+      "p",
+      { class: "pf-palco-badge", "aria-label": `Ciclo ${cicloNum}. ${vistas} de ${LENTES.length} lentes descobertas` },
+      comIcone("pf-palco-badge-ico", icone3d("lente")),
+      el("span", { "aria-hidden": "true", text: `Ciclo ${cicloNum} · Lente ${vistas}/${LENTES.length}` })
+    ),
+    ehAdmin() ? seletorPreviaLente(previa) : null,
+    som
+  );
+
   const vaiRevelar = revelarLente;
   const sec = el(
     "section",
-    { class: `pf-palco${vaiRevelar && !calmo() ? " pf-palco-espera" : ""}`, "aria-labelledby": "pf-palco-nome" },
+    { class: `pf-palco${boneco ? " com-boneco" : ""}${vaiRevelar && !calmo() ? " pf-palco-espera" : ""}`, "aria-labelledby": "pf-palco-nome" },
     el("div", { class: "pf-palco-halo", "aria-hidden": "true" }),
+    cabeca,
     el(
       "div",
       { class: `pf-palco-fig${boneco ? " com-boneco" : ""}` },
       figura,
-      boneco || voz ? el("p", { class: "nz-dica", text: "Toque nele." }) : null,
-      boneco ? boneco.balao : voz ? voz.balao : null
+      boneco || voz ? el("p", { class: "nz-dica", text: "Toque nele." }) : null
     ),
     el(
       "div",
       { class: "pf-palco-txt" },
-      el("p", { class: "pf-palco-kicker", text: `Companheiro de Mesa · Ciclo ${cicloNum}` }),
+      el("p", { class: "pf-palco-kicker", text: "Companheiro de Mesa" }),
       el("h2", { class: "pf-palco-nome", id: "pf-palco-nome", text: lente.nome }),
       el("p", { class: "pf-palco-sub", text: lente.subtitulo }),
-      el("blockquote", { class: "pf-palco-frase", text: `“${lente.frase_card}”` }),
-      el("div", { class: "pf-palco-acoes" }, ouvir, stories)
+      el("blockquote", { class: "pf-palco-frase", text: `“${lente.frase_card}”` })
     ),
-    ehAdmin() ? seletorPreviaLente(previa) : null
+    boneco ? boneco.balao : voz ? voz.balao : null,
+    el("div", { class: "pf-palco-acoes" }, ouvir, stories)
   );
 
   if (vaiRevelar) {
@@ -391,6 +410,79 @@ function seletorPreviaLente(previa) {
     document.querySelector(".pf-palco .pf-previa-sel")?.focus();
   });
   return el("div", { class: "pf-palco-admin" }, el("span", { "aria-hidden": "true", text: "Teste" }), sel);
+}
+
+/* =====================================================================
+   FAIXA BENTO · 4 atalhos com o dado de agora (cada pilar por si: nada aqui é somado)
+   ===================================================================== */
+const BENTO = [
+  { k: "semente", t: "Sementes", aba: "lente", alvo: '[data-slot="sementes-pauta"]' },
+  { k: "ciclo", t: "Ciclo", aba: "regua", alvo: ".pf-cadencia-card" },
+  { k: "selo", t: "Selos", aba: "regua", alvo: ".pf-selos-card" },
+  { k: "protocolo", t: "Protocolo", aba: "cofre", alvo: ".pf-cofre" },
+];
+const passosFeitos = () => PROTOCOLO.filter((p) => progresso?.protocolo_passos?.[p.k]).length;
+const semanaDoCiclo = (dia) => Math.min(SEMANAS, Math.ceil(dia / 7));
+
+// [valor, subtexto, leitura completa para leitor de tela]
+function dadoBento(k) {
+  if (k === "semente") {
+    if (!jornada.disponivel) return ["–", `–/${TETO_SEMANAL} sem.`, "saldo ainda não carregado"];
+    return [String(jornada.saldo), `${jornada.semana}/${TETO_SEMANAL} sem.`, `saldo de ${jornada.saldo}, ${jornada.semana} de ${TETO_SEMANAL} nesta semana`];
+  }
+  if (k === "ciclo") {
+    const dia = diaDoCiclo(inicioCiclo());
+    const sem = semanaDoCiclo(dia);
+    return [`Dia ${dia}`, `de ${CICLO_DIAS} · S${sem}`, `dia ${dia} de ${CICLO_DIAS}, semana ${sem}`];
+  }
+  if (k === "selo") {
+    const ativos = selosAtivos();
+    const n = SELOS.filter((s) => ativos[s.k]).length;
+    return [`${n}/${SELOS.length}`, "selos", `${n} de ${SELOS.length} conquistados`];
+  }
+  const n = passosFeitos();
+  return [`${n}/${PROTOCOLO.length}`, "cofre", `${n} de ${PROTOCOLO.length} passos do Cofre`];
+}
+
+function faixaBento() {
+  const faixa = el(
+    "div",
+    { class: "pf-bento", role: "group", "aria-label": "Meus números de agora" },
+    ...BENTO.map((b) =>
+      el(
+        "button",
+        { type: "button", class: `pf-bento-card tom-${b.k}`, "data-bento": b.k, onClick: () => (tocar("toque"), irParaBloco(b.aba, b.alvo)) },
+        comIcone("pf-bento-ico", icone3d(b.k)),
+        el("span", { class: "pf-bento-rot", text: b.t }),
+        el("strong", {}),
+        el("small", {})
+      )
+    )
+  );
+  pintarBento(faixa);
+  return faixa;
+}
+
+function pintarBento(faixa = document.querySelector(".pf-bento")) {
+  faixa?.querySelectorAll("[data-bento]").forEach((c) => {
+    const [valor, sub, leitura] = dadoBento(c.dataset.bento);
+    c.querySelector("strong").textContent = valor;
+    c.querySelector("small").textContent = sub;
+    c.setAttribute("aria-label", `${BENTO.find((b) => b.k === c.dataset.bento).t}: ${leitura}`);
+  });
+}
+
+// Abre a aba e leva até um bloco dela, já descontando a barra de abas grudada (scroll-margin no CSS).
+function irParaBloco(aba, seletor) {
+  ativarAba(aba);
+  requestAnimationFrame(() => {
+    const achado = document.querySelector(seletor);
+    const alvo = achado && !achado.hidden ? achado : document.getElementById(`aba-${aba}`);
+    if (!alvo) return;
+    alvo.scrollIntoView({ behavior: calmo() ? "auto" : "smooth", block: "start" });
+    alvo.tabIndex = -1;
+    alvo.focus({ preventScroll: true });
+  });
 }
 
 /* =====================================================================
@@ -550,17 +642,7 @@ function irParaAcao(acao) {
     return;
   }
   if (acao === "expedicoes") {
-    ativarAba("regua", { rolar: true });
-    setTimeout(() => document.querySelector('[data-slot="expedicoes-friccao"]')?.scrollIntoView({ behavior: calmo() ? "auto" : "smooth", block: "start" }), 120);
-    return;
-  }
-  if (acao === "contraponto") {
-    ativarAba("lente");
-    const bt = [...document.querySelectorAll(".pf-lente-det-card .pf-ac-bt")].pop();
-    if (bt && bt.getAttribute("aria-expanded") !== "true") bt.click();
-    const area = document.querySelector(".pf-lente-det-card .pf-lente-resp textarea");
-    area?.scrollIntoView({ behavior: calmo() ? "auto" : "smooth", block: "center" });
-    setTimeout(() => area?.focus({ preventScroll: true }), 300);
+    irParaBloco("regua", '[data-slot="expedicoes-friccao"]');
   }
 }
 
@@ -570,26 +652,59 @@ function cardProximoPasso() {
   desenharProximoPasso(c);
   return c;
 }
+// O Contraponto do ciclo existe uma vez só na tela. Enquanto ele é o próximo passo, mora aqui (pergunta à vista
+// e campo que abre no botão); respondido, volta para o acordeão do card da Lente com a resposta salva.
+let cp = null; // { pergunta, resposta, area, casa, item }
+let cpAberto = false;
+let cpSeguraAte = 0; // depois de salvar, deixa a confirmação na tela antes de trocar o passo
 function desenharProximoPasso(c) {
+  // Não redesenha enquanto a pessoa escreve a resposta.
+  if (cp && document.activeElement === cp.area) return;
+  if (Date.now() < cpSeguraAte) return;
   const dyn = passoDinamico(dadosLente);
   const p = dyn || proximoPasso(perfil?.tempo_semanal, perfil?.objetivo_comunidade);
-  const cta = dyn?.acao
-    ? el("button", { type: "button", class: "an-btn", text: p.cta, onClick: () => irParaAcao(dyn.acao) })
-    : el("a", { class: "an-btn", href: dyn?.href || "conteudos.html#analises", text: p.cta });
-  c.replaceChildren(
+  const cabeca = [
     el("p", { class: "pf-rotulo", text: "Seu próximo passo recomendado" }),
     el("p", { class: "dossie-kicker pf-kicker-suave", text: p.kicker }),
     el("h3", { text: p.t }),
-    el("p", { text: p.d }),
-    cta
-  );
+  ];
+  if (dyn?.acao === "contraponto") {
+    const gaveta = el("div", { class: "pf-ac-painel", id: "pf-passo-resposta" }, el("div", { class: "pf-ac-inner" }, cp.resposta));
+    const cta = el("button", { type: "button", class: "an-btn", "aria-expanded": "false", "aria-controls": "pf-passo-resposta", text: p.cta });
+    const abrir = () => {
+      cpAberto = true;
+      gaveta.inert = false;
+      gaveta.parentElement?.classList.add("aberto");
+      cta.hidden = true;
+    };
+    gaveta.inert = true;
+    cta.addEventListener("click", () => {
+      tocar("abrir");
+      abrir();
+      cp.area.focus({ preventScroll: true }); // no mesmo toque: o iPhone só abre o teclado assim
+      setTimeout(() => cp.area.scrollIntoView({ behavior: calmo() ? "auto" : "smooth", block: "center" }), calmo() ? 0 : 260);
+    });
+    cp.item.hidden = true;
+    c.replaceChildren(...cabeca, cp.pergunta, cta, el("div", { class: "pf-passo-gaveta" }, gaveta));
+    if (cpAberto) abrir();
+    return;
+  }
+  if (cp) {
+    cpAberto = false;
+    cp.casa.append(cp.pergunta, cp.resposta);
+    cp.item.hidden = false;
+  }
+  const cta = dyn?.acao
+    ? el("button", { type: "button", class: "an-btn", text: p.cta, onClick: () => irParaAcao(dyn.acao) })
+    : el("a", { class: "an-btn", href: dyn?.href || "conteudos.html#analises", text: p.cta });
+  c.replaceChildren(...cabeca, el("p", { text: p.d }), cta);
 }
 
 function cardLenteDetalhes(dados) {
-  const { lente, porque, cicloNum, cp } = dados;
+  const { lente, porque, cicloNum, cp: { pensador, pergunta, porque: porqueCp } } = dados;
   const slugCad = SLUG_CONTRAPONTO(cicloNum);
-  const existente = caderno.find((r) => r.conteudo_slug === slugCad && r.caixa_id === cp.pensador.slug);
-  const area = el("textarea", { rows: "4", maxlength: "4000", "aria-label": `Sua resposta à pergunta de ${cp.pensador.nome}`, placeholder: "Escreva com calma. Fica só no seu Caderno." });
+  const existente = caderno.find((r) => r.conteudo_slug === slugCad && r.caixa_id === pensador.slug);
+  const area = el("textarea", { rows: "4", maxlength: "4000", "aria-label": `Sua resposta à pergunta de ${pensador.nome}`, placeholder: "Escreva com calma. Fica só no seu Caderno." });
   area.value = existente?.texto || "";
   const aviso = el("p", { class: "pf-lente-msg", role: "status" });
   const salvar = el("button", { type: "button", class: "an-btn", text: "Salvar no Caderno" });
@@ -601,7 +716,7 @@ function cardLenteDetalhes(dados) {
     }
     salvar.disabled = true;
     aviso.textContent = "Salvando…";
-    const linha = { user_id: usuario.id, conteudo_slug: slugCad, caixa_id: cp.pensador.slug, lente: `Contraponto de Treino · ${cp.pensador.nome}`.slice(0, 160), texto };
+    const linha = { user_id: usuario.id, conteudo_slug: slugCad, caixa_id: pensador.slug, lente: `Contraponto de Treino · ${pensador.nome}`.slice(0, 160), texto };
     const { data, error } = await getClient().from("caderno_friccao").upsert(linha, { onConflict: "user_id,conteudo_slug,caixa_id" }).select().maybeSingle();
     salvar.disabled = false;
     if (error) {
@@ -609,12 +724,33 @@ function cardLenteDetalhes(dados) {
       return;
     }
     const nova = data || { ...linha, updated_at: new Date().toISOString() };
-    caderno = [nova, ...caderno.filter((r) => !(r.conteudo_slug === slugCad && r.caixa_id === cp.pensador.slug))];
+    caderno = [nova, ...caderno.filter((r) => !(r.conteudo_slug === slugCad && r.caixa_id === pensador.slug))];
     if (cadernoCard) desenharCaderno(cadernoCard);
     aviso.textContent = "Salvo no seu Caderno de Fricção.";
     tocar("check");
+    area.blur();
+    cpSeguraAte = Date.now() + 1800;
+    setTimeout(() => {
+      const passo = document.querySelector(".pf-passo");
+      if (passo) desenharProximoPasso(passo);
+    }, 1900);
     registrarEvento("contraponto_respondido", `ciclo-${cicloNum}`);
   });
+
+  const casa = el("div", { class: "pf-cp" }, el("p", { class: "pf-lente-cp" }, el("strong", { text: `${pensador.nome} pergunta:` })));
+  cp = {
+    area,
+    casa,
+    pergunta: el("blockquote", { class: "pf-lente-pergunta", text: pergunta }),
+    resposta: el(
+      "div",
+      {},
+      el("p", { class: "pf-lente-porque" }, el("strong", { text: "Por que este contraponto te desafia agora: " }), porqueCp),
+      el("div", { class: "pf-lente-resp" }, area, el("div", { class: "pf-lente-acoes" }, salvar), aviso)
+    ),
+    item: acordeao("Seu Contraponto de Treino", casa),
+  };
+  casa.append(cp.pergunta, cp.resposta);
 
   return card(
     "pf-lente-det-card",
@@ -628,13 +764,7 @@ function cardLenteDetalhes(dados) {
         el("ul", { class: "pf-lente-lista" }, ...porque.map((t) => el("li", { text: t }))),
         el("p", { class: "pf-lente-nota", text: "A lente sai só dos seus hábitos, da sua prática no desafio, da habilidade que você escolheu e das microcalibrações. Não usa nada do que você contou sobre fé ou trajetória. Não é nota nem rótulo: é a companhia de mesa deste ciclo e muda com o seu treino." })
       ),
-      acordeao(
-        "Seu Contraponto de Treino",
-        el("p", { class: "pf-lente-cp" }, el("strong", { text: `${cp.pensador.nome} pergunta:` })),
-        el("blockquote", { class: "pf-lente-pergunta", text: cp.pergunta }),
-        el("p", { class: "pf-lente-porque" }, el("strong", { text: "Por que este contraponto te desafia agora: " }), cp.porque),
-        el("div", { class: "pf-lente-resp" }, area, el("div", { class: "pf-lente-acoes" }, salvar), aviso)
-      )
+      cp.item
     )
   );
 }
@@ -658,11 +788,16 @@ function cardEspelho() {
     el(
       "div",
       { class: "pf-duo" },
-      el("div", {}, el("h5", { text: "Ponto forte" }), el("strong", { text: e.forte.t }), el("p", { text: e.forte.d })),
-      el("div", {}, el("h5", { text: "Hábito-foco dos 90 dias" }), el("strong", { text: e.foco.t }), el("p", { text: e.foco.d }))
+      cartaoCurto("Ponto forte", e.forte),
+      cartaoCurto("Hábito-foco dos 90 dias", e.foco)
     ),
     blocoMicroEspelho()
   );
+}
+
+// Card curto: o hábito à vista e a explicação ao toque (aberto, ocupa a linha inteira).
+function cartaoCurto(rot, { t, d }) {
+  return el("details", { class: "pf-curto" }, el("summary", {}, el("h5", { text: rot }), el("strong", { text: t })), el("p", { text: d }));
 }
 
 // Direção da microcalibração mais recente: alinhada, confiança à frente ou cautela maior.
@@ -680,9 +815,10 @@ function blocoMicroEspelho() {
   );
 }
 
-// Contador discreto: quantas das 12 lentes já foram a sua lente de verdade (prévia do admin não conta).
+// Quantas das 12 lentes já foram a sua lente de verdade (prévia do admin não conta).
+const lentesDescobertas = () => new Set([ciclo?.lente_slug, perfil?.lente_atual, ...lentesCiclos].filter((s) => lenteDe(s)));
 function contadorLentes() {
-  const vistas = new Set([ciclo?.lente_slug, perfil?.lente_atual, ...lentesCiclos].filter((s) => lenteDe(s)));
+  const vistas = lentesDescobertas();
   const n = Math.max(1, vistas.size);
   return el(
     "div",
@@ -714,12 +850,12 @@ function datasDeAtividade() {
 }
 
 function cardCadencia() {
-  const ini = new Date(perfil?.anamnese_concluida_em || Date.now());
+  const ini = new Date(inicioCiclo() || Date.now());
   const zero = Date.UTC(ini.getFullYear(), ini.getMonth(), ini.getDate());
   const semanaDe = (d) => Math.floor((Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) - zero) / (7 * DIA_MS));
   const ativas = new Set(datasDeAtividade().map(semanaDe).filter((w) => w >= 0 && w < SEMANAS));
-  const dia = diaDoCiclo(perfil?.anamnese_concluida_em);
-  const atual = Math.min(SEMANAS - 1, Math.floor((dia - 1) / 7));
+  const dia = diaDoCiclo(inicioCiclo());
+  const atual = semanaDoCiclo(dia) - 1;
   const grade = el(
     "ol",
     { class: "pf-cadencia" },
@@ -728,7 +864,9 @@ function cardCadencia() {
       return el(
         "li",
         { class: `pf-semana${ativas.has(w) ? " ativa" : ""}${w === atual ? " atual" : ""}${w > atual ? " futura" : ""}`, style: `--w:${w}`, "aria-label": `Semana ${w + 1}: ${estado}${w === atual ? " (semana atual)" : ""}` },
-        el("span", { "aria-hidden": "true", text: String(w + 1) })
+        el("i", { "aria-hidden": "true" }),
+        // Rótulo só nas pontas e na semana atual: a linha fica limpa.
+        el("span", { "aria-hidden": "true", text: w === 0 || w === atual || w === SEMANAS - 1 ? `S${w + 1}` : "" })
       );
     })
   );
@@ -739,7 +877,7 @@ function cardCadencia() {
     el("p", { class: "pf-rotulo", text: "Cadência do Ciclo · 12 semanas" }),
     el("div", { class: "pf-ciclo-topo" }, el("b", { text: `Dia ${dia} de ${CICLO_DIAS} · semana ${atual + 1} de ${SEMANAS}` }), el("span", { text: `${CICLO_DIAS - dia} dias pela frente` })),
     grade,
-    el("p", { class: "pf-nota", text: "Cada bloco é uma semana do seu ciclo e acende quando você pratica: debate, Caderno, Mural, Cofre ou calibração. Semana sem registro não apaga nada." }),
+    el("p", { class: "pf-nota", text: "Cada cápsula é uma semana do seu ciclo e acende quando você pratica: debate, Caderno, Mural, Cofre ou calibração. Semana sem registro não apaga nada." }),
     hab
       ? el(
           "div",
@@ -928,7 +1066,6 @@ function cardIndicadores() {
 // tabelas do perfil como reserva (o selo acende mesmo antes da migration).
 function selosAtivos() {
   const prog = progressoDaConta();
-  const feitos = PROTOCOLO.filter((p) => progresso?.protocolo_passos?.[p.k]).length;
   const local = (k) => Object.values(prog).some((d) => d?.checkpoints?.[k]);
   return {
     anamnese: true,
@@ -936,7 +1073,7 @@ function selosAtivos() {
     // Primeiro debate concluído = Exercício de transferência feito (último marco da ponte de checkpoints).
     debate: temEvento(jornada, "exercicio_transferencia_ok") || local("exercicio_transferencia_ok"),
     espelho: temEvento(jornada, "espelho_protocolo_ok") || local("espelho_protocolo_ok"),
-    protocolo: feitos === 6,
+    protocolo: passosFeitos() === PROTOCOLO.length,
     calibracao: temEvento(jornada, "micro_concluida") || Boolean(calibracao),
     investigacao: meusPosts.some((p) => p.parent_id),
     pauta: meusPosts.some((p) => p.destaque_pauta),
@@ -945,44 +1082,77 @@ function selosAtivos() {
   };
 }
 
-function pintarSelo(no, s, ativo) {
-  no.classList.toggle("ativo", ativo);
-  no.setAttribute("aria-label", `${s.t}: ${ativo ? "conquistado" : "em aberto"}. ${s.d}`);
-  const est = no.querySelector(".pf-selo-estado");
-  if (est) est.textContent = ativo ? "Conquistado" : "Em aberto";
-}
+let selosTodos = false; // "Ver todos os selos" aberto?
+const selosAbertos = new Set(); // selos com o critério à mostra
 
 function cardSelos() {
-  const ativos = selosAtivos();
-  return card(
-    "pf-selos-card",
-    el("p", { class: "pf-rotulo", text: "Selos epistêmicos pessoais" }),
-    el("p", { text: "Sem comparação com ninguém: cada selo marca um passo seu contra o seu próprio ponto de partida." }),
-    el(
-      "div",
-      { class: "pf-selos" },
-      ...SELOS.map((s) => {
-        const no = el(
-          "div",
-          { class: "pf-selo", "data-selo": s.k, role: "img" },
-          comIcone("pf-selo-icone", IC_SELO[s.k] || IC_SELO.anamnese),
-          el("div", { class: "pf-selo-txt" }, el("strong", { text: s.t }), el("small", { text: s.d })),
-          el("span", { class: "pf-selo-estado", "aria-hidden": "true" })
-        );
-        pintarSelo(no, s, Boolean(ativos[s.k]));
-        return no;
-      })
-    )
-  );
+  const c = card("pf-selos-card");
+  desenharSelos(c);
+  return c;
 }
 
-// Repinta os selos já na tela (quando a jornada chega do banco ou muda).
-function repintarSelos() {
+// Conquistados primeiro, depois até 3 em aberto (4 a 6 à vista); o resto fica atrás de "Ver todos".
+function desenharSelos(c) {
   const ativos = selosAtivos();
-  for (const s of SELOS) {
-    const no = document.querySelector(`[data-selo="${s.k}"]`);
-    if (no) pintarSelo(no, s, Boolean(ativos[s.k]));
-  }
+  const conquistados = SELOS.filter((s) => ativos[s.k]);
+  const abertos = SELOS.filter((s) => !ativos[s.k]);
+  const visiveis = conquistados.length < 3 ? 4 : 6;
+  const lista = [...conquistados, ...abertos].slice(0, selosTodos ? SELOS.length : visiveis);
+  const focado = c.contains(document.activeElement) ? document.activeElement : null;
+  const chaveFoco = focado?.dataset.selo || (focado?.classList.contains("pf-selos-mais") ? "mais" : null);
+
+  const mais = el("button", {
+    type: "button",
+    class: "an-btn-2 pf-selos-mais",
+    "aria-expanded": String(selosTodos),
+    text: selosTodos ? "Mostrar menos" : `Ver todos os selos (${SELOS.length})`,
+    onClick: () => {
+      selosTodos = !selosTodos;
+      tocar(selosTodos ? "abrir" : "fechar");
+      desenharSelos(c);
+    },
+  });
+  c.replaceChildren(
+    el("p", { class: "pf-rotulo", text: "Selos epistêmicos pessoais" }),
+    el("p", { text: "Sem comparação com ninguém: cada selo marca um passo seu contra o seu próprio ponto de partida." }),
+    el("div", { class: "pf-selos" }, ...lista.map((s) => cartaoSelo(s, Boolean(ativos[s.k])))),
+    mais
+  );
+  if (chaveFoco) (chaveFoco === "mais" ? mais : c.querySelector(`[data-selo="${chaveFoco}"]`))?.focus({ preventScroll: true });
+}
+
+function cartaoSelo(s, ativo) {
+  const traco = TRACO_SELO[s.k] || TRACO_SELO.anamnese;
+  const criterio = el("small", { class: "pf-selo-criterio", text: s.d });
+  const no = el(
+    "button",
+    { type: "button", class: `pf-selo${ativo ? " ativo" : ""}`, "data-selo": s.k },
+    comIcone("pf-selo-icone", ativo ? emblema3d(traco) : SVG(traco)),
+    el("strong", { text: s.t }),
+    el("span", { class: "pf-selo-estado", text: ativo ? "Conquistado" : "Em aberto" }),
+    criterio
+  );
+  const pintar = () => {
+    const aberto = selosAbertos.has(s.k);
+    criterio.hidden = !aberto;
+    no.setAttribute("aria-expanded", String(aberto));
+  };
+  no.addEventListener("click", () => {
+    const abrir = !selosAbertos.has(s.k);
+    if (abrir) selosAbertos.add(s.k);
+    else selosAbertos.delete(s.k);
+    tocar(abrir ? "abrir" : "fechar");
+    pintar();
+  });
+  pintar();
+  return no;
+}
+
+// Repinta os selos e a Faixa Bento já na tela (quando a jornada chega do banco ou algo muda).
+function repintarSelos() {
+  const c = document.querySelector(".pf-selos-card");
+  if (c) desenharSelos(c);
+  pintarBento();
 }
 
 function slotExpedicoes() {
@@ -1057,9 +1227,6 @@ function desenharCofre(c) {
     const n = PROTOCOLO.filter((p) => passos[p.k]).length;
     contador.textContent = `${n}/6`;
     fluxo.style.setProperty("--p", `${((n / 6) * 100).toFixed(1)}%`);
-    const selo = document.querySelector('[data-selo="protocolo"]');
-    const s = SELOS.find((x) => x.k === "protocolo");
-    if (selo && s) pintarSelo(selo, s, n === 6);
   };
   const msg = el("p", { class: "an-erro", role: "status" });
   const itens = PROTOCOLO.map((p, i) => {
@@ -1079,6 +1246,7 @@ function desenharCofre(c) {
         atualizarContador();
         msg.textContent = `Não salvou agora: ${traduzirErro(error)}`;
       } else progresso = { ...(progresso || {}), protocolo_passos: { ...passos }, updated_at: new Date().toISOString() };
+      repintarSelos();
     });
     const check = el("span", { class: "pf-check", "aria-hidden": "true" });
     check.innerHTML = IC.check;
@@ -1572,6 +1740,7 @@ function rodapeLgpd() {
     if (!b.error) caderno = [];
     const cad = document.querySelector(".pf-caderno");
     if (cad) desenharCaderno(cad);
+    repintarSelos();
     const error = a.error || b.error || cl.error || mr.error || mp.error || jErro;
     if (error) {
       const cofre = document.querySelector(".pf-cofre");
@@ -1606,16 +1775,21 @@ function montarDossie() {
   acIdx = 0;
   const dados = lenteEmUso();
   dadosLente = dados;
+  aplicarTema(dados.lente.slug);
+  cpAberto = false;
+  cpSeguraAte = 0;
+  const detalhes = cardLenteDetalhes(dados); // antes do próximo passo, que pode hospedar o Contraponto
   const slotSementes = el("div", { class: "pf-slot", "data-slot": "sementes-pauta", hidden: true });
   desenharSementes(slotSementes, jornada);
   raiz.replaceChildren(
     topoPerfil(),
     palcoLente(dados),
+    faixaBento(),
     montarAbas(),
     painel(
       "lente",
       cardProximoPasso(),
-      cardLenteDetalhes(dados),
+      detalhes,
       cardEspelho(),
       contadorLentes(),
       // Sementes & Poder de Pauta (PR C): fica escondido até a camada de banco existir.
