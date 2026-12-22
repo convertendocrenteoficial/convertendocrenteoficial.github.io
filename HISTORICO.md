@@ -2,6 +2,13 @@
 
 O que mudou em cada envio, do mais novo pro mais antigo.
 
+## 22/12/2026: Porcentagem da semana no quadrado Sementes (cache v64)
+
+- Meu Perfil: o quadrado Sementes ganhou a bolinha de % e o contorno, como Ciclo, Selos e Protocolo. A conta é o que a pessoa ganhou na semana sobre o teto de 10, e a bolinha aparece mesmo em 0%.
+- O número grande do quadrado agora é o da semana, com "de 10 · sem." embaixo. O saldo total continua na seção Sementes & Poder de Pauta.
+- Tour do primeiro acesso: a frase sobre os quadrados acompanha a mudança.
+- Arquivos: js/meu-perfil.js, js/tour-onboarding.js, sw.js, HISTORICO.md.
+
 ## 22/12/2026: Abertura do cartão "Seu estágio" (cache v63)
 
 - Texto do vivek: "Os estágios mostram o que você já praticou e sua evolução até agora."
