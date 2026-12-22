@@ -43,9 +43,9 @@ function contexto() {
 // Destrava o áudio no primeiro toque da página (exigência do Safari/Chrome).
 function destravar() {
   const c = contexto();
-  if (c && c.state === "suspended") c.resume().catch(() => {});
+  if (c && c.state !== "running" && c.state !== "closed") c.resume().catch(() => {}); // inclui "interrupted" (iPhone)
 }
-for (const ev of ["pointerdown", "keydown", "touchend"]) addEventListener(ev, destravar, { capture: true, passive: true });
+for (const ev of ["pointerdown", "keydown", "touchend", "click"]) addEventListener(ev, destravar, { capture: true, passive: true });
 
 function tom(c, { freq, tipo = "sine", ini = 0, dur = 0.12, vol = 0.06, ate = null, ataque = 0.004 }) {
   const t = c.currentTime + ini;
@@ -146,6 +146,18 @@ export function tocar(nome) {
   if (c.state !== "running" && c.state !== "suspended") return;
   try {
     SONS[nome](c);
+  } catch (_) {}
+}
+
+// Toca um timbre definido fora daqui (js/ui-sons.js), com o mesmo contexto, volume e botão de som.
+// `fazer` recebe tom({ freq, ate, tipo, ini, dur, vol, ataque }).
+export function sintetizar(fazer) {
+  if (!somLigado()) return;
+  const c = contexto();
+  if (!c || c.state === "closed") return;
+  if (c.state !== "running") c.resume().catch(() => {});
+  try {
+    fazer((o) => tom(c, o));
   } catch (_) {}
 }
 

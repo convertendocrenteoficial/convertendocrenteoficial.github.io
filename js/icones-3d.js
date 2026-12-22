@@ -8,8 +8,8 @@ let n = 0;
 const TONS = {
   semente: ["#BBF7D0", "#22C55E", "#0F5C2E"],
   ciclo: ["#FDE9B8", "#F59E0B", "#7C4A03"],
-  selo: ["#E9E1FF", "#A78BFA", "#4C2FA8"],
-  protocolo: ["#D3F1FF", "#38BDF8", "#0B5C85"],
+  selo: ["#F3E8FF", "#A855F7", "#581C87"],
+  protocolo: ["#CFFAFE", "#06B6D4", "#0E5468"],
   lente: ["var(--pf-accent-soft)", "var(--pf-accent)", "var(--pf-accent-forte)"],
 };
 

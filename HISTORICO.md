@@ -2,6 +2,18 @@
 
 O que mudou em cada envio, do mais novo pro mais antigo.
 
+## 22/12/2026: Meu Perfil tátil, de alto contraste e com progresso no contorno (PR E)
+
+- Topo: ao tocar em Perfil, a saudação ("Boa noite, ...") parava escondida atrás da área segura do iPhone. Agora fica inteira na tela.
+- Contraste: fundo mais escuro, cartões mais claros com borda e brilho, textos em branco e quase branco. Botões, aba ativa e cartões ganharam relevo 3D e afundam ao toque.
+- Os 4 quadrados (Sementes, Ciclo, Selos, Protocolo) têm uma barrinha de progresso no contorno e uma pílula com a porcentagem. Cada um segue o seu critério; nada é somado. A mesma porcentagem aparece dentro de cada seção.
+- Critérios à mão: "? Como ganhar" em lista, linha dos 90 dias na Cadência, condição e status em cada selo, legenda curta no Cofre.
+- Próximo passo na cor da lente, com botão dourado. O Contraponto mostra o retrato do filósofo (arte que já existia); se a imagem falhar, entra um medalhão com as iniciais. O retrato aparece também no painel de resposta.
+- Micro-sons táteis sintetizados na hora (sem arquivos), que obedecem ao botão Som e se calam enquanto a frase do filósofo toca.
+- O filósofo do topo, os vídeos, o Card para Stories, a impressão do Caderno e o botão de apagar dados não mudaram. Banco, migrations, RPC e RLS não mudaram.
+- Cache do app atualizado (VERSAO v55).
+- Arquivos: perfil.css, js/meu-perfil.js, js/gamificacao.js, js/ui-sons.js (novo), js/sons.js, js/icones-3d.js, inter-800.woff2 (novo), meu-perfil.html, sw.js, HISTORICO.md.
+
 ## 22/12/2026: Meu Perfil com identidade própria, cor por lente e Faixa Bento (PR D)
 
 - O Meu Perfil deixou o preto com carmesim e ganhou superfície própria em Ardósia/Obsidiana. Cada uma das 12 lentes tem a sua cor (cartão do topo, halo atrás do filósofo, aba ativa, botões e barra do app). Vermelho ficou só para erro e para a ação que apaga dados.
