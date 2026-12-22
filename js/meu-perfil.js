@@ -4,7 +4,7 @@
 // manter, restringir ou mudar uma convicção com o mesmo peso visual.
 // Toda métrica compara o membro só com a própria linha de base (a anamnese).
 //
-// Estrutura: topo enxuto + Palco da Lente (hero) + Faixa Bento de 4 métricas (PR D) + abas segmentadas sticky
+// Estrutura: topo enxuto + Palco da Lente (hero) + Trilha de Maturação (js/trilha-estagios.js) + Faixa Bento de 4 métricas (PR D) + abas segmentadas sticky
 // Lente (#lente) · Régua (#regua) · Cofre (#cofre) · Conta (#conta), sincronizadas pelo hash
 // com a barra de abas do app (navegacao.js), sem recarregar a página.
 // Tema (PR D): data-lente-tema="<slug>" no container (e no <html>, para a barra do app e os diálogos);
@@ -22,6 +22,7 @@ import { somBento, somAba, somAcao, somConquista } from "./ui-sons.js";
 import { criarBoneco, abrirRevelacao, abrirVideoFrase } from "./boneco-nietzsche.js";
 import { abrirCardStories, iniciaisLente } from "./card-stories.js";
 import { progressoDaConta, limparProgresso } from "./leitor-percurso.js";
+import { criarTrilha } from "./trilha-estagios.js";
 import { icone3d, emblema3d, seloVerificado } from "./icones-3d.js";
 import { iniciarModoMembroNovo } from "./modo-membro-novo.js";
 import { abrirTour, agendarTour, tourPedido, tourVisto } from "./tour-onboarding.js";
@@ -198,6 +199,9 @@ function nomeComSelo(primeiro, selo) {
   return h;
 }
 
+// "Semente" sozinho confundiria a turma com a moeda Sementes.
+const nomeTurmaCompleto = (nome) => (/^(a\s+)?semente$/i.test(nome.trim()) ? "Turma 1 · A Semente" : nome);
+
 function topoPerfil() {
   const nome = nomeMembro();
   const primeiro = String(nome || "").trim().split(/\s+/)[0] || "";
@@ -222,7 +226,7 @@ function topoPerfil() {
       el(
         "div",
         { class: "pf-selos-id" },
-        turmaNome ? el("span", { class: "pf-chip vermelho", text: turmaNome }) : null,
+        turmaNome ? el("span", { class: "pf-chip vermelho", text: nomeTurmaCompleto(turmaNome) }) : null,
         el("button", { type: "button", class: "pf-chip pf-chip-suave pf-chip-estagio", hidden: true, onClick: () => (somAba(), irParaBloco("regua", ".pf-estagio-card")) })
       )
     ),
@@ -1175,8 +1179,77 @@ function cardIndicadores() {
 }
 
 /* ---------- Estágio do membro e frutos ---------- */
-// Vem do banco (função meu_estagio). Antes da migration, nada aparece.
+// Vem do banco (função meu_estagio). Até a resposta chegar, ou se ela falhar, vale o que o Perfil já carregou:
+// o último estágio guardado e os passos que dá para ver daqui.
 let estagioAtual = null;
+function estagioInicial() {
+  const ativos = selosAtivos();
+  return {
+    nivel: Math.max(1, ESTAGIOS.findIndex((e) => e.k === perfil?.estagio) + 1), // esta página só abre com a Anamnese feita
+    estagio: nomeEstagio(perfil?.estagio) ? perfil.estagio : ESTAGIOS[0].k,
+    frutos: 0,
+    passos: {
+      anamnese: true,
+      caderno: ativos.friccao,
+      debate: ativos.debate,
+      cofre: ativos.protocolo,
+      micro: ativos.calibracao,
+      investigacao: ativos.investigacao,
+      reavaliacao: (perfil?.anamnese_ciclo_atual || 1) > 1,
+    },
+  };
+}
+
+// Só admin: ?estagio=raiz|broto|tronco|copa (ou fruto) mostra a tela naquele estágio, sem gravar nada.
+function estagioPrevia() {
+  if (!ehAdmin()) return null;
+  const pedido = new URLSearchParams(location.search).get("estagio");
+  const nivel = ESTAGIOS.findIndex((e) => e.k === (pedido === "fruto" ? "copa" : pedido)) + 1;
+  if (!nivel) return null;
+  const passos = Object.fromEntries(ESTAGIOS.flatMap((e, i) => e.passos.map(([k]) => [k, i < nivel || (i === nivel && ["caderno", "micro"].includes(k))])));
+  return { nivel, estagio: ESTAGIOS[nivel - 1].k, frutos: nivel === ESTAGIOS.length ? 1 : 0, passos, previa: true };
+}
+const estagioNaTela = () => estagioPrevia() || estagioAtual;
+
+// Onde cada passo da trilha se faz. Caderno, exercício, microcalibração e Mural moram dentro do leitor do debate.
+function acaoDoPasso(passo) {
+  if (passo === "cofre") return { rotulo: "Abrir o Cofre", ir: () => irParaBloco("cofre", ".pf-protocolo") };
+  if (passo === "reavaliacao") return { rotulo: "Ver a reavaliação", ir: () => irParaBloco("conta", ".pf-reav") };
+  const prog = progressoDaConta();
+  const debates = conteudosLista.filter((c) => c.tipo === "analise_debate").map((c) => c.slug);
+  const concluido = (s) => Boolean(prog[s]?.checkpoints?.exercicio_transferencia_ok);
+  const iniciado = (s) => Boolean(prog[s]?.checkpoints && Object.keys(prog[s].checkpoints).length);
+  const comMicro = debates.filter((s) => microDe(s));
+  const slug = {
+    caderno: debates.find(iniciado) || comMicro[0] || debates[0],
+    debate: debates.find((s) => iniciado(s) && !concluido(s)) || comMicro.find((s) => !concluido(s)) || debates.find((s) => !concluido(s)),
+    micro: comMicro.find(concluido) || comMicro.find(iniciado) || comMicro[0],
+    investigacao: debates.find(iniciado) || comMicro[0] || debates[0],
+  }[passo];
+  const rotulo = { caderno: "Escrever no Caderno", debate: slug && iniciado(slug) ? "Continuar o debate" : "Abrir o debate", micro: "Fazer a microcalibração", investigacao: "Ir para o Mural" }[passo];
+  // O som do botão termina antes de a página trocar.
+  const ir = (href) => () => setTimeout(() => (location.href = href), 180);
+  return slug ? { rotulo, ir: ir(`conteudos.html#ler=${encodeURIComponent(slug)}`) } : { rotulo: "Ir para a Biblioteca", ir: ir("conteudos.html#analises") };
+}
+
+let trilha = null;
+function barraTrilha() {
+  trilha = criarTrilha({
+    estado: estagioNaTela,
+    dia: () => diaDoCiclo(inicioCiclo()),
+    cofre: passosFeitos,
+    acao: acaoDoPasso,
+    verCard: () => dadosLente && abrirCardStories(dadosLente.lente, dadosLente.cicloNum),
+    uid: () => usuario.id,
+  });
+  return trilha.barra;
+}
+function pintarEstagio() {
+  const c = document.querySelector(".pf-estagio-card");
+  if (c) desenharEstagio(c);
+  pintarChipEstagio();
+  trilha?.pintar();
+}
 async function atualizarEstagio(zerar = false) {
   try {
     const { data, error } = await getClient().rpc("meu_estagio", zerar ? { p_zerar: true } : {});
@@ -1185,14 +1258,13 @@ async function atualizarEstagio(zerar = false) {
   } catch (_) {
     return;
   }
-  const c = document.querySelector(".pf-estagio-card");
-  if (c) desenharEstagio(c);
-  pintarChipEstagio();
+  pintarEstagio();
+  trilha?.conferir();
 }
 
 function pintarChipEstagio() {
   const chip = document.querySelector(".pf-chip-estagio");
-  const nome = nomeEstagio(estagioAtual?.estagio);
+  const nome = nomeEstagio(estagioNaTela()?.estagio);
   if (!chip) return;
   chip.hidden = !nome;
   chip.textContent = nome;
@@ -1206,9 +1278,10 @@ function cardEstagio() {
 }
 
 function desenharEstagio(c) {
-  c.hidden = !estagioAtual;
-  if (!estagioAtual) return;
-  const { nivel, frutos, passos } = estagioAtual;
+  const e = estagioNaTela();
+  c.hidden = !e;
+  if (!e) return;
+  const { nivel, frutos, passos } = e;
   const linha = (e, i) => {
     const feito = i < nivel;
     const situacao = i === nivel - 1 ? "Você está aqui" : i === nivel ? "Próximo" : "";
@@ -1436,6 +1509,7 @@ function desenharCofre(c) {
         msg.textContent = `Não salvou agora: ${traduzirErro(error)}`;
       }
       repintarSelos();
+      if (!error) atualizarEstagio();
     });
     const check = el("span", { class: "pf-check", "aria-hidden": "true" });
     check.innerHTML = IC.check;
@@ -2133,6 +2207,7 @@ function montarDossie() {
   raiz.replaceChildren(
     topoPerfil(),
     palcoLente(dados),
+    barraTrilha(),
     faixaBento(),
     montarAbas(),
     painel(
@@ -2148,6 +2223,7 @@ function montarDossie() {
     painel("cofre", cardCofre(), cardCaderno()),
     painel("conta", ...(ehAdmin() ? [cardMembroNovo()] : []), cardMinhasMural(), cardPreferencias(), cardReavaliacao(), rodapeLgpd())
   );
+  pintarChipEstagio();
   ativarAba(abaDoHash() || abaAtiva, { hash: Boolean(abaDoHash()) });
 }
 
@@ -2236,7 +2312,11 @@ document.addEventListener("click", (e) => {
   } catch (_) {}
 
   const revelando = revelarLente;
+  estagioAtual = estagioInicial();
   montarDossie();
+  // Só admin: ?celebrar=broto|tronco|copa|fruto mostra a festa daquele estágio.
+  const festa = ehAdmin() && new URLSearchParams(location.search).get("celebrar");
+  if (["broto", "tronco", "copa", "fruto"].includes(festa)) trilha.testarFesta(festa);
   if (!revelando) tirarVeu();
   // Estreia (Ato 2): espera o vídeo da Lente fechar, quando a pessoa chega da Anamnese.
   const pedido = tourPedido();
