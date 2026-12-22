@@ -12,9 +12,10 @@ O que mudou em cada envio, do mais novo pro mais antigo.
 - Votação: a enquete no Avisos escolhe o tema do livro (toda a comunidade vota); as Sementes escolhem o debate temático, dentro do app.
 - Microcalibração: confiança de 50% a 100%, igual à Anamnese. Fontes citadas ao lado das afirmações (Pew 2025 e Koenig 2012).
 - Textos: a aba Acervo do app virou Biblioteca; selo "Volta ao Espelho"; "gabarito" virou "referência"; promessas de checagem e de dados ajustadas em O Fruto, A proposta e Perguntas; Privacidade com a parte 12, "A sua jornada no app".
+- Análise do Debate 3: a home e O Fruto dizem que ela é da turma da Semente (antes davam a entender que qualquer visitante lia), e o link da home abre direto nela.
 - Pedido de turma: confirmação de 18 anos ou mais.
 - Banco: supabase/migrations/20261222120000_checkup.sql (rodar no SQL Editor). O site funciona antes e depois dela.
-- Arquivos: js/auth.js, js/anamnese.js, js/perfil-dados.js, js/meu-perfil.js, js/gamificacao.js, js/telemetria.js, js/leitor-percurso.js, js/conteudos-membros.js, js/tour-onboarding.js, navegacao.js, perfil.css, membros.css, o-fruto.html, proposta.html, perguntas.html, privacidade.html, sw.js, docs/, HISTORICO.md.
+- Arquivos: js/auth.js, js/anamnese.js, js/perfil-dados.js, js/meu-perfil.js, js/gamificacao.js, js/telemetria.js, js/leitor-percurso.js, js/conteudos-membros.js, js/tour-onboarding.js, navegacao.js, conteudos.json, perfil.css, membros.css, index.html, o-fruto.html, proposta.html, perguntas.html, privacidade.html, sw.js, docs/, HISTORICO.md.
 
 ## 22/12/2026: Ver como membro novo, só para o administrador (PR G)
 

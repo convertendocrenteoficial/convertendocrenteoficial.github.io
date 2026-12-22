@@ -189,6 +189,7 @@ if (!/\/conteudos\.html$/.test(location.pathname) &&
         faixa.href = link;
         faixa.querySelector(".novidade-selo").textContent = novo ? "Novo" : "Mais recente";
         faixa.querySelector(".novidade-titulo").textContent = ultimo.titulo;
+        if (ultimo.origem) faixa.querySelector(".novidade-rotulo").textContent = ultimo.origem;
         faixa.hidden = false;
       }
 
