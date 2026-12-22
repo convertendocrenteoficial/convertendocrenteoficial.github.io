@@ -79,7 +79,7 @@ const PASSOS = {
       climax: true,
       kicker: "Seu ponto de partida · 6/6",
       titulo: "Falta só calibrar a sua Lente.",
-      texto: "A Anamnese do Ciclo 1 leva cerca de 5 minutos. Ela cruza como você se avalia com a sua leitura na prática — e desbloqueia seu Perfil personalizado:",
+      texto: "A Anamnese do Ciclo 1 leva cerca de 3 minutos. Ela cruza como você se avalia com a sua leitura na prática — e desbloqueia seu Perfil personalizado:",
       chips: [
         [seloVerificado, "Selo de Membro Verificado no seu Perfil"],
         [() => TRACO('<circle cx="10.5" cy="10.5" r="6"/><path d="M15 15l5.5 5.5"/>'), "Sua Lente (1 de 12 filósofos à mesa)"],
