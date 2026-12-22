@@ -9,7 +9,7 @@ O que mudou em cada envio, do mais novo pro mais antigo.
 - Progresso em qualquer aparelho: os marcos dos debates feitos em um celular aparecem no outro.
 - Ciclo de 90 dias: a reavaliação abre no dia 90 pela mesma conta no Perfil, na Anamnese e no banco. A última semana da Cadência vai até o dia 90. Cada ciclo tem o seu Protocolo, e dá para examinar outra convicção sem perder o selo.
 - Sementes: o quadrado mostra só o saldo, sem porcentagem do teto. Semente recebida de colega com a semana cheia entra na semana seguinte.
-- Votação: a enquete no Avisos escolhe o tema do livro (toda a comunidade vota); as Sementes escolhem o debate temático, dentro do app.
+- Votação: a enquete no Avisos escolhe o tema do livro (toda a comunidade vota); as Sementes escolhem o debate temático, dentro do app. O Fruto e Perguntas agora mostram a semana certa: temático na terça às 19h; livro na quinta às 19h (numa quinta abre a enquete, 2 dias de votação e o guia; na seguinte começa o debate).
 - Microcalibração: confiança de 50% a 100%, igual à Anamnese. Fontes citadas ao lado das afirmações (Pew 2025 e Koenig 2012).
 - Textos: a aba Acervo do app virou Biblioteca; selo "Volta ao Espelho"; "gabarito" virou "referência"; promessas de checagem e de dados ajustadas em O Fruto, A proposta e Perguntas; Privacidade com a parte 12, "A sua jornada no app".
 - Análise do Debate 3: a home e O Fruto dizem que ela é da turma da Semente (antes davam a entender que qualquer visitante lia), e o link da home abre direto nela.
