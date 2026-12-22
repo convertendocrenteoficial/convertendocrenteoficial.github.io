@@ -1298,3 +1298,7 @@ body[data-fase="4"] .an-aura i:nth-child(3){opacity:.4}
 
 /* Cofre: revelar e trocar de convicção lado a lado (check-up, 22/12/2026) */
 .pf-cofre-acoes{display:flex;flex-wrap:wrap;align-items:center;gap:10px 14px}
+
+/* ===== Navegação padronizada (22/12/2026): a tecla da aba ativa usa a mesma cor da sala na barra do app (style.css, --sala) ===== */
+.pf-pagina .pf-abas:has(#tab-regua[aria-selected="true"]){--pf-accent:#A855F7;--pf-accent-forte:#6D3FD9}
+.pf-pagina .pf-abas:has(#tab-cofre[aria-selected="true"]){--pf-accent:#38BDF8;--pf-accent-forte:#0B6FA0}

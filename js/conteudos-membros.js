@@ -1,4 +1,5 @@
-// Página Conteúdos: vitrine pública + Área de Membros por turma (Análises, Guias de Leitura e Fricção, Aprovações).
+// Página Conteúdos: vitrine pública (deslogado) + Biblioteca do app (logado): Análises por turma, Guias & Áudio e Aprovações.
+// O visual da Biblioteca está em css/biblioteca.css e só vale com html.bib-app (navegacao.js).
 // Toda renderização de dados vindos do Supabase usa textContent (evita XSS).
 // Documentos HTML ficam isolados em <iframe sandbox="allow-scripts"> (sem allow-same-origin);
 // as reflexões do leitor chegam ao site só por postMessage validado (ponte do Caderno de Fricção),
@@ -24,19 +25,22 @@ import {
 import { montarMidia } from "./molde-midia.js";
 import { CCMET, ALCANCES, ESCALA_CCMET, LEITURAS_MICRO, microDe, semanaIso, comparaCriterio, direcaoCalibracao } from "./perfil-dados.js";
 import { tocar } from "./sons.js";
+import { somAba, somAcao, somConquista } from "./ui-sons.js";
+import { icone3d } from "./icones-3d.js";
 import { montarMural } from "./mural.js";
-import { SCRIPT_CHECKPOINTS, CHAVES_CHECKPOINT, metaDoLeitor, montarSync } from "./leitor-percurso.js";
-import { registrarEvento, marcoDeDebate, marcoMicro, sincronizarJornada } from "./telemetria.js";
+import { SCRIPT_CHECKPOINTS, CHAVES_CHECKPOINT, metaDoLeitor, montarSync, progressoDe } from "./leitor-percurso.js";
+import { registrarEvento, marcoDeDebate, marcoMicro, sincronizarJornada, gamificacaoDisponivel, SEMENTES_DO_CHECKPOINT } from "./telemetria.js";
 import { montarDestaquesMesa, montarPautas, montarPainelAdmin } from "./gamificacao.js";
 import { abrirTour, agendarTour, tourPedido, tourVisto } from "./tour-onboarding.js";
 
-// Categorias das Análises (bloco de cada turma).
-const CATEGORIAS = {
-  debates_tematicos: "Debates Temáticos",
-  clube_do_livro: "Clube do Livro",
-  guias_leitura_friccao: "Guias de Leitura e Fricção",
+// As duas dinâmicas de debate das Análises, cada uma com a sua cor (css/biblioteca.css).
+const DINAMICAS = {
+  debates_tematicos: { t: "Debate Temático", tom: "tom-tematico" },
+  clube_do_livro: { t: "Clube do Livro", tom: "tom-clube" },
 };
-const ROLE_LABEL = { membro: "Membro", debates: "Membro", admin: "Admin" };
+// Categoria que marca um guia, esteja ele em qual tabela estiver: vai sempre para a aba Guias & Áudio.
+const CATEGORIA_GUIA = "guias_leitura_friccao";
+const dinamicaDe = (a) => DINAMICAS[a.categoria] || DINAMICAS.debates_tematicos;
 
 const $ = (sel) => document.querySelector(sel);
 const elBarra = $("[data-membros-barra]");
@@ -47,6 +51,9 @@ const elTabAdmin = $('[data-aba="admin"]');
 const elFiltros = $("[data-filtros-analises]");
 const elListaAnalises = $("[data-lista-analises]");
 const elListaGuias = $("[data-lista-guias]");
+const elTurmas = $("[data-turmas]");
+const elFiltrosGuias = $("[data-filtros-guias]");
+const elSementes = $("[data-bib-sementes-txt]");
 const elListaAdmin = $("[data-lista-admin]");
 const elDestaques = $("[data-destaques-mesa]");
 const elPautas = $("[data-pautas]");
@@ -55,8 +62,11 @@ const elAdminGamificacao = $("[data-admin-gamificacao]");
 let abaAtiva = "analises";
 let acesso = null; // { turmas, minhas, liberadas:Set<id>, autorizado, semTabela }
 let analisesCache = [];
+let guiasCache = [];
 let filtroTurma = "todas";
 let filtroCategoria = "todas";
+let filtroGuia = "todas";
+let buscaGuia = "";
 let filtroAdmin = "pendente";
 let leitorEl = null;
 
@@ -91,6 +101,8 @@ function iconeCadeado() {
   return svg;
 }
 
+const setaTxt = (t) => el("span", { class: "bib-seta", "aria-hidden": "true", text: t });
+
 function vazio(texto) {
   return el("p", { class: "vazio", text: texto });
 }
@@ -110,7 +122,7 @@ function ehTabelaAusente(err) {
 
 function nomeTurma(id) {
   const t = acesso?.turmas?.find((x) => String(x.id) === String(id));
-  return t ? t.nome : "";
+  return t ? String(t.nome).replace(/\s+[—–-]\s+/, " · ") : ""; // "Turma 1 — A Semente" vira "Turma 1 · A Semente"
 }
 
 function extrairHtml(item) {
@@ -159,6 +171,7 @@ function ensureLeitor() {
   const topo = el(
     "div",
     { class: "leitor-topo" },
+    el("button", { type: "button", class: "leitor-fechar leitor-voltar", onClick: () => (somAba(), fecharLeitor()) }, setaTxt("←"), "Voltar para Biblioteca"),
     el("h2", { id: "leitor-titulo", class: "leitor-titulo", text: "" }),
     el(
       "div",
@@ -174,12 +187,14 @@ function ensureLeitor() {
           guardarTema(novo);
           aplicarTemaLeitor(novo);
         },
-      }),
-      el("button", { type: "button", class: "leitor-fechar", "aria-label": "Fechar leitura", text: "Fechar", onClick: fecharLeitor })
+      })
     )
   );
   dialog.append(topo, el("div", { class: "leitor-sync", "data-sync": "", hidden: true }), el("div", { class: "leitor-corpo", "data-leitor-corpo": "" }), el("div", { class: "micro", "data-micro": "", hidden: true }), el("div", { class: "micro mural", "data-mural": "", hidden: true }));
-  dialog.addEventListener("close", limparLeitor);
+  dialog.addEventListener("close", () => {
+    limparLeitor();
+    pintarSelosDeSemente();
+  });
   document.body.appendChild(dialog);
   leitorEl = dialog;
   aplicarTemaLeitor(temaLeitor(), { avisarFrame: false });
@@ -930,71 +945,131 @@ function renderEstadoNaoAutorizado(st) {
 
 /* ===================== ANÁLISES ===================== */
 
-function chip(texto, ativo, onClick) {
-  return el("button", { type: "button", class: "filtro-chip", "aria-pressed": String(ativo), text: texto, onClick });
+function chip(texto, ativo, onClick, { classe = "", selo = "" } = {}) {
+  return el("button", { type: "button", class: `bib-pilula ${classe}`.trim(), "aria-pressed": String(ativo), onClick }, el("span", { text: texto }), selo ? el("small", { text: selo }) : null);
+}
+
+function pintarConta(aba, n) {
+  const b = $(`[data-conta="${aba}"]`);
+  if (!b) return;
+  b.textContent = String(n);
+  b.hidden = !n;
+}
+
+// Turmas do seletor: as que a pessoa pode ver e as que já têm análise na lista. Turma nova entra sozinha.
+function turmasDoSeletor() {
+  const comItens = new Set(analisesCache.map((a) => String(a.turma_id)));
+  return (acesso?.turmas || []).filter((t) => t.id != null && (acesso.liberadas.has(String(t.id)) || comItens.has(String(t.id))));
+}
+function ehMinhaTurma(id, total) {
+  const minhas = acesso.minhas.filter((m) => m.status === "aprovada").map((m) => String(m.turma_id));
+  return minhas.length ? minhas.includes(String(id)) : total === 1;
+}
+
+function renderTurmas() {
+  if (!elTurmas) return;
+  const turmas = turmasDoSeletor();
+  const pilulas = turmas.map((t) =>
+    chip(nomeTurma(t.id), filtroTurma === String(t.id), () => setFiltro("turma", String(t.id)), { classe: "bib-turma", selo: ehMinhaTurma(t.id, turmas.length) ? "Sua turma" : "" })
+  );
+  if (turmas.length > 1) pilulas.push(chip("Todas as turmas", filtroTurma === "todas", () => setFiltro("turma", "todas"), { classe: "bib-turma" }));
+  elTurmas.replaceChildren(...pilulas);
+  elTurmas.hidden = !pilulas.length;
 }
 
 function renderFiltros() {
   if (!elFiltros) return;
-  // As turmas aparecem como blocos separados; aqui o filtro é só por categoria.
-  const linhaCat = el(
-    "div",
-    { class: "filtro-linha", role: "group", "aria-label": "Filtrar por categoria" },
-    chip("Tudo", filtroCategoria === "todas", () => setFiltro("cat", "todas")),
-    ...Object.entries(CATEGORIAS).map(([k, rotulo]) => chip(rotulo, filtroCategoria === k, () => setFiltro("cat", k)))
+  elFiltros.replaceChildren(
+    el(
+      "div",
+      { class: "bib-linha", role: "group", "aria-label": "Filtrar por dinâmica" },
+      chip("Todos", filtroCategoria === "todas", () => setFiltro("cat", "todas")),
+      ...Object.entries(DINAMICAS).map(([k, d]) => chip(d.t, filtroCategoria === k, () => setFiltro("cat", k), { classe: `bib-ponto ${d.tom}` }))
+    )
   );
-  elFiltros.replaceChildren(linhaCat);
 }
 
 function setFiltro(tipo, valor) {
   if (tipo === "turma") filtroTurma = valor;
   else filtroCategoria = valor;
-  renderFiltros();
+  // Só troca o estado das pílulas (sem redesenhar): o foco do teclado e a rolagem lateral ficam onde estavam.
+  const grupo = tipo === "turma" ? elTurmas : elFiltros;
+  const chaves = tipo === "turma" ? [...turmasDoSeletor().map((t) => String(t.id)), "todas"] : ["todas", ...Object.keys(DINAMICAS)];
+  grupo?.querySelectorAll(".bib-pilula").forEach((b, i) => {
+    b.setAttribute("aria-pressed", String(chaves[i] === valor));
+    // Pílula cortada na borda: desliza para aparecer inteira (só a faixa, sem mexer na página).
+    if (chaves[i] !== valor) return;
+    const faixa = b.parentElement;
+    faixa.scrollTo({ left: b.offsetLeft - (faixa.clientWidth - b.offsetWidth) / 2, behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+  });
   renderAnalises();
-  abrirPendente(analisesCache, "analises");
-}
-
-function cardConteudo({ rotulo, titulo, subtitulo, resumo, meta, status, acoes, midia = null }) {
-  const card = el("article", { class: "item-conteudo" });
-  if (rotulo) card.append(el("p", { class: "tipo", text: rotulo }));
-  card.append(el("h3", { text: titulo }));
-  if (midia) card.append(el("div", { class: "item-midia" }, midia));
-  if (subtitulo) card.append(el("p", { class: "item-autor", text: subtitulo }));
-  if (status) card.append(el("p", { class: "status-pill status-guia", text: status }));
-  if (resumo) card.append(el("p", { text: resumo }));
-  if (meta) card.append(el("p", { class: "meta", text: meta }));
-  if (acoes.length) card.append(el("div", { class: "item-acoes" }, ...acoes));
-  tornarClicavel(card, acoes[0]);
-  return card;
 }
 
 // O card inteiro vira um botão: tocar em qualquer parte dele faz o mesmo que a ação principal
-// ("Ler a análise", "Abrir o guia"…). Vídeo, áudio, links e outros botões continuam com o próprio clique.
+// ("Ler análise", "Abrir Guia"…). Vídeo, áudio, links e outros botões continuam com o próprio clique.
 function tornarClicavel(card, acao) {
   if (!acao) return;
-  card.classList.add("card-clicavel");
+  card.classList.add("bib-clicavel");
   card.addEventListener("click", (ev) => {
-    if (ev.target.closest("a, button, audio, video, iframe, input, select, textarea, .item-midia, [data-sem-clique]")) return;
+    if (ev.target.closest("a, button, audio, video, iframe, input, select, textarea, .bib-midia, [data-sem-clique]")) return;
     if (window.getSelection && String(window.getSelection()).length) return;
     acao.click();
   });
 }
 
-function botaoAbrir(texto, item, tipo) {
-  return el("button", { type: "button", class: "link-seta btn-link-seta", text: texto, onClick: () => abrirItem(item, tipo) });
+function botaoAbrir(texto, item, tipo, classe) {
+  return el("button", { type: "button", class: `bib-bt ${classe}`, onClick: () => abrirItem(item, tipo) }, texto);
 }
 
-function cardAnalise(a) {
-  const acoes = acoesLeitura(a, "Ler a análise");
-  return cardConteudo({
-    rotulo: CATEGORIAS[a.categoria] || CATEGORIAS.debates_tematicos,
-    titulo: String(a.titulo || "Sem título"),
-    subtitulo: a.origem || "",
-    resumo: a.resumo || a.descricao || "",
-    meta: [a.data_texto || formatarData(a.data || a.created_at), a.leitura].filter(Boolean).join(" · "),
-    midia: midiaDoAcervo(a, acoes[0]),
-    acoes,
+const dataDe = (a) => {
+  const t = new Date(/^\d{4}-\d{2}-\d{2}$/.test(String(a.data || "")) ? `${a.data}T12:00:00` : a.data || a.created_at || 0).getTime();
+  return Number.isNaN(t) ? 0 : t;
+};
+
+// Recompensa do próximo marco do debate (+1 Semente em cada bloco, +2 no exercício) ou "Concluído".
+function textoSemente(slug) {
+  const feitos = progressoDe(slug);
+  const falta = Object.keys(SEMENTES_DO_CHECKPOINT).find((k) => !feitos[k]);
+  if (feitos.exercicio_transferencia_ok || !falta) return { t: "Concluído", feito: true };
+  const n = SEMENTES_DO_CHECKPOINT[falta][1];
+  return { t: `+${n} ${n === 1 ? "Semente" : "Sementes"}`, feito: false };
+}
+function pintarSelosDeSemente() {
+  document.querySelectorAll("[data-semente-de]").forEach((n) => {
+    const { t, feito } = textoSemente(n.dataset.sementeDe);
+    n.textContent = t;
+    n.classList.toggle("feito", feito);
   });
+}
+
+function cardDebate(a, { focal = false, i = 0 } = {}) {
+  const d = dinamicaDe(a);
+  const comVideo = Boolean(a.youtube_id);
+  const classe = focal ? "bib-ouro" : "bib-esmeralda";
+  const acao = acoesLeitura(a, focal ? (comVideo ? "Ler análise & vídeo" : "Ler análise") : "Ler análise", classe)[0];
+  const midia = midiaDoAcervo(a, acao);
+  const slug = extrairHtml(a) || a.storage_path ? slugDoItem(a) : null;
+  const card = el(
+    "article",
+    { class: `bib-card ${d.tom} ${focal ? "bib-focal" : "bib-item"} bib-entra`, style: `--i:${i}` },
+    el(
+      "div",
+      { class: "bib-card-topo" },
+      el("p", { class: "bib-tag", text: d.t }),
+      el("p", { class: "bib-meta", text: [nomeTurma(a.turma_id), a.data_texto || formatarData(a.data || a.created_at), a.leitura].filter(Boolean).join(" · ") })
+    ),
+    midia ? el("div", { class: "bib-midia" }, midia) : null,
+    el(
+      "div",
+      { class: "bib-card-txt" },
+      a.origem ? el("p", { class: "bib-origem", text: a.origem }) : null,
+      el("h3", { text: String(a.titulo || "Sem título") }),
+      a.resumo || a.descricao ? el("p", { class: "bib-resumo", text: a.resumo || a.descricao }) : null
+    ),
+    el("div", { class: "bib-card-pe" }, slug ? el("span", { class: "bib-semente", "data-semente-de": slug }) : null, acao)
+  );
+  tornarClicavel(card, acao);
+  return card;
 }
 
 // Debate com pausa antes do exercício (leitor sincronizado): na Biblioteca, em vez do player solto,
@@ -1026,32 +1101,31 @@ function capaLeitor(item, meta, acao) {
   );
 }
 
-// Um bloco por turma, com todas as análises dela (Debates Temáticos, Clube do Livro e Guias).
+function cardVazio(texto, tom, ...acoes) {
+  return el("div", { class: `bib-card bib-vazio ${tom} bib-entra` }, el("p", { text: texto }), ...acoes);
+}
+
+// O debate mais recente da turma (e do filtro) vira o Card Focal; os outros vêm embaixo, do mais novo ao mais antigo.
 function renderAnalises() {
   if (!elListaAnalises) return;
-  const lista = analisesCache.filter((a) => filtroCategoria === "todas" || (a.categoria || "debates_tematicos") === filtroCategoria);
+  const lista = analisesCache
+    .filter((a) => filtroTurma === "todas" || a.turma_id == null || String(a.turma_id) === filtroTurma)
+    .filter((a) => filtroCategoria === "todas" || dinamicaDe(a) === DINAMICAS[filtroCategoria])
+    .sort((a, b) => dataDe(b) - dataDe(a));
   if (!lista.length) {
-    elListaAnalises.replaceChildren(vazio("Nenhuma análise por aqui ainda. Assim que sair a próxima, ela aparece nesta lista."));
+    const clube = filtroCategoria === "clube_do_livro";
+    const qual = clube ? "do Clube do Livro " : filtroCategoria === "debates_tematicos" ? "do Debate Temático " : "";
+    elListaAnalises.replaceChildren(
+      cardVazio(
+        `A primeira análise ${qual}desta turma aparece aqui assim que o debate encerrar.`,
+        clube ? "tom-clube" : "tom-tematico",
+        el("button", { type: "button", class: "bib-bt bib-ciano bib-troca", onClick: () => selecionarAba("guias") }, "Abrir Guias & Áudio")
+      )
+    );
     return;
   }
-  const ordem = new Map((acesso?.turmas || []).map((t, i) => [String(t.id), i]));
-  const grupos = new Map();
-  for (const a of lista) {
-    const k = a.turma_id == null ? "geral" : String(a.turma_id);
-    if (!grupos.has(k)) grupos.set(k, []);
-    grupos.get(k).push(a);
-  }
-  const chaves = [...grupos.keys()].sort((x, y) => (ordem.get(x) ?? 999) - (ordem.get(y) ?? 999));
-  elListaAnalises.replaceChildren(
-    ...chaves.map((k) =>
-      el(
-        "section",
-        { class: "bloco-turma", "aria-label": nomeTurma(k) || "Todas as turmas" },
-        el("h3", { class: "bloco-turma-titulo", text: k === "geral" ? "Todas as turmas" : nomeTurma(k) || "Turma" }),
-        el("div", { class: "bloco-turma-itens" }, ...grupos.get(k).map(cardAnalise))
-      )
-    )
-  );
+  elListaAnalises.replaceChildren(...lista.map((a, i) => cardDebate(a, { focal: i === 0, i: Math.min(i, 10) })));
+  pintarSelosDeSemente();
 }
 
 /* ===================== TABELA ÚNICA "conteudos" (molde reutilizável) ===================== */
@@ -1081,7 +1155,8 @@ function normalizarConteudo(c) {
     tipo: c.tipo,
     titulo: c.titulo,
     turma_id: turma?.id ?? null,
-    categoria: j.categoria || "debates_tematicos",
+    categoria: j.categoria || (c.tipo === "guia_leitura_ficcao" ? null : "debates_tematicos"),
+    created_at: c.created_at,
     youtube_id: c.youtube_id,
     audio_url: c.audio_url,
     pdf_url: c.pdf_url,
@@ -1101,10 +1176,14 @@ function paginaSegura(p) {
   return /^[a-z0-9][a-z0-9-]*\.html$/i.test(s) ? s : null;
 }
 
-function acoesLeitura(item, rotulo) {
+function acoesLeitura(item, rotulo, classe) {
   const pagina = paginaSegura(item.pagina);
-  if (pagina) return [el("a", { class: "link-seta", href: pagina, text: rotulo })];
-  if (extrairHtml(item) || item.storage_path || extrairTextoSimples(item)) return [botaoAbrir(rotulo, item, "principal")];
+  if (pagina) return [el("a", { class: `bib-bt ${classe}`, href: pagina }, rotulo, setaTxt("→"))];
+  if (extrairHtml(item) || item.storage_path || extrairTextoSimples(item)) {
+    const b = botaoAbrir(rotulo, item, "principal", classe);
+    b.append(setaTxt("→"));
+    return [b];
+  }
   return [];
 }
 
@@ -1122,9 +1201,14 @@ async function carregarAnalises() {
   const antigos = res.error ? [] : (res.data || []).filter((a) => a.publicado !== false);
   // Se o mesmo título existir nas duas tabelas, fica a versão nova (com mídia).
   const titulosNovos = new Set(novos.map((n) => n.titulo));
-  analisesCache = [...novos, ...antigos.filter((a) => !titulosNovos.has(a.titulo))];
-  const libs = [...acesso.liberadas];
-  if (libs.length === 1) filtroTurma = libs[0];
+  // Guia cadastrado entre as análises não aparece aqui: carregarGuias o leva para a aba dele.
+  analisesCache = [...novos, ...antigos.filter((a) => !titulosNovos.has(a.titulo))].filter((a) => a.categoria !== CATEGORIA_GUIA);
+  pintarConta("analises", analisesCache.length);
+  // Abre na turma da pessoa; quem vê várias turmas sem ser de nenhuma começa em "Todas".
+  const turmas = turmasDoSeletor();
+  const minha = turmas.find((t) => ehMinhaTurma(t.id, turmas.length));
+  filtroTurma = minha ? String(minha.id) : "todas";
+  renderTurmas();
   renderFiltros();
   renderAnalises();
   abrirPendente(analisesCache, "analises");
@@ -1132,46 +1216,140 @@ async function carregarAnalises() {
 
 /* ===================== GUIAS DE LEITURA E FRICÇÃO ===================== */
 
+const ROTULOS_GUIA = { clube_do_livro: "Clube do Livro", debates_tematicos: "Debate Temático", [CATEGORIA_GUIA]: "Leitura e Fricção" };
+// Categoria do jeito que foi cadastrada ("logica", "filosofia"…); sem categoria, o guia é do Clube do Livro.
+function categoriaGuia(g) {
+  const c = String(g.categoria || "").trim();
+  if (!c) return ROTULOS_GUIA.clube_do_livro;
+  const t = ROTULOS_GUIA[c] || c.replace(/_/g, " ");
+  return t.charAt(0).toUpperCase() + t.slice(1);
+}
+const semAcento = (t) => String(t || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+const tituloGuia = (g) => String(g.livro || g.titulo || "Guia");
+const autorGuia = (g) => [g.autor, g.livro && g.titulo && g.titulo !== g.livro ? g.titulo : ""].filter(Boolean).join(" · ");
+
 async function carregarGuias() {
   if (!elListaGuias) return;
   elListaGuias.replaceChildren(vazio("Carregando guias…"));
   const client = getClient();
   let res = await client.from("conteudos_guias").select("*").order("ordem", { ascending: true });
   if (res.error) res = await client.from("conteudos_guias").select("*");
-  const novos = (await buscarConteudos()).filter((c) => c.tipo === "guia_leitura_ficcao");
+  const doSite = await buscarConteudos();
+  const novos = doSite.filter((c) => c.tipo === "guia_leitura_ficcao" || c.categoria === CATEGORIA_GUIA);
   if (res.error && !novos.length) {
     elListaGuias.replaceChildren(vazio(traduzirErro(res.error)));
     return;
   }
-  const guias = [...novos, ...(res.error ? [] : (res.data || []).filter((g) => g.publicado !== false))];
-  if (!guias.length) {
-    elListaGuias.replaceChildren(vazio("Os guias do Clube do Livro aparecem aqui assim que cada ciclo começar."));
+  guiasCache = [...novos, ...(res.error ? [] : (res.data || []).filter((g) => g.publicado !== false))];
+  filtroGuia = "todas";
+  buscaGuia = "";
+  pintarConta("guias", guiasCache.length);
+  renderFiltrosGuias();
+  renderGuias();
+  abrirPendente(guiasCache, "guias");
+}
+
+function renderFiltrosGuias() {
+  if (!elFiltrosGuias) return;
+  const cats = [...new Set(guiasCache.map(categoriaGuia))];
+  const linha = el("div", { class: "bib-linha", role: "group", "aria-label": "Filtrar guias por categoria" });
+  for (const c of ["todas", ...cats])
+    linha.append(
+      chip(c === "todas" ? "Todos" : c, filtroGuia === c, (ev) => {
+        filtroGuia = c;
+        for (const b of linha.children) b.setAttribute("aria-pressed", String(b === ev.currentTarget));
+        renderGuias();
+      })
+    );
+  const busca = el("input", { type: "search", class: "bib-busca", placeholder: "Buscar guia ou autor", "aria-label": "Buscar guia ou autor", autocomplete: "off" });
+  busca.addEventListener("input", () => {
+    buscaGuia = busca.value;
+    renderGuias();
+  });
+  elFiltrosGuias.replaceChildren(...(cats.length > 1 ? [linha] : []), ...(guiasCache.length > 3 ? [busca] : []));
+}
+
+function renderGuias() {
+  if (!guiasCache.length) {
+    elListaGuias.replaceChildren(cardVazio("Os guias do Clube do Livro aparecem aqui assim que cada ciclo começar.", "tom-guia"));
     return;
   }
-  elListaGuias.replaceChildren(
-    ...guias.map((g) => {
-      const acoes = acoesLeitura(g, "Ler o guia");
-      if (g.pdf_path) acoes.push(botaoAbrir("PDF", g, "pdf"));
-      if (g.audio_path) acoes.push(botaoAbrir("Ouvir áudio", g, "audio"));
-      const link = linkSeguro(g.link_url);
-      if (link) acoes.push(el("a", { class: "link-seta", href: link, target: "_blank", rel: "noopener noreferrer", text: "Abrir link" }));
-      const titulo = g.livro ? String(g.livro) : String(g.titulo || "Guia");
-      return cardConteudo({
-        rotulo: [g.ciclo, nomeTurma(g.turma_id)].filter(Boolean).join(" · ") || "Clube do Livro",
-        titulo,
-        subtitulo: [g.autor, g.livro && g.titulo && g.titulo !== g.livro ? g.titulo : ""].filter(Boolean).join(" · "),
-        status: g.status || "",
-        resumo: g.resumo || g.descricao || "",
-        meta: [g.duracao || g.leitura, g.audio_url || g.audio_path ? "com audiobook" : ""].filter(Boolean).join(" · "),
-        midia: midiaDe(g),
-        acoes,
-      });
-    })
+  const alvo = semAcento(buscaGuia.trim());
+  const lista = guiasCache
+    .filter((g) => filtroGuia === "todas" || categoriaGuia(g) === filtroGuia)
+    .filter((g) => !alvo || semAcento(`${tituloGuia(g)} ${autorGuia(g)}`).includes(alvo));
+  elListaGuias.replaceChildren(...(lista.length ? lista.map((g, i) => cardGuia(g, Math.min(i, 10))) : [cardVazio("Nenhum guia encontrado.", "tom-guia")]));
+}
+
+// Player do audiobook dentro do card: nada é baixado até a pessoa tocar em "Ouvir Audiobook".
+function audiobook(g) {
+  const url = linkSeguro(g.audio_url);
+  if (!url) return g.audio_path ? { bt: botaoAbrir("Ouvir Audiobook", g, "audio", "bib-ciano"), player: null } : null;
+  const player = el("audio", { class: "bib-audio", controls: "", preload: "none", src: url, hidden: true, "aria-label": `Audiobook: ${tituloGuia(g)}` });
+  const bt = el("button", { type: "button", class: "bib-bt bib-ciano", "aria-expanded": "false" }, "Ouvir Audiobook");
+  bt.addEventListener("click", () => {
+    player.hidden = false;
+    bt.setAttribute("aria-expanded", "true");
+    if (player.paused) player.play().catch(() => {});
+    else player.pause();
+  });
+  const pintar = () => (bt.textContent = player.paused ? (player.currentTime ? "Continuar Audiobook" : "Ouvir Audiobook") : "Pausar Audiobook");
+  player.addEventListener("play", () => {
+    document.querySelectorAll(".bib-audio").forEach((x) => x !== player && x.pause()); // um áudio por vez
+    pintar();
+  });
+  player.addEventListener("pause", pintar);
+  return { bt, player };
+}
+
+function cardGuia(g, i) {
+  const audio = audiobook(g);
+  const pdfUrl = linkSeguro(g.pdf_url);
+  const link = linkSeguro(g.link_url);
+  const externo = (texto, href, classe) => el("a", { class: `bib-bt ${classe}`, href, target: "_blank", rel: "noopener noreferrer" }, texto, setaTxt("→"));
+  // "Abrir Guia" abre a leitura no app; sem ela, o PDF; sem PDF, o link cadastrado.
+  const acoes = acoesLeitura(g, "Abrir Guia", "bib-indigo");
+  if (pdfUrl) acoes.push(externo(acoes.length ? "PDF" : "Abrir Guia", pdfUrl, acoes.length ? "bib-neutro" : "bib-indigo"));
+  if (g.pdf_path) acoes.push(botaoAbrir(acoes.length ? "PDF" : "Abrir Guia", g, "pdf", acoes.length ? "bib-neutro" : "bib-indigo"));
+  if (link) acoes.push(externo(acoes.length ? "Abrir link" : "Abrir Guia", link, acoes.length ? "bib-neutro" : "bib-indigo"));
+  if (audio) acoes.splice(1, 0, audio.bt);
+  const video = g.youtube_id ? montarMidia({ youtube_id: g.youtube_id, titulo: g.titulo }) : null;
+  const card = el(
+    "article",
+    { class: "bib-card bib-guia tom-guia bib-entra", style: `--i:${i}` },
+    el(
+      "div",
+      { class: "bib-card-topo" },
+      el("p", { class: "bib-tag", text: categoriaGuia(g) }),
+      audio ? el("p", { class: "bib-fone" }, el("span", { "aria-hidden": "true", text: "🎧 " }), `Audiobook · ${g.duracao || "~40 min"}`) : null
+    ),
+    video ? el("div", { class: "bib-midia" }, video) : null,
+    el(
+      "div",
+      { class: "bib-card-txt" },
+      el("h3", { text: tituloGuia(g) }),
+      autorGuia(g) ? el("p", { class: "bib-autor", text: autorGuia(g) }) : null,
+      g.resumo || g.descricao ? el("p", { class: "bib-resumo", text: g.resumo || g.descricao }) : null,
+      el("p", { class: "bib-meta", text: [g.leitura || g.duracao || "~40 min de leitura", g.ciclo, g.status].filter(Boolean).join(" · ") })
+    ),
+    acoes.length ? el("div", { class: "bib-card-pe" }, ...acoes) : null,
+    audio?.player
   );
-  abrirPendente(guias, "guias");
+  tornarClicavel(card, acoes[0]);
+  return card;
 }
 
 /* ===================== APROVAÇÕES (ADMIN) ===================== */
+
+function pintarPendencias(n) {
+  pintarConta("admin", n);
+  elTabAdmin?.setAttribute("aria-label", n ? `Aprovações, ${n} ${n === 1 ? "pendente" : "pendentes"}` : "Aprovações");
+}
+// Número do selo da aba antes de o admin abrir o painel.
+async function contarPendencias() {
+  const { data, error } = await getClient().from("turma_membros").select("id").eq("status", "pendente");
+  if (!error) pintarPendencias((data || []).length);
+}
 
 let painelAdminMontado = false;
 async function carregarAdmin() {
@@ -1196,13 +1374,14 @@ async function carregarAdmin() {
   const todas = data || [];
   const linhas = filtroAdmin === "todas" ? todas : todas.filter((r) => r.status === filtroAdmin);
   const nPend = todas.filter((r) => r.status === "pendente").length;
+  pintarPendencias(nPend);
 
   const topo = el(
     "div",
     { class: "admin-topo" },
     el(
       "div",
-      { class: "filtro-linha", role: "group", "aria-label": "Filtrar solicitações" },
+      { class: "bib-linha", role: "group", "aria-label": "Filtrar solicitações" },
       chip(`Pendentes (${nPend})`, filtroAdmin === "pendente", () => ((filtroAdmin = "pendente"), carregarAdmin())),
       chip("Aprovadas", filtroAdmin === "aprovada", () => ((filtroAdmin = "aprovada"), carregarAdmin())),
       chip("Todas", filtroAdmin === "todas", () => ((filtroAdmin = "todas"), carregarAdmin()))
@@ -1225,7 +1404,10 @@ async function carregarAdmin() {
         msg.textContent = traduzirErro(e);
         msg.dataset.tipo = "erro";
         botoes.forEach((b) => (b.disabled = false));
-      } else carregarAdmin();
+      } else {
+        somConquista();
+        carregarAdmin();
+      }
     };
     const acoes = el("div", { class: "admin-acoes" });
     if (row.status !== "aprovada") {
@@ -1248,7 +1430,7 @@ async function carregarAdmin() {
     ];
     return el(
       "article",
-      { class: "item-conteudo admin-card" },
+      { class: "bib-card admin-card" },
       el("div", { class: "admin-card-head" }, el("h3", { text: row.nome || "Sem nome informado" }), el("span", { class: `status-pill status-${row.status}`, text: rotuloStatus })),
       el("dl", { class: "admin-dados" }, ...dados.map(([k, v]) => el("div", {}, el("dt", { text: k }), el("dd", { text: v })))),
       acoes,
@@ -1315,22 +1497,18 @@ function renderBarra(st) {
     );
     return;
   }
-  elBarra.replaceChildren(
-    el(
-      "div",
-      { class: "membros-logado" },
-      el("div", { class: "membros-id" }, el("span", { class: "membros-nome", text: getDisplayName(st.user, st.profile) }), el("span", { class: "role-pill", text: ROLE_LABEL[st.role] || "Membro" })),
-      el("a", { class: "btn-membros btn-meu-perfil", href: "meu-perfil.html", text: "Meu Perfil" }),
-      botaoSair()
-    )
-  );
+  elBarra.replaceChildren(); // logado: a conta e o "Sair" ficam na barra do app (navegacao.js)
 }
 
 function selecionarAba(nome, { atualizarHash = true } = {}) {
   const ehAdmin = getState().role === "admin";
   const alvo = nome === "admin" && ehAdmin ? "admin" : nome === "guias" ? "guias" : "analises";
   abaAtiva = alvo;
-  document.querySelectorAll("[data-aba]").forEach((tab) => tab.setAttribute("aria-selected", String(tab.dataset.aba === alvo)));
+  document.querySelectorAll("[data-aba]").forEach((tab) => {
+    const ativa = tab.dataset.aba === alvo;
+    tab.setAttribute("aria-selected", String(ativa));
+    tab.tabIndex = ativa ? 0 : -1;
+  });
   document.querySelectorAll("[data-painel]").forEach((sec) => (sec.hidden = sec.dataset.painel !== alvo));
   if (atualizarHash && location.hash !== `#${alvo}`) history.replaceState(null, "", `#${alvo}`);
   if (alvo === "admin") carregarAdmin();
@@ -1377,6 +1555,8 @@ let ultimaChave = null;
 async function atualizarTudo(st, { forcar = false } = {}) {
   renderBarra(st);
   if (elTabAdmin) elTabAdmin.hidden = st.role !== "admin";
+  const seloAdmin = $("[data-selo-admin]");
+  if (seloAdmin) seloAdmin.hidden = st.role !== "admin";
 
   const chave = `${st.loading}|${st.configured}|${st.user?.id || ""}|${st.role || ""}`;
   if (!forcar && chave === ultimaChave) return;
@@ -1432,13 +1612,26 @@ async function atualizarTudo(st, { forcar = false } = {}) {
   carregarAnalises();
   carregarGuias();
   carregarGamificacao();
+  if (st.role === "admin") contarPendencias();
   if (mostrarTour) agendarTour(() => tourIntro(falta));
 }
 
 /* ===================== PR C: Destaques da Mesa, votação e sincronia da jornada ===================== */
+function pintarSementes(n) {
+  if (elSementes) elSementes.textContent = `${n} ${n === 1 ? "Semente" : "Sementes"}`;
+}
+// Saldo real do membro. Sem a camada de Sementes no banco, a pílula fica só com o atalho para o Perfil.
+async function carregarSementes() {
+  const uid = getState().user?.id;
+  if (!uid || !(await gamificacaoDisponivel())) return;
+  const { data, error } = await getClient().from("sementes_ledger").select("delta").eq("user_id", uid);
+  if (!error) pintarSementes((data || []).reduce((s, x) => s + (Number(x.delta) || 0), 0));
+}
+
 async function carregarGamificacao() {
+  carregarSementes();
   // Leva para o banco o progresso local da PR A (uma vez por aba). Falha em silêncio sem a migration.
-  sincronizarJornada();
+  sincronizarJornada().then(pintarSelosDeSemente); // os marcos de outro aparelho chegam aqui
   const cs = await buscarConteudos();
   const tituloDe = (s) => cs.find((c) => c.slug === s)?.titulo || s;
   await Promise.all([montarDestaquesMesa(elDestaques, { tituloDe }), montarPautas(elPautas, { turmaDe: (id) => (acesso?.liberadas?.size > 1 ? nomeTurma(id) : "") })]);
@@ -1451,6 +1644,25 @@ async function carregarGamificacao() {
 /* ===================== INICIALIZAÇÃO ===================== */
 
 document.querySelectorAll("[data-aba]").forEach((tab) => tab.addEventListener("click", () => selecionarAba(tab.dataset.aba)));
+$(".bib-abas")?.addEventListener("keydown", (e) => {
+  const abas = [...document.querySelectorAll("[data-aba]")].filter((t) => !t.hidden);
+  const i = abas.indexOf(e.target);
+  const n = { ArrowRight: (i + 1) % abas.length, ArrowLeft: (i - 1 + abas.length) % abas.length, Home: 0, End: abas.length - 1 }[e.key];
+  if (i < 0 || n === undefined) return;
+  e.preventDefault();
+  selecionarAba(abas[n].dataset.aba);
+  abas[n].focus();
+});
+// Micro-sons (js/ui-sons.js, sempre com o botão Som): troca de sala, aba, turma e filtro = tick; ler, abrir, ouvir e play = ação.
+document.addEventListener("click", (e) => {
+  if (!document.documentElement.classList.contains("bib-app")) return;
+  if (e.target.closest(".app-tabs a,.bib-aba,.bib-pilula,.bib-troca,.conta-mais,.conta-avatar,.bib-sementes")) somAba();
+  else if (e.target.closest(".bib-bt,.bib-midia .mm-capa")) somAcao();
+});
+addEventListener("cc-jornada-mudou", carregarSementes);
+addEventListener("cc-sementes-saldo", (e) => pintarSementes(Number(e.detail) || 0));
+const elIcoSemente = $("[data-bib-semente-ico]");
+if (elIcoSemente) elIcoSemente.innerHTML = icone3d("semente");
 document.querySelectorAll("[data-abrir-auth]").forEach((b) => b.addEventListener("click", () => openAuthModal(b.dataset.abrirAuth || "entrar")));
 addEventListener("hashchange", () => {
   lerHash();
