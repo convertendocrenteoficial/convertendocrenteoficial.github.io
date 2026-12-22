@@ -2,6 +2,20 @@
 
 O que mudou em cada envio, do mais novo pro mais antigo.
 
+## 22/12/2026: Correções do check-up geral (cache v59)
+
+- Nome: o app nunca mais usa o começo do e-mail como nome. Vale o nome digitado no pedido de turma ou o do Google.
+- Apagar dados: agora são dois botões no Meu Perfil, "Apagar só os dados sensíveis" e "Apagar tudo". O "Apagar tudo" também limpa o progresso guardado no aparelho, que antes voltava na visita seguinte.
+- Progresso em qualquer aparelho: os marcos dos debates feitos em um celular aparecem no outro.
+- Ciclo de 90 dias: a reavaliação abre no dia 90 pela mesma conta no Perfil, na Anamnese e no banco. A última semana da Cadência vai até o dia 90. Cada ciclo tem o seu Protocolo, e dá para examinar outra convicção sem perder o selo.
+- Sementes: o quadrado mostra só o saldo, sem porcentagem do teto. Semente recebida de colega com a semana cheia entra na semana seguinte.
+- Votação: a enquete no Avisos escolhe o tema do livro (toda a comunidade vota); as Sementes escolhem o debate temático, dentro do app.
+- Microcalibração: confiança de 50% a 100%, igual à Anamnese. Fontes citadas ao lado das afirmações (Pew 2025 e Koenig 2012).
+- Textos: a aba Acervo do app virou Biblioteca; selo "Volta ao Espelho"; "gabarito" virou "referência"; promessas de checagem e de dados ajustadas em O Fruto, A proposta e Perguntas; Privacidade com a parte 12, "A sua jornada no app".
+- Pedido de turma: confirmação de 18 anos ou mais.
+- Banco: supabase/migrations/20261222120000_checkup.sql (rodar no SQL Editor). O site funciona antes e depois dela.
+- Arquivos: js/auth.js, js/anamnese.js, js/perfil-dados.js, js/meu-perfil.js, js/gamificacao.js, js/telemetria.js, js/leitor-percurso.js, js/conteudos-membros.js, js/tour-onboarding.js, navegacao.js, perfil.css, membros.css, o-fruto.html, proposta.html, perguntas.html, privacidade.html, sw.js, docs/, HISTORICO.md.
+
 ## 22/12/2026: Ver como membro novo, só para o administrador (PR G)
 
 - Meu Perfil > Conta ganhou o cartão "Ver como membro novo", visível só para admin. Depois da confirmação, o app abre como no primeiro acesso de um membro já liberado na turma: tour, Anamnese, revelação da Lente, estreia do Perfil e tudo zerado.

@@ -13,6 +13,7 @@ import {
   getClient,
   getState,
   getDisplayName,
+  refreshProfile,
   openAuthModal,
   signOut,
   traduzirErro,
@@ -508,7 +509,7 @@ async function abrirItem(item, tipo = "principal") {
   }
 }
 
-/* ===================== MICROCALIBRAÇÃO SEMANAL (fora do leitor isolado) =====================
+/* ===================== MICROCALIBRAÇÃO DO DEBATE (fora do leitor isolado) =====================
    Fica numa faixa embaixo do documento, no próprio site (nunca dentro do iframe).
    Exercícios por conteúdo: MICROCALIBRACOES em js/perfil-dados.js. Salva em public.calibracoes
    (RLS: auth.uid() = user_id). Nada de soma, nota total ou ranking: 5 critérios separados. */
@@ -540,7 +541,7 @@ async function montarMicro(item) {
 
   const estado = el("small", { class: "micro-estado" });
   const barra = el("button", { type: "button", class: "micro-barra", "aria-expanded": "false", "aria-controls": "micro-painel" }, el("span", { class: "micro-titulo", text: "Microcalibração · ~60s" }), estado);
-  const painel = el("section", { class: "micro-painel", id: "micro-painel", hidden: true, "aria-label": "Microcalibração semanal" });
+  const painel = el("section", { class: "micro-painel", id: "micro-painel", hidden: true, "aria-label": "Microcalibração do debate" });
   const pintarEstado = () => (estado.textContent = salva ? "Feita · ver resumo" : "3 passos rápidos");
   pintarEstado();
   const abrirFechar = (abrir) => {
@@ -562,11 +563,11 @@ async function montarMicro(item) {
   caixa.hidden = false;
 
   // Respostas em andamento (começa do que já foi salvo, se for revisão).
-  let resp = { alcance: null, crit: {}, conf: 50 };
+  let resp = { alcance: null, crit: {}, conf: 75 };
   const deSalva = () => ({
     alcance: salva?.respostas_json?.alcance || null,
     crit: Object.fromEntries(CCMET.map((c) => [c.k, Number(salva?.[c.k]) || null])),
-    conf: Number.isFinite(Number(salva?.confianca_pct)) ? Number(salva.confianca_pct) : 50,
+    conf: Math.max(50, Number(salva?.confianca_pct) || 50),
   });
 
   const kicker = (n, t) => el("p", { class: "micro-kicker", text: `Passo ${n} de 3 · ${t}` });
@@ -616,7 +617,7 @@ async function montarMicro(item) {
       );
     } else {
       const saida = el("output", { class: "micro-conf", text: `${resp.conf}%` });
-      const range = el("input", { type: "range", min: "0", max: "100", step: "5", value: String(resp.conf), "aria-label": "Confiança de 0 a 100%" });
+      const range = el("input", { type: "range", min: "50", max: "100", step: "5", value: String(resp.conf), "aria-label": "Confiança de 50% a 100%" });
       range.addEventListener("input", () => ((resp.conf = Number(range.value)), (saida.textContent = `${resp.conf}%`)));
       const erro = el("p", { class: "micro-erro", role: "alert" });
       const enviar = bt("Ver a devolutiva", async () => {
@@ -646,9 +647,9 @@ async function montarMicro(item) {
       });
       painel.replaceChildren(
         kicker(3, "Calibração"),
-        el("p", { text: "Qual sua confiança de que a sua análise está bem calibrada?" }),
+        el("p", { text: "De 50% (chute) a 100% (certeza absoluta), qual sua confiança de que a sua análise está bem calibrada?" }),
         el("div", { class: "micro-range" }, range, saida),
-        el("div", { class: "micro-range-legenda", "aria-hidden": "true" }, el("span", { text: "0%" }), el("span", { text: "100%" })),
+        el("div", { class: "micro-range-legenda", "aria-hidden": "true" }, el("span", { text: "50% · chute" }), el("span", { text: "100% · certeza" })),
         erro,
         acoes(bt("Voltar", () => (tocar("voltar"), passo(2)), "micro-bt-2"), enviar)
       );
@@ -791,8 +792,11 @@ function linksAbertos() {
 function formTurma({ st, atual = null, rotulo = "Pedir acesso" }) {
   const meta = st.user?.user_metadata || {};
   const select = el("select", { name: "turma", required: "" });
-  const inNome = el("input", { type: "text", name: "nome", maxlength: "80", autocomplete: "nickname", value: atual?.nome || getDisplayName(st.user, st.profile) });
+  const nomeAtual = atual?.nome || getDisplayName(st.user, st.profile);
+  const inNome = el("input", { type: "text", name: "nome", maxlength: "80", autocomplete: "nickname", value: nomeAtual === "Membro" ? "" : nomeAtual });
   const inWpp = el("input", { type: "tel", name: "whatsapp", maxlength: "20", inputmode: "tel", autocomplete: "tel", placeholder: "(61) 99999-9999", value: atual?.whatsapp || st.profile?.whatsapp || meta.whatsapp || "" });
+  const inIdade = el("input", { type: "checkbox", name: "maior18" });
+  inIdade.checked = Boolean(meta.maior_18);
   const msg = el("p", { class: "auth-status", role: "status", "aria-live": "polite" });
   const btn = el("button", { type: "submit", class: "botao", text: rotulo });
   const form = el(
@@ -801,6 +805,7 @@ function formTurma({ st, atual = null, rotulo = "Pedir acesso" }) {
     el("label", { class: "trava-campo" }, "Turma", select),
     el("label", { class: "trava-campo" }, "Nome ou apelido (como aparece no grupo)", inNome),
     el("label", { class: "trava-campo" }, "WhatsApp com DDD (opcional)", inWpp),
+    el("label", { class: "trava-idade" }, inIdade, el("span", { text: "Confirmo que tenho 18 anos ou mais." })),
     msg,
     btn,
     el("p", { class: "auth-lgpd", text: "Seus dados servem só para liberar e organizar seu acesso por turma (LGPD)." })
@@ -828,6 +833,11 @@ function formTurma({ st, atual = null, rotulo = "Pedir acesso" }) {
       msg.dataset.tipo = "erro";
       return;
     }
+    if (!inIdade.checked) {
+      msg.textContent = "A comunidade é só para maiores de 18 anos. Para pedir acesso, marque a confirmação de idade.";
+      msg.dataset.tipo = "erro";
+      return;
+    }
     if (!/^\d+$/.test(valor)) {
       msg.textContent = "A Área de Membros está sendo preparada. Tente de novo em breve.";
       msg.dataset.tipo = "erro";
@@ -843,8 +853,13 @@ function formTurma({ st, atual = null, rotulo = "Pedir acesso" }) {
       if (nome.length < 2) throw new Error("Informe seu nome ou apelido.");
       const { error } = await client.rpc("cc_solicitar_turma", { p_turma_id: Number(valor), p_nome: nome, p_whatsapp: wpp || null });
       if (error) throw error;
-      // Guarda o nome também na conta, para o cabeçalho mostrar as iniciais certas.
-      await client.auth.updateUser({ data: { nome } }).catch(() => {});
+      // Guarda o nome digitado também na conta e nos perfis: é ele que aparece no app e no Mural.
+      await client.auth.updateUser({ data: { nome, maior_18: true } }).catch(() => {});
+      await Promise.all([
+        client.from("profiles").update({ nome }).eq("id", st.user.id),
+        client.from("perfis_membros").update({ nome }).eq("user_id", st.user.id),
+      ]);
+      await refreshProfile();
       await atualizarTudo(getState(), { forcar: true });
     } catch (err) {
       msg.textContent = err?.message === "Informe seu nome ou apelido." ? err.message : traduzirErro(err);
@@ -982,7 +997,7 @@ function cardAnalise(a) {
   });
 }
 
-// Debate com pausa antes do exercício (leitor sincronizado): no Acervo, em vez do player solto,
+// Debate com pausa antes do exercício (leitor sincronizado): na Biblioteca, em vez do player solto,
 // uma capa limpa que abre direto o leitor. Assim o vídeo não entrega o exercício antes da leitura.
 function midiaDoAcervo(item, acao) {
   if (!item.youtube_id || !acao) return midiaDe(item);
@@ -1271,7 +1286,7 @@ function anamneseAdiada() {
   }
 }
 
-// Ato 1 do tour guiado, por cima do Acervo. O botão final leva à Anamnese de verdade.
+// Ato 1 do tour guiado, por cima da Biblioteca. O botão final leva à Anamnese de verdade.
 function tourIntro(falta) {
   const destino = falta ? "anamnese.html" : getState().role === "admin" ? "anamnese.html?refazer=1" : "meu-perfil.html";
   const abriu = abrirTour("intro", {

@@ -8,7 +8,7 @@
 // - Os marcos de debate seguem a ponte de checkpoints (docs/ponte-checkpoints.md).
 
 import { getClient, getState } from "./auth.js";
-import { progressoDaConta } from "./leitor-percurso.js";
+import { progressoDaConta, conciliarProgresso, marcarEnviado } from "./leitor-percurso.js";
 
 export const TIPOS_EVENTO = [
   "video_parte_concluida", "leitura_engajada", "bloco_1_concluido", "bloco_2_concluido", "espelho_protocolo_ok",
@@ -128,6 +128,7 @@ function avisar() {
 export async function marcoDeDebate(slug, chave) {
   if (!RX_REF.test(String(slug || "")) || !TIPOS_EVENTO.includes(chave)) return;
   const ok = await registrarEvento(chave, slug);
+  if (ok) marcarEnviado(slug, chave);
   const s = SEMENTES_DO_CHECKPOINT[chave];
   if (ok && s) await creditarSemente(s[0], slug, s[1]);
 }
@@ -154,6 +155,10 @@ export async function sincronizarJornada() {
       sessionStorage.setItem(chave, "1");
     } catch (_) {}
 
+    // Traz os marcos feitos em outro aparelho e tira os que a pessoa apagou por lá.
+    const doBanco = await client.from("eventos_jornada").select("tipo,alvo,criado_em").eq("user_id", uid).order("criado_em", { ascending: false }).limit(1000);
+    if (!doBanco.error) conciliarProgresso(doBanco.data || []);
+
     const prog = progressoDaConta();
     for (const [slug, deb] of Object.entries(prog)) {
       if (!RX_REF.test(slug)) continue;
@@ -169,6 +174,9 @@ export async function sincronizarJornada() {
     // Expedições concluídas cujo crédito ficou para depois (teto semanal).
     const ex = await client.from("expedicoes_membro").select("slug").eq("user_id", uid).eq("status", "concluida");
     if (!ex.error) for (const r of ex.data || []) await creditarSemente("expedicao", r.slug, SEMENTES_EXPEDICAO);
+    // Sementes que colegas mandaram quando a semana já estava no teto.
+    const pend = await client.rpc("creditar_sementes_recebidas");
+    if (!pend.error && Number(pend.data) > 0) avisar();
   } catch (_) {}
 }
 

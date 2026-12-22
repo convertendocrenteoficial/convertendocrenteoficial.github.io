@@ -6,7 +6,8 @@
 import { getClient } from "./auth.js";
 
 export const CICLO_DIAS = 90;
-export const SLUG_COFRE = "cofre-ciclo-1";
+// Protocolo do Cofre: um registro por ciclo (o do Ciclo 1 continua com o slug de sempre).
+export const slugCofre = (ciclo = 1) => `cofre-ciclo-${ciclo}`;
 export const CHAVE_LOCAL = "cc-membros-perfil"; // apagada no "Sair" (limparDadosLocais)
 export const CHAVE_ADIADA = "cc-membros-anamnese-adiada";
 
@@ -119,7 +120,7 @@ export const CCMET = [
     t: "Exatidão",
     avalia: "Se as afirmações de fato usadas são corretas ou bem apoiadas.",
     ref: 4,
-    leitura: "A premissa (\"a maioria adota a religião dos pais\") é plausível e tem apoio em pesquisas. O problema do argumento não está no dado, está no salto que ele faz a partir dele.",
+    leitura: "A premissa (\"a maioria adota a religião dos pais\") é plausível e tem apoio em pesquisas, como a do Pew Research Center de 2025, feita em 36 países. O problema do argumento não está no dado, está no salto que ele faz a partir dele.",
   },
 ];
 export const ESCALA_CCMET = [1, 2, 3, 4, 5];
@@ -179,10 +180,10 @@ export const SELOS = [
   { k: "debate", t: "Primeiro Debate", d: "Acende quando você concluir o Exercício de transferência do seu primeiro debate." },
   { k: "espelho", t: "Espelho Vivo", d: "Acende quando você fechar o Espelho e o protocolo de um debate." },
   { k: "protocolo", t: "Protocolo Vivo", d: "Acende quando os 6 passos do Cofre estiverem feitos." },
-  { k: "calibracao", t: "1ª Calibração Semanal", d: "Acende quando você fizer a sua primeira microcalibração." },
+  { k: "calibracao", t: "1ª Microcalibração", d: "Acende quando você fizer a sua primeira microcalibração." },
   { k: "investigacao", t: "Investigação Recíproca", d: "Acende quando você investigar a contribuição de um colega no Mural." },
   { k: "pauta", t: "Pauta da Turma", d: "Acende quando uma contribuição sua virar pauta do encontro." },
-  { k: "reavaliacao", t: "Coragem de Revisar", d: "Acende quando você fizer a reavaliação do fim do ciclo de 90 dias." },
+  { k: "reavaliacao", t: "Volta ao Espelho", d: "Acende quando você fizer a reavaliação do fim do ciclo de 90 dias." },
   { k: "rigor", t: "Rigor na Mesa", d: "Acende quando você concluir uma Expedição de Fricção." },
 ];
 
@@ -334,9 +335,9 @@ export function proximoPasso(tempo, objetivo) {
   const gancho = ganchos[obj?.v] || "Leia com a régua CC-MET em mãos.";
   if (tempo === "menos_30") {
     return {
-      kicker: "Cabe em 10 minutos",
+      kicker: "Cabe em 15 minutos",
       t: "Comece pela síntese em texto do Debate 03",
-      d: `Com menos de 30 minutos por semana, o melhor começo é a síntese escrita: dá para ler em uns 10 minutos. ${gancho}`,
+      d: `Com menos de 30 minutos por semana, o melhor começo é a síntese escrita: dá para ler em uns 15 minutos. ${gancho}`,
       cta: "Abrir a síntese do Debate 03",
     };
   }
@@ -350,8 +351,8 @@ export function proximoPasso(tempo, objetivo) {
   }
   return {
     kicker: tempo === "mais_2h" ? "Para quem tem mais de 2h" : "Para a sua 1 a 2h",
-    t: "Vídeo completo do Debate 03 + a análise interativa",
-    d: `Você tem tempo para o mergulho completo: assista ao debate inteiro e depois abra a análise em HTML, critério por critério. ${gancho}`,
+    t: "Vídeo do Debate 03 + a análise interativa",
+    d: `Você tem tempo para o mergulho completo: assista ao vídeo de síntese do debate e depois abra a análise, critério por critério. ${gancho}`,
     cta: "Assistir e abrir a análise",
   };
 }
@@ -364,16 +365,18 @@ export function fraseTrilha(objetivo, habilidade) {
   return [inicio, hab.frase].filter(Boolean).join(" ");
 }
 
+// Dias de calendário entre duas datas, sempre no horário de Brasília. O banco usa a mesma conta
+// (cc_ciclos_historico_guarda), então o dia 90 abre a reavaliação no perfil, na anamnese e no servidor.
+export function diasCorridos(de, ate = new Date()) {
+  const dia = (d) => Date.parse(new Date(d).toLocaleDateString("en-CA", { timeZone: "America/Sao_Paulo" }));
+  return Math.round((dia(ate) - dia(de)) / 86400000);
+}
 export function diaDoCiclo(concluidaEm) {
-  const ini = concluidaEm ? new Date(concluidaEm) : new Date();
-  if (Number.isNaN(ini.getTime())) return 1;
-  const um = 24 * 60 * 60 * 1000;
-  const hoje = new Date();
-  const d = Math.floor((Date.UTC(hoje.getFullYear(), hoje.getMonth(), hoje.getDate()) - Date.UTC(ini.getFullYear(), ini.getMonth(), ini.getDate())) / um) + 1;
-  return Math.max(1, Math.min(CICLO_DIAS, d));
+  const d = concluidaEm ? diasCorridos(concluidaEm) + 1 : 1;
+  return Number.isNaN(d) ? 1 : Math.max(1, Math.min(CICLO_DIAS, d));
 }
 
-/* ===================== MICROCALIBRAÇÃO SEMANAL (60–90s) =====================
+/* ===================== MICROCALIBRAÇÃO DO DEBATE (60–90s) =====================
    Um exercício por conteúdo, guardado por slug. Para um debate ou guia novo, basta
    acrescentar uma entrada aqui com o mesmo formato: o painel e o perfil leem deste mapa.
    CC-MET: os 5 critérios ficam sempre separados; nada aqui soma ou ranqueia. */
@@ -405,7 +408,7 @@ export const MICROCALIBRACOES = {
       forca_inferencial:
         "É o ponto central. Do fato de uma crença fazer bem não decorre que ela seja verdadeira: algo pode confortar e estar errado, ou incomodar e estar certo. Além disso, o salto vai de uma média para “todos”.",
       exatidao:
-        "A premissa tem algum apoio: há pesquisas que encontram associação entre religiosidade e bem-estar. Mas “um estudo” e “prova” exageram o que esses dados mostram, e associação não é causa.",
+        "A premissa tem algum apoio: há pesquisas que encontram associação entre religiosidade e bem-estar, como as reunidas na revisão de Koenig (2012). Mas “um estudo” e “prova” exageram o que esses dados mostram, e associação não é causa.",
     },
   },
 };
@@ -439,7 +442,8 @@ export function direcaoCalibracao(cal) {
   if (!m || !cal) return null;
   const perto = CCMET.filter((c) => Number(cal[c.k]) >= 1 && Math.abs(Number(cal[c.k]) - m.ref[c.k]) <= 1).length;
   const pratica = 0.5 * (cal.acerto_alcance ? 1 : 0) + 0.5 * (perto / 5);
-  const conf = Math.max(0, Math.min(100, Number(cal.confianca_pct) || 0)) / 100;
+  // Mesma escala da anamnese: 50% é chute, 100% é certeza.
+  const conf = (Math.max(50, Math.min(100, Number(cal.confianca_pct) || 50)) - 50) / 50;
   const tipo = conf - pratica > 0.25 ? "frente" : pratica - conf > 0.2 ? "rigor" : "alinhada";
   return { tipo, perto };
 }

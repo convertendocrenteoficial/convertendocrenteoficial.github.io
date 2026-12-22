@@ -317,7 +317,10 @@ function ccLerUsuario() {
     const lerUsuario = ccLerUsuario;
     const nomeDe = (u) => {
       const m = (u && u.user_metadata) || {};
-      return String(m.nome || m.full_name || m.name || (u && u.email ? u.email.split("@")[0] : "") || "Membro").trim();
+      // Mesma regra de getDisplayName (js/auth.js): o começo do e-mail nunca vira nome por conta própria.
+      const doEmail = String((u && u.email) || "").split("@")[0].toLowerCase();
+      const nomes = [m.nome, m.full_name, m.name].map((n) => String(n || "").trim()).filter(Boolean);
+      return nomes.find((n) => n.toLowerCase() !== doEmail) || nomes[0] || "Membro";
     };
     const iniciais = (nome) => nome.split(/\s+/).filter(Boolean).slice(0, 2).map((p) => p[0]).join("").toUpperCase() || "M";
     const fotoDe = (u) => {
@@ -403,7 +406,7 @@ function ccLerUsuario() {
 // Área de Membros em modo app (20/12/2026).
 // - anamnese.html: modo imersivo (body.app-imersivo), sem o menu público, para foco total na avaliação.
 // - conteudos.html e meu-perfil.html com a pessoa logada (body.app-membro): no celular, uma barra de abas
-//   fixa embaixo (Acervo, Caderno, Régua, Perfil) no lugar do menu de ícones; no computador (>=900px),
+//   fixa embaixo (Biblioteca, Caderno, Régua, Perfil) no lugar do menu de ícones; no computador (>=900px),
 //   a mesma barra vira um trilho lateral à esquerda e o cabeçalho fica enxuto.
 // O menu de ícones (.trilho) continua no HTML: só fica escondido, e o arraste lateral segue lendo a ordem dele.
 // Deslogado, Conteúdos continua com a vitrine e a navegação pública de sempre.
@@ -418,7 +421,7 @@ function ccLerUsuario() {
     const calmo = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
     const svg = (d) => '<svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" focusable="false">' + d + "</svg>";
     const DESTINOS = [
-      {id: "acervo", rotulo: "Acervo", href: "conteudos.html#analises",
+      {id: "acervo", rotulo: "Biblioteca", href: "conteudos.html#analises",
         icone: svg('<path d="M5 4.5h4v15H5zM10 4.5h4v15h-4z"/><path d="m15.2 5.4 3.8-1 3 14.6-3.8 1z"/>')},
       {id: "caderno", rotulo: "Caderno", href: "meu-perfil.html#cofre", alvo: () => document.querySelector(".pf-abas-ancora"),
         icone: svg('<path d="M6 3.5h11a1.5 1.5 0 0 1 1.5 1.5v14a1.5 1.5 0 0 1-1.5 1.5H6z"/><path d="M6 3.5v17M9.5 8h5.5M9.5 11.5h5.5"/>')},
@@ -485,7 +488,7 @@ function ccLerUsuario() {
       if (wrap) {
         titulo = document.createElement("p");
         titulo.className = "app-titulo";
-        titulo.textContent = nosConteudos ? "Acervo" : "Meu Perfil";
+        titulo.textContent = nosConteudos ? "Biblioteca" : "Meu Perfil";
         const marca = wrap.querySelector(".marca");
         if (marca) marca.after(titulo); else wrap.prepend(titulo);
         import("/js/sons.js").then((m) => {

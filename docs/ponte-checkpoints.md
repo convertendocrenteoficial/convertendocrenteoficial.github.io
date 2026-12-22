@@ -85,5 +85,7 @@ e `js/gamificacao.js` (Sementes, Pautas, Destaques, Expedições, Próximo Passo
 
 - Teto: 5 por debate, 10 por semana (segunda 00:00, Brasília). Acima do teto o crédito fica para depois: ao abrir o app,
   `sincronizarJornada()` reenvia os marcos locais (`cc-progresso-debates`), as microcalibrações e as expedições concluídas.
+- Progresso em qualquer aparelho: ao abrir o app, `conciliarProgresso()` traz de `eventos_jornada` os marcos feitos em outro
+  aparelho. Debate já enviado que sumiu do banco foi apagado pela pessoa em outro aparelho, e sai do aparelho local também.
 - Nunca vai texto do membro para `eventos_jornada` (`meta` só aceita marcadores curtos).
 - Sem a migration, tudo falha em silêncio e as novidades ficam escondidas.

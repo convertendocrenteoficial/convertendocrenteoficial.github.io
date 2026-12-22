@@ -7,6 +7,7 @@
 
 import { initAuth, getClient, getState, getDisplayName, traduzirErro } from "./auth.js";
 import {
+  CICLO_DIAS, diaDoCiclo,
   TEMPOS, OBJETIVOS, POSICOES, INFANCIA, INFLUENCIAS, BLOCO_B, ESCALA_B, CENARIO_13, ALCANCES, FRASES_13,
   ARGUMENTO_14, CCMET, ESCALA_CCMET, HABILIDADES, CHAVE_ADIADA, avatarDe, buscarTurma, calmo, guardarLocal,
   calcularLenteDoCiclo,
@@ -716,8 +717,7 @@ async function prepararCicloNovo(st) {
     const { data } = await client.from("anamnese_ciclos").select("created_at").eq("user_id", usuario.id).eq("ciclo_num", atual).maybeSingle();
     inicio = data?.created_at || inicio;
   }
-  const dias = Math.floor((Date.now() - new Date(inicio || Date.now()).getTime()) / 86400000);
-  if (dias < 89 && st.role !== "admin") return false;
+  if (diaDoCiclo(inicio) < CICLO_DIAS && st.role !== "admin") return false;
   const sonda = await client.from("ciclos_historico").select("id").eq("user_id", usuario.id).limit(1);
   if (sonda.error) return false;
   const sens = await client.from("anamnese_dados_sensiveis").select("conviccao_em_exame").eq("user_id", usuario.id).maybeSingle();
