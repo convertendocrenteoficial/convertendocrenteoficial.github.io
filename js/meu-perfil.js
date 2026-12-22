@@ -22,7 +22,8 @@ import { somBento, somAba, somAcao, somConquista } from "./ui-sons.js";
 import { criarBoneco, abrirRevelacao, abrirVideoFrase, vozDaLente } from "./boneco-nietzsche.js";
 import { abrirCardStories, iniciaisLente } from "./card-stories.js";
 import { progressoDaConta } from "./leitor-percurso.js";
-import { icone3d, emblema3d } from "./icones-3d.js";
+import { icone3d, emblema3d, seloVerificado } from "./icones-3d.js";
+import { abrirTour, agendarTour, tourPedido, tourVisto } from "./tour-onboarding.js";
 import { registrarEvento, sincronizarJornada, TETO_SEMANAL } from "./telemetria.js";
 import {
   carregarJornada, desenharSementes, desenharExpedicoes, proximoPassoDinamico, temEvento, expedicaoDe,
@@ -153,6 +154,48 @@ function saudacao() {
   return h < 5 ? "Boa noite" : h < 12 ? "Bom dia" : h < 18 ? "Boa tarde" : "Boa noite";
 }
 
+// Selo de Verificado: só para quem concluiu a Anamnese. O toque abre a explicação.
+const anamneseConcluida = () => Boolean(perfil?.anamnese_ciclo_atual >= 1 && ciclo);
+function botaoVerificado() {
+  const pop = el("span", { class: "pf-verificado-pop", id: "pf-verificado-pop", role: "status" });
+  const bt = el("button", { type: "button", class: "pf-verificado", "aria-label": "Membro Verificado", "aria-expanded": "false", "aria-controls": "pf-verificado-pop" }, comIcone("pf-verificado-ico", seloVerificado()));
+  const fechar = () => {
+    pop.classList.remove("aberto");
+    pop.textContent = "";
+    bt.setAttribute("aria-expanded", "false");
+    document.removeEventListener("pointerdown", fora);
+    document.removeEventListener("keydown", tecla);
+  };
+  const fora = (e) => !bt.contains(e.target) && !pop.contains(e.target) && fechar();
+  const tecla = (e) => e.key === "Escape" && fechar();
+  bt.addEventListener("click", () => {
+    somAba();
+    if (pop.classList.contains("aberto")) return fechar();
+    pop.textContent = "Membro Verificado · Lente calibrada na Anamnese do Ciclo 1";
+    pop.classList.add("aberto");
+    bt.setAttribute("aria-expanded", "true");
+    // Centrado no selo, sem passar das bordas do cabeçalho.
+    const topo = bt.closest(".pf-topo").getBoundingClientRect();
+    const b = bt.getBoundingClientRect();
+    const centro = b.left + b.width / 2 - topo.left;
+    const esq = Math.max(0, Math.min(centro - pop.offsetWidth / 2, topo.width - pop.offsetWidth));
+    pop.style.left = `${esq}px`;
+    pop.style.top = `${b.bottom - topo.top + 10}px`;
+    pop.style.setProperty("--seta", `${centro - esq}px`);
+    document.addEventListener("pointerdown", fora);
+    document.addEventListener("keydown", tecla);
+  });
+  return { bt, pop };
+}
+
+// "Boa noite, Fulano [selo]": o selo nunca vai sozinho para a linha de baixo.
+function nomeComSelo(primeiro, selo) {
+  const h = el("h1", { class: "pf-nome", id: "pf-nome" });
+  if (primeiro) h.append(`${saudacao()}, `);
+  h.append(el("span", { class: selo && primeiro.length <= 20 ? "pf-nome-fim" : null }, primeiro || saudacao(), selo));
+  return h;
+}
+
 function topoPerfil() {
   const nome = nomeMembro();
   const primeiro = String(nome || "").trim().split(/\s+/)[0] || "";
@@ -163,6 +206,7 @@ function topoPerfil() {
     img.addEventListener("error", () => avatar.replaceChildren(document.createTextNode(iniciais(nome))));
     avatar.append(img);
   } else avatar.textContent = iniciais(nome);
+  const selo = anamneseConcluida() ? botaoVerificado() : null;
 
   return el(
     "header",
@@ -172,14 +216,15 @@ function topoPerfil() {
       "div",
       { class: "pf-topo-txt" },
       el("p", { class: "dossie-kicker", text: "Meu Dossiê" }),
-      el("h1", { class: "pf-nome", id: "pf-nome", text: primeiro ? `${saudacao()}, ${primeiro}` : saudacao() }),
+      nomeComSelo(primeiro, selo?.bt),
       el(
         "div",
         { class: "pf-selos-id" },
         turmaNome ? el("span", { class: "pf-chip vermelho", text: turmaNome }) : null,
         el("span", { class: "pf-chip pf-chip-suave", text: (perfil?.estagio || "semente").replace(/^./, (c) => c.toUpperCase()) })
       )
-    )
+    ),
+    selo?.pop
   );
 }
 
@@ -1703,8 +1748,63 @@ function cardPreferencias() {
     "pf-prefs",
     el("p", { class: "pf-rotulo", text: "Preferências" }),
     el("div", { class: "pf-pref" }, el("div", {}, el("strong", { text: "Leitura das análises" }), el("small", { text: "Como o leitor abre neste aparelho." })), seg),
-    el("div", { class: "pf-pref" }, el("div", {}, el("strong", { text: "Som da Área de Membros" }), el("small", { text: "Toques curtos e o fundo da anamnese." })), som)
+    el("div", { class: "pf-pref" }, el("div", {}, el("strong", { text: "Som da Área de Membros" }), el("small", { text: "Toques curtos e o fundo da anamnese." })), som),
+    reverGuia()
   );
+}
+
+// "Rever guia do aplicativo": escolhe qual dos dois atos do tour assistir de novo.
+function reverGuia() {
+  const opcoes = el(
+    "div",
+    { class: "pf-guia-op", id: "pf-guia-op", hidden: true },
+    el("button", { type: "button", class: "an-btn-2", text: "Tour de boas-vindas", onClick: tourIntro }),
+    el("button", { type: "button", class: "an-btn-2", text: "Estreia do Perfil", onClick: tourPerfil })
+  );
+  const bt = el("button", { type: "button", class: "pf-guia-bt", "aria-expanded": "false", "aria-controls": "pf-guia-op", text: "Rever guia do aplicativo" });
+  bt.addEventListener("click", () => {
+    somAba();
+    opcoes.hidden = !opcoes.hidden;
+    bt.setAttribute("aria-expanded", String(!opcoes.hidden));
+  });
+  return el("div", { class: "pf-guia" }, bt, opcoes);
+}
+
+/* ---------- Tour guiado (js/tour-onboarding.js) ---------- */
+// Quem já concluiu só revê: o botão final não refaz a Anamnese (admin abre o modo de teste, como na aba Conta).
+function tourIntro() {
+  abrirTour("intro", {
+    aoConcluir: () => {
+      if (ehAdmin()) setTimeout(() => (location.href = "anamnese.html?refazer=1"), 180); // o som do botão termina antes
+      else ativarAba("lente", { rolar: true });
+    },
+  });
+}
+function tourPerfil() {
+  const abaInicial = abaAtiva;
+  const y = scrollY;
+  ativarAba("lente"); // os 4 alvos ficam no topo e na aba Lente
+  abrirTour("perfil", {
+    aoConcluir: () => document.querySelector(".pf-passo .pf-cta")?.focus({ preventScroll: true }),
+    aoSair: () => {
+      if (abaInicial === "lente") return;
+      ativarAba(abaInicial);
+      scrollTo({ top: y });
+    },
+  });
+}
+// Quem ainda não fez a Anamnese vê o Ato 1 antes de ir para ela.
+function tourAntesDaAnamnese() {
+  const abriu = abrirTour("intro", {
+    aoConcluir: () => setTimeout(() => location.replace("anamnese.html"), 180),
+    aoSair: () => {
+      try {
+        sessionStorage.setItem(CHAVE_ADIADA, "1"); // igual ao "Fazer depois" da Anamnese
+      } catch (_) {}
+      location.replace("conteudos.html#analises");
+    },
+  });
+  if (!abriu) location.replace("anamnese.html");
 }
 
 // Reavaliação do Ciclo de 90 dias (PR C). Quando a contagem chega a 0, abre "?ciclo=novo": a anamnese grava um
@@ -1960,7 +2060,8 @@ document.addEventListener("click", (e) => {
     try {
       sessionStorage.removeItem(CHAVE_ADIADA);
     } catch (_) {}
-    location.replace("anamnese.html");
+    if (tourPedido() === "intro" || !tourVisto("intro")) agendarTour(tourAntesDaAnamnese);
+    else location.replace("anamnese.html");
     return;
   }
   cicloAtual = ciclosRows.find((x) => x.ciclo_num === perfil.anamnese_ciclo_atual) || null;
@@ -1979,6 +2080,10 @@ document.addEventListener("click", (e) => {
   const revelando = revelarLente;
   montarDossie();
   if (!revelando) tirarVeu();
+  // Estreia (Ato 2): espera o vídeo da Lente fechar, quando a pessoa chega da Anamnese.
+  const pedido = tourPedido();
+  if (pedido === "intro") agendarTour(tourIntro);
+  else if (pedido === "perfil" || !tourVisto("perfil")) agendarTour(tourPerfil);
   setTimeout(tirarVeu, 2500); // rede de segurança: o véu da chegada nunca fica preso na tela
 
   // Camada de gamificação (PR C): chega depois, sem segurar a tela. Sem a migration, nada muda.
