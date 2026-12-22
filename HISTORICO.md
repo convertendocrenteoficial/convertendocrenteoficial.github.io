@@ -2,6 +2,19 @@
 
 O que mudou em cada envio, do mais novo pro mais antigo.
 
+## 22/12/2026: Biblioteca em modo app e navegação alinhada (cache v60)
+
+- Barra do app: Biblioteca, Régua, Cofre e Perfil, nesta ordem, nas mesmas colunas das abas Lente, Régua, Cofre e Conta do Meu Perfil. "Caderno" virou "Cofre": o Caderno de Fricção, com impressão e exportação, continua dentro da aba Cofre.
+- Cada sala tem a sua cor na barra: Biblioteca esmeralda, Régua violeta, Cofre ciano e Perfil na cor da lente. As teclas Régua e Cofre do Meu Perfil usam a mesma cor.
+- Biblioteca com a conta aberta: visual do Meu Perfil, barra de topo enxuta (O Fruto · Membros, selo Admin, som, bolinha da conta e menu com Sair) e retrato compacto com o saldo real de Sementes. Saem o convite vermelho, o rodapé público e a caixa com nome e Sair. Sem conta aberta, a página pública é a mesma de antes.
+- Análises: seletor de turmas (turma nova entra sozinha), filtros Debate Temático e Clube do Livro, e o debate mais recente em destaque. Os guias saem daqui, mesmo os cadastrados como análise.
+- Guias & Áudio: para todos os membros, com filtros pelas categorias cadastradas, busca a partir de 4 guias e o audiobook tocando no próprio card. Para um guia aparecer para todas as turmas, ele precisa ser cadastrado sem turma.
+- Aprovações: aba só do admin, com o número de pedidos pendentes.
+- Selo de Semente no debate: mostra quanto vale o próximo marco e vira "Concluído" depois do exercício.
+- Leitor: botão "Voltar para Biblioteca" no lugar de "Fechar". Micro-sons nas abas, filtros e botões, sempre com o botão Som.
+- Banco, migrations e RPCs não mudaram.
+- Arquivos: css/biblioteca.css (novo), conteudos.html, js/conteudos-membros.js, js/gamificacao.js, js/meu-perfil.js, js/tour-onboarding.js, navegacao.js, style.css, membros.css, perfil.css, sw.js, HISTORICO.md.
+
 ## 22/12/2026: Correções do check-up geral (cache v59)
 
 - Nome: o app nunca mais usa o começo do e-mail como nome. Vale o nome digitado no pedido de turma ou o do Google.

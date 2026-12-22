@@ -639,8 +639,13 @@ body.app-membro .conta .conta-perfil{display:none} /* a aba Perfil já leva ao M
 body.app-membro .app-tabs:not([hidden]){display:grid}
 .app-tabs a{color:var(--texto-2);text-decoration:none;-webkit-tap-highlight-color:transparent;transition:color .22s var(--ease-tactile),background-color .22s var(--ease-tactile),transform .14s var(--ease-tactile)}
 .app-tabs svg{flex:none;width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round}
-.app-tabs a[aria-current=page]{color:var(--texto)}
-.app-tabs a[aria-current=page] svg{color:var(--vermelho-claro)}
+/* Cada sala tem a sua cor: a mesma da aba correspondente no Meu Perfil (perfil.css) */
+.app-tabs a{--sala:var(--pf-accent,var(--vermelho-claro))}
+.app-tabs a[data-destino=acervo]{--sala:#22C55E}
+.app-tabs a[data-destino=regua]{--sala:#A855F7}
+.app-tabs a[data-destino=cofre]{--sala:#38BDF8}
+.app-tabs a[aria-current=page]{color:color-mix(in srgb,var(--sala) 38%,#fff);font-weight:600}
+.app-tabs a[aria-current=page] svg{color:var(--sala);filter:drop-shadow(0 0 7px color-mix(in srgb,var(--sala) 55%,transparent))}
 .app-tabs a:focus-visible{outline:2px solid var(--vermelho-claro);outline-offset:-2px}
 @media (prefers-reduced-motion:no-preference){
   .app-tabs{view-transition-name:app-tabs}
@@ -651,13 +656,15 @@ body:has(dialog[open]) .app-tabs{view-transition-name:none}
 /* Celular e tablet: barra de abas fixa embaixo, translúcida, respeitando a área segura do iPhone */
 @media (max-width:899px){
   body.app-membro{padding-bottom:calc(84px + env(safe-area-inset-bottom,0px))}
-  .app-tabs{position:fixed;left:0;right:0;bottom:0;z-index:20;grid-template-columns:repeat(4,minmax(0,1fr));gap:2px;
-    padding:6px max(8px,env(safe-area-inset-right,0px)) max(10px,env(safe-area-inset-bottom,0px)) max(8px,env(safe-area-inset-left,0px));
+  .app-tabs{position:fixed;left:0;right:0;bottom:0;z-index:20;grid-template-columns:repeat(4,minmax(0,1fr));gap:0;
+    /* Mesmas colunas das abas do Meu Perfil (.pf-abas): .dossie de 44rem + --gutter + 1px de borda + 4px de respiro */
+    --col:calc(max(0px,(100% - 44rem) / 2) + var(--gutter) + 5px);
+    padding:6px var(--col) max(10px,env(safe-area-inset-bottom,0px));
     background:color-mix(in srgb,var(--preto) 74%,transparent);-webkit-backdrop-filter:blur(18px) saturate(1.3);backdrop-filter:blur(18px) saturate(1.3);
     border-top:1px solid var(--linha)}
   .app-tabs a{position:relative;display:grid;justify-items:center;align-content:center;gap:5px;min-height:54px;padding:6px 2px 4px;border-radius:14px;font:500 11px/1 var(--f-texto);letter-spacing:.02em}
   .app-tabs a span{white-space:nowrap}
-  .app-tabs a::before{content:"";position:absolute;top:-6px;left:50%;width:22px;height:2px;margin-left:-11px;border-radius:2px;background:var(--vermelho-claro);opacity:0;transform:scaleX(.3);transition:opacity .22s var(--ease-editorial),transform .3s var(--ease-editorial)}
+  .app-tabs a::before{content:"";position:absolute;top:-6px;left:50%;width:22px;height:2px;margin-left:-11px;border-radius:2px;background:var(--sala);box-shadow:0 0 8px var(--sala);opacity:0;transform:scaleX(.3);transition:opacity .22s var(--ease-editorial),transform .3s var(--ease-editorial)}
   .app-tabs a[aria-current=page]::before{opacity:1;transform:none}
   .app-tabs a:active{transform:scale(.94)}
 }
@@ -669,7 +676,7 @@ body:has(dialog[open]) .app-tabs{view-transition-name:none}
   .app-tabs{position:fixed;top:0;bottom:0;left:0;z-index:15;width:220px;flex-direction:column;gap:4px;padding:calc(54px + 22px + env(safe-area-inset-top,0px)) 14px 24px;background:var(--grafite);border-right:1px solid var(--linha)}
   .app-tabs a{display:flex;align-items:center;gap:12px;min-height:46px;padding:0 14px;border-radius:12px;font:500 15px/1 var(--f-texto)}
   .app-tabs a:hover{background:var(--grafite-2);color:var(--texto)}
-  .app-tabs a[aria-current=page]{background:color-mix(in srgb,var(--vermelho) 14%,transparent);box-shadow:inset 2px 0 0 var(--vermelho-claro)}
+  .app-tabs a[aria-current=page]{background:color-mix(in srgb,var(--sala) 15%,transparent);box-shadow:inset 2px 0 0 var(--sala)}
   .app-tabs a:active{transform:scale(.98)}
   body.app-membro .topo .wrap{min-height:54px;max-width:none;padding-inline:24px;gap:14px}
   body.app-membro .topo .marca{font-size:19px;gap:8px;padding-block:6px;margin-right:0}

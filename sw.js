@@ -6,14 +6,14 @@
 // Área de Membros: chamadas ao Supabase (login, dados, arquivos com link assinado) NUNCA passam pelo cache:
 // vão sempre direto para a internet, para o app instalado não guardar sessão nem conteúdo depois de "Sair".
 // Para forçar a limpeza do cache em todo mundo, troque o número da VERSAO.
-const VERSAO = "v59";
+const VERSAO = "v60";
 const CACHE_PAGINAS = "fruto-paginas-" + VERSAO;
 const CACHE_ARQUIVOS = "fruto-arquivos-" + VERSAO;
 
 const ESSENCIAIS = [
   "/", "/index.html", "/style.css", "/navegacao.js", "/conteudos.json", "/manifest.json",
   "/marca-128.webp", "/favicon-64.png", "/fruto.svg", "/icon-192.png", "/icon-512.png", "/apple-touch-icon.png",
-  "/newsreader-600.woff2", "/newsreader-400-italic.woff2", "/inter-400.woff2", "/membros.css"
+  "/newsreader-600.woff2", "/newsreader-400-italic.woff2", "/inter-400.woff2", "/membros.css", "/css/biblioteca.css"
 ];
 
 self.addEventListener("install", (e) => {

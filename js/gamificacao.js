@@ -557,6 +557,7 @@ export async function montarPautas(caixa, { turmaDe = () => "" } = {}) {
       }
       tocar("completo");
       saldo = Number(data.saldo) || 0;
+      dispatchEvent(new CustomEvent("cc-sementes-saldo", { detail: saldo })); // pílula de Sementes da Biblioteca
       minhas.set(pauta.id, (minhas.get(pauta.id) || 0) + qtd);
       msg.textContent = `Pronto: ${qtd} ${qtd === 1 ? "Semente" : "Sementes"} nesta pauta.`;
       pintarMeu();

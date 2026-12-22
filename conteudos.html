@@ -32,13 +32,19 @@
 <link rel="stylesheet" href="membros.css">
 <link rel="stylesheet" href="css/tour-onboarding.css">
 <link rel="stylesheet" href="css/semente-festa.css">
+<link rel="stylesheet" href="css/biblioteca.css">
+<script>
+/* Conta aberta neste aparelho: a Biblioteca já nasce com a cara do app, sem piscar a página pública (navegacao.js confirma depois) */
+try{for(var i=0;i<localStorage.length;i++){var k=localStorage.key(i);if(/^sb-.+-auth-token$/.test(k)){var v=JSON.parse(localStorage.getItem(k)||"null"),u=v&&(v.user||(v.currentSession&&v.currentSession.user));if(u&&u.id)document.documentElement.classList.add("bib-app")}}}catch(e){}
+</script>
 </head>
 <body>
 <a class="pular" href="#conteudo">Pular para o conteúdo</a>
 
 <header class="topo">
   <div class="wrap">
-    <a class="marca" href="index.html"><img src="marca-128.webp" alt="" width="32" height="32"><span>Convertendo Crente</span></a>
+    <a class="marca" href="index.html"><img src="marca-128.webp" alt="" width="32" height="32"><span class="marca-site">Convertendo Crente</span><span class="marca-app">O Fruto · Membros</span></a>
+    <span class="selo-admin" data-selo-admin hidden>Admin</span>
     <nav class="menu" aria-label="Principal">
       <a href="conteudos.html" aria-current="page">Conteúdos</a>
       <a href="o-fruto.html">Fruto</a>
@@ -74,12 +80,18 @@
           <canvas class="tinta" aria-hidden="true"></canvas>
         </div>
       </div>
-      <button class="som" type="button"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" focusable="false"><path d="M4 9h4l5-4v14l-5-4H4z" fill="currentColor"/><path d="M16 8.5a5 5 0 0 1 0 7M18.5 6a8.5 8.5 0 0 1 0 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>Ver com som</button>
+      <button class="som" type="button"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" focusable="false"><path d="M4 9h4l5-4v14l-5-4H4z" fill="currentColor"/><path d="M16 8.5a5 5 0 0 1 0 7M18.5 6a8.5 8.5 0 0 1 0 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg><span class="som-site">Ver com som</span><span class="som-app">Som</span></button>
       <script type="application/json">[{"s":[0,0,98,141],"x":0.1103,"y":-0.3863},{"s":[100,0,135,101],"x":0.2127,"y":0.3983},{"s":[237,0,119,54],"x":-0.0853,"y":0.6427},{"s":[358,0,58,131],"x":-0.345,"y":-0.245},{"s":[418,0,47,119],"x":-0.3487,"y":0.4157},{"s":[467,0,31,121],"x":0.3467,"y":0.315},{"s":[0,143,103,64],"x":-0.2987,"y":0.6393},{"s":[105,143,89,77],"x":-0.274,"y":0.3683},{"s":[196,143,76,53],"x":0.3317,"y":0.643},{"s":[274,143,49,76],"x":0.28,"y":-0.4647},{"s":[325,143,52,96],"x":-0.151,"y":-0.4927},{"s":[379,143,55,45],"x":-0.0633,"y":-0.6057},{"s":[436,143,54,27],"x":0.1077,"y":0.6517},{"s":[492,143,55,29],"x":-0.1707,"y":0.651},{"s":[0,241,44,50],"x":-0.313,"y":-0.336},{"s":[46,241,34,39],"x":0.2337,"y":0.495},{"s":[82,241,52,59],"x":0.2963,"y":-0.339},{"s":[136,241,37,53],"x":0.2087,"y":-0.5977},{"s":[175,241,34,32],"x":-0.0337,"y":0.65},{"s":[211,241,42,26],"x":0.303,"y":0.5413},{"s":[255,241,25,69],"x":-0.356,"y":0.5563},{"s":[282,241,34,74],"x":-0.1303,"y":-0.5033},{"s":[318,241,20,36],"x":-0.117,"y":0.4993},{"s":[340,241,48,46],"x":0.0137,"y":-0.534},{"s":[390,241,26,25],"x":-0.1897,"y":0.485}]</script>
     </div>
     <p class="rotulo">Convertendo Crente</p>
     <h1>Conteúdos</h1>
     <p class="sub">Análises dos debates e Guias de Leitura e Fricção das turmas da comunidade Fruto.</p>
+    <div class="bib-hero-txt">
+      <p class="bib-olho">Biblioteca da comunidade</p>
+      <h1>Biblioteca</h1>
+      <p class="bib-sub">Análises dos debates por turma e Guias com audiobook.</p>
+      <a class="bib-sementes" href="meu-perfil.html#lente" data-bib-sementes><span class="bib-sementes-ico" data-bib-semente-ico></span><span data-bib-sementes-txt>Suas Sementes</span></a>
+    </div>
     <div class="membros-barra" data-membros-barra>
       <a class="btn-membros" href="#entrar">Entrar ou criar conta</a>
     </div>
@@ -118,42 +130,39 @@
 
 <div data-hub hidden>
   <div class="wrap">
-    <div class="abas-wrap" role="tablist" aria-label="Áreas de Conteúdos">
-      <button type="button" class="aba-btn" role="tab" id="tab-analises" data-aba="analises" aria-controls="analises" aria-selected="true">Análises</button>
-      <button type="button" class="aba-btn" role="tab" id="tab-guias" data-aba="guias" aria-controls="guias" aria-selected="false">Guias de Leitura e Fricção</button>
-      <button type="button" class="aba-btn" role="tab" id="tab-admin" data-aba="admin" aria-controls="admin" aria-selected="false" hidden>Aprovações</button>
+    <div class="bib-abas" role="tablist" aria-label="Áreas da Biblioteca">
+      <button type="button" class="bib-aba" role="tab" id="tab-analises" data-aba="analises" aria-controls="analises" aria-selected="true"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 5h11v8H9.5L6 16v-3H4z"/><path d="M18 9h2v8h-2v3l-3.5-3H11"/></svg><span>Análises</span><b class="bib-conta" data-conta="analises" hidden></b></button>
+      <button type="button" class="bib-aba" role="tab" id="tab-guias" data-aba="guias" aria-controls="guias" aria-selected="false" tabindex="-1"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 14v-2a8 8 0 0 1 16 0v2"/><rect x="3.5" y="13.5" width="4.5" height="6.5" rx="1.8"/><rect x="16" y="13.5" width="4.5" height="6.5" rx="1.8"/></svg><span>Guias &amp; Áudio</span><b class="bib-conta" data-conta="guias" hidden></b></button>
+      <button type="button" class="bib-aba" role="tab" id="tab-admin" data-aba="admin" aria-controls="admin" aria-selected="false" aria-label="Aprovações" tabindex="-1" hidden><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 3.5l7 2.6v5.4c0 4.4-2.9 7.5-7 9-4.100-1.5-7-4.6-7-9V6.100z"/><path d="M8.8 12l2.300 2.300 4.2-4.5"/></svg><span>Aprovações</span><b class="bib-conta" data-conta="admin" hidden></b></button>
     </div>
   </div>
 
-  <section class="secao sem-borda secao-conteudo wrap" id="analises" role="tabpanel" aria-labelledby="tab-analises" data-painel="analises">
-    <div class="cabeca">
-      <p class="num">01</p>
-      <h2>Análises</h2>
-      <p>Debates Temáticos, Clube do Livro e Guias de Leitura e Fricção, num bloco para cada turma.</p>
-    </div>
-    <div class="gm-bloco-acervo" data-destaques-mesa hidden></div>
+  <section class="bib-painel wrap" id="analises" role="tabpanel" aria-labelledby="tab-analises" data-painel="analises">
+    <h2 class="vh">Análises</h2>
+    <div class="bib-turmas" data-turmas role="group" aria-label="Escolher turma"></div>
+    <div class="bib-filtros" data-filtros-analises></div>
+    <div class="bib-lista" data-lista-analises></div>
     <div class="gm-bloco-acervo" id="pautas" data-pautas hidden></div>
-    <div class="filtros" data-filtros-analises></div>
-    <div class="itens-conteudo" data-lista-analises></div>
+    <div class="gm-bloco-acervo" data-destaques-mesa hidden></div>
   </section>
 
-  <section class="secao sem-borda secao-conteudo wrap" id="guias" role="tabpanel" aria-labelledby="tab-guias" data-painel="guias" hidden>
-    <div class="cabeca">
-      <p class="num">02</p>
-      <h2>Guias de Leitura e Fricção</h2>
-      <p>Leituras guiadas de cerca de 40 minutos, com audiobook.</p>
+  <section class="bib-painel wrap" id="guias" role="tabpanel" aria-labelledby="tab-guias" data-painel="guias" hidden>
+    <div class="bib-cab">
+      <p class="bib-selo-todos">Acesso para todos os membros</p>
+      <h2>Guias &amp; Áudio</h2>
+      <p><strong>Leitura (~40 min) + Audiobook</strong></p>
     </div>
-    <div class="itens-conteudo" data-lista-guias></div>
+    <div class="bib-filtros" data-filtros-guias></div>
+    <div class="bib-guias" data-lista-guias></div>
   </section>
 
-  <section class="secao sem-borda secao-conteudo wrap" id="admin" role="tabpanel" aria-labelledby="tab-admin" data-painel="admin" hidden>
-    <div class="cabeca">
-      <p class="num">Admin</p>
+  <section class="bib-painel wrap" id="admin" role="tabpanel" aria-labelledby="tab-admin" data-painel="admin" hidden>
+    <div class="bib-cab">
       <h2>Aprovações</h2>
       <p>Pedidos de acesso por turma.</p>
     </div>
+    <div class="bib-pedidos" data-lista-admin></div>
     <div class="gm-admin" data-admin-gamificacao></div>
-    <div class="itens-conteudo" data-lista-admin></div>
   </section>
 </div>
 <noscript><div class="wrap"><p class="vazio">A Área de Membros precisa de JavaScript ligado para funcionar.</p></div></noscript>
@@ -181,6 +190,7 @@
       <a href="privacidade.html">Privacidade</a>
     </nav>
     <p>Contato: <a href="mailto:convertendocrente@gmail.com">convertendocrente@gmail.com</a></p>
+    <p class="rodape-app" hidden><a href="privacidade.html">Privacidade</a> <span aria-hidden="true">·</span> <a href="mailto:convertendocrente@gmail.com">Contato</a></p>
   </div>
 </footer>
 
@@ -214,11 +224,15 @@
   }
   respingo.preload = "auto";
 
+  const somDesligado = () => {
+    try { return document.documentElement.classList.contains("bib-app") && localStorage.getItem("cc-som") === "0"; } catch (e) { return false; }
+  };
   // Tenta tocar com som; se o navegador não deixar, toca mudo.
   const tocarAbertura = (doComeco) => {
     abertura.classList.remove("viva", "fechando");
     if (doComeco) v.currentTime = 0;
-    v.muted = false;
+    // Biblioteca logada: com o botão Som desligado, a abertura automática fica muda (o botão embaixo do retrato toca com som).
+    v.muted = !doComeco && somDesligado();
     v.play().catch(() => { v.muted = true; v.play().catch(acordar); });
   };
 
@@ -813,8 +827,7 @@
       setTimeout(crescer, quadros * 16.7);   // a planta reage quando a água bate
       return;
     }
-    respingo.currentTime = 0;
-    respingo.play().catch(() => {});
+    if (!somDesligado()) { respingo.currentTime = 0; respingo.play().catch(() => {}); }
     if (lagrima) {
       cutucar(e);
       if (calmo) return;
