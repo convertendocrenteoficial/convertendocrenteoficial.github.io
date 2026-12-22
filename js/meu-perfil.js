@@ -25,7 +25,7 @@ import { progressoDaConta, limparProgresso } from "./leitor-percurso.js";
 import { icone3d, emblema3d, seloVerificado } from "./icones-3d.js";
 import { iniciarModoMembroNovo } from "./modo-membro-novo.js";
 import { abrirTour, agendarTour, tourPedido, tourVisto } from "./tour-onboarding.js";
-import { registrarEvento, sincronizarJornada } from "./telemetria.js";
+import { registrarEvento, sincronizarJornada, TETO_SEMANAL } from "./telemetria.js";
 import {
   carregarJornada, desenharSementes, desenharExpedicoes, proximoPassoDinamico, temEvento, expedicaoDe,
 } from "./gamificacao.js";
@@ -452,8 +452,10 @@ const semanaDoCiclo = (dia) => Math.min(SEMANAS, Math.ceil(dia / 7));
 // [valor, subtexto, leitura completa para leitor de tela]
 function dadoBento(k) {
   if (k === "semente") {
-    if (!jornada.disponivel) return ["–", "guardadas", "saldo ainda não carregado"];
-    return [String(jornada.saldo), jornada.saldo === 1 ? "guardada" : "guardadas", `saldo de ${jornada.saldo}`];
+    // O número grande é o da semana, para casar com a %. O saldo total fica na seção Sementes & Poder de Pauta.
+    const sub = `de ${TETO_SEMANAL} · sem.`;
+    if (!jornada.disponivel) return ["–", sub, "semana ainda não carregada"];
+    return [String(jornada.semana), sub, `${jornada.semana} de ${TETO_SEMANAL} nesta semana`];
   }
   if (k === "ciclo") {
     const dia = diaDoCiclo(inicioCiclo());
@@ -469,12 +471,12 @@ function dadoBento(k) {
   return [`${n}/${PROTOCOLO.length}`, "cofre", `${n} de ${PROTOCOLO.length} passos do Cofre`];
 }
 
-// Progresso de cada pilar em % (0 a 100), cada um com o seu próprio critério. null = sem porcentagem.
-//   semente: só o saldo, porque o teto da semana é um limite e não uma meta · ciclo: dia sobre os 90 dias
+// Progresso de cada pilar em % (0 a 100), cada um com o seu próprio critério.
+//   semente: Sementes ganhas na semana sobre o teto semanal · ciclo: dia sobre os 90 dias
 //   selo: selos conquistados sobre o total · protocolo: passos marcados no Cofre sobre 6
 function pctPilar(k) {
   const parte = (n, total) => Math.max(0, Math.min(100, Math.round((n / total) * 100)));
-  if (k === "semente") return null;
+  if (k === "semente") return parte(jornada.semana, TETO_SEMANAL);
   if (k === "ciclo") return parte(diaDoCiclo(inicioCiclo()), CICLO_DIAS);
   if (k === "selo") {
     const ativos = selosAtivos();
@@ -496,7 +498,7 @@ function contornoProgresso() {
 
 // Cabeçalho interno: "%" + barra limpa na cor do pilar (Cadência e Vitrine de Selos).
 function medidor(k, texto) {
-  const p = pctPilar(k) ?? 0;
+  const p = pctPilar(k);
   return el(
     "div",
     { class: `pf-medidor tom-${k}` },
@@ -532,14 +534,12 @@ function pintarBento(faixa = document.querySelector(".pf-bento")) {
     c.querySelector("strong").textContent = valor;
     c.querySelector("small").textContent = sub;
     const p = pctPilar(c.dataset.bento);
-    const pilula = c.querySelector(".pf-bento-pct");
-    pilula.hidden = p === null;
-    pilula.textContent = `${p ?? 0}%`;
+    c.querySelector(".pf-bento-pct").textContent = `${p}%`;
     // Avanço pequeno continua visível: o traço nunca fica menor que 4% do contorno.
     const traco = c.querySelector(".traco");
     traco.setAttribute("stroke-dasharray", `${p ? Math.max(4, p) : 0} 100`);
     traco.classList.toggle("vazio", !p);
-    c.setAttribute("aria-label", `${BENTO.find((b) => b.k === c.dataset.bento).t}: ${leitura}${p === null ? "" : ` (${p}%)`}`);
+    c.setAttribute("aria-label", `${BENTO.find((b) => b.k === c.dataset.bento).t}: ${leitura} (${p}%)`);
   });
 }
 

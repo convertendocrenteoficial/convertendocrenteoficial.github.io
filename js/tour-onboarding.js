@@ -110,7 +110,7 @@ const PASSOS = {
       alvo: ".pf-bento",
       kicker: "3/4",
       titulo: "4 frentes, cada uma por si",
-      texto: "O contorno mede Ciclo, Selos e Protocolo, cada um com o seu critério. Em Sementes, você vê o seu saldo. Toque em qualquer quadrado para ir direto à seção e ver como avançar.",
+      texto: "O contorno mede cada frente com o seu critério. Em Sementes, ele conta as que você ganhou na semana, até 10. Toque em qualquer quadrado para ir direto à seção e ver como avançar.",
     },
     {
       alvo: ".pf-passo",
