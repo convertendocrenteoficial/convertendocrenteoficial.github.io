@@ -1229,7 +1229,7 @@ function desenharEstagio(c) {
   };
   c.replaceChildren(
     el("p", { class: "pf-rotulo", text: "Seu estágio" }),
-    el("p", { text: "Os estágios mostram o que você já praticou. Não são nota, e ninguém volta para trás." }),
+    el("p", { text: "Os estágios mostram o que você já praticou e sua evolução até agora." }),
     el("ol", { class: "pf-ests" }, ...ESTAGIOS.map(linha)),
     el(
       "div",

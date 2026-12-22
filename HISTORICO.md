@@ -2,6 +2,11 @@
 
 O que mudou em cada envio, do mais novo pro mais antigo.
 
+## 22/12/2026: Abertura do cartão "Seu estágio" (cache v63)
+
+- Texto do vivek: "Os estágios mostram o que você já praticou e sua evolução até agora."
+- Arquivos: js/meu-perfil.js, sw.js, HISTORICO.md.
+
 ## 22/12/2026: Estágios do membro e frutos (cache v62)
 
 - O membro agora avança por quatro estágios, iguais em todas as turmas: Raiz, Broto, Tronco e Copa. Cada um acende com passos que já existiam no app, sem nota nem ranking, e ninguém volta para trás.
