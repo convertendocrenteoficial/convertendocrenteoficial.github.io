@@ -58,7 +58,7 @@ const PASSOS = {
       texto: "Aqui ficam os debates e vídeos com pausas estratégicas. Antes da conclusão, o app pausa para você testar sua própria leitura no escuro — e flagrar o piloto automático.",
     },
     {
-      alvo: aba("caderno"),
+      alvo: aba("cofre"),
       kicker: "Passo 3/6 · Registro",
       titulo: "Caderno & Cofre: travas contra o autoengano",
       texto: "O cérebro adora fingir que \"sempre pensou assim\". Aqui ficam suas anotações e o Cofre com suas convicções trancadas — para comparar o que você defendia no Dia 1 com o que sustenta depois.",
