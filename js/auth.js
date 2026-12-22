@@ -6,6 +6,7 @@
 // Usa SOMENTE a chave pública (publishable/anon). A proteção real dos conteúdos é a RLS no Supabase.
 
 import { SUPABASE_URL, SUPABASE_ANON_KEY, ENABLE_GOOGLE_LOGIN, SITE_URL } from "./supabase-config.js";
+import { modoMembroNovo, clienteDoModo, papelNoModo, encerrarModoMembroNovo } from "./modo-membro-novo.js";
 
 const SUPABASE_CDN = "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.1/dist/umd/supabase.min.js";
 const ROLES_VALIDOS = new Set(["membro", "debates", "admin"]);
@@ -39,8 +40,9 @@ export function getState() {
   return { ...state };
 }
 
+// No modo "Ver como membro novo" (só admin), as páginas recebem o cliente de ensaio, que nunca grava no banco.
 export function getClient() {
-  return client;
+  return client && modoMembroNovo() ? clienteDoModo(client) : client;
 }
 
 export function onAuthChange(cb) {
@@ -194,6 +196,10 @@ function normalizarRole(profile) {
   return ROLES_VALIDOS.has(raw) ? raw : "membro";
 }
 
+function aplicarPerfil(user, profile) {
+  Object.assign(state, papelNoModo(user, profile, normalizarRole(profile)));
+}
+
 let ultimoUsuario = undefined;
 async function applySession(session) {
   const user = session?.user || null;
@@ -205,8 +211,7 @@ async function applySession(session) {
   ultimoUsuario = user?.id || null;
   state.user = user;
   if (user) {
-    state.profile = await fetchProfile(user);
-    state.role = normalizarRole(state.profile);
+    aplicarPerfil(user, await fetchProfile(user));
     // Volta para a aba/âncora em que a pessoa estava antes de ir ao Google.
     try {
       const voltar = sessionStorage.getItem(CHAVE_VOLTAR);
@@ -270,8 +275,7 @@ export async function initAuth() {
 
 export async function refreshProfile() {
   if (!state.user) return null;
-  state.profile = await fetchProfile(state.user);
-  state.role = normalizarRole(state.profile);
+  aplicarPerfil(state.user, await fetchProfile(state.user));
   notify();
   return state.profile;
 }
@@ -337,6 +341,7 @@ export async function signOut({ destino = location.pathname } = {}) {
 }
 
 export function limparDadosLocais() {
+  encerrarModoMembroNovo(); // antes de tudo: a limpeza abaixo precisa enxergar os dados reais do aparelho
   for (const area of [localStorage, sessionStorage]) {
     try {
       const chaves = [];

@@ -1297,3 +1297,7 @@ body[data-fase="4"] .an-aura i:nth-child(3){opacity:.4}
   .pf-verificado-pop{transition:none}
   .pf-verificado .pf-verificado-ico,.pf-verificado .pf-verificado-ico::after{animation:none!important;transform:none!important}
 }
+
+/* ---------- Ver como membro novo (só admin) ---------- */
+.pf-novo h3{margin:0 0 8px}
+.pf-novo .an-btn-2{margin-top:14px}
