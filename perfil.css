@@ -1324,7 +1324,7 @@ body[data-fase="4"] .an-aura i:nth-child(3){opacity:.4}
 .pf-est-ico svg{display:block;width:100%;height:100%;fill:none;stroke:currentColor;stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
 .pf-ests .so-leitor{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 .pf-frutos{display:flex;align-items:center;gap:16px;margin-top:18px;padding-top:16px;border-top:1px solid var(--linha-2)}
-.pf-frutos b{color:var(--texto-2);font:700 38px/1 var(--f-titulo)}
+.pf-frutos b{flex:none;color:var(--texto-2);font:700 38px/1 var(--f-titulo)}
 .pf-frutos.tem b{color:var(--vermelho-claro)}
 .pf-frutos p{margin:0}
 .pf-frutos p strong{display:block;color:var(--texto)}

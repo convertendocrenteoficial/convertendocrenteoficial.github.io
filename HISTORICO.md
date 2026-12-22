@@ -13,8 +13,6 @@ O que mudou em cada envio, do mais novo pro mais antigo.
 
 ## 22/12/2026: Nietzsche sem reação ao toque (cache v61)
 
-## 22/12/2026: Nietzsche sem reação ao toque (cache v61)
-
 - Saíram o toque, os gemidos, as 5 frases e o "Toque nele." no quadradinho do Nietzsche. Ele fica igual às outras 11 lentes.
 - "Ouvir frase" continua, como em todas as lentes. As gravações seguem guardadas em assets/nietzsche/.
 - Arquivos: js/meu-perfil.js, js/perfil-dados.js, sw.js, HISTORICO.md.

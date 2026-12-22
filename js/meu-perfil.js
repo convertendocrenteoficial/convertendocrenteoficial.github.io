@@ -1239,7 +1239,7 @@ function desenharEstagio(c) {
         "p",
         {},
         el("strong", { text: frutos === 1 ? "fruto" : "frutos" }),
-        "Na Copa, cada ciclo de 90 dias que você fecha com a reavaliação gera um fruto. Só você vê esse número."
+        "A copa é a parte da árvore que dá fruto. Quando você chega nela, cada ciclo de 90 dias fechado com a reavaliação gera um fruto. Só você vê esse número."
       )
     )
   );
