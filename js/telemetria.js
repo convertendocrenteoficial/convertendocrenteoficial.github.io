@@ -189,6 +189,7 @@ export async function sincronizarJornada() {
     const pend = await client.rpc("creditar_sementes_recebidas");
     if (!pend.error && Number(pend.data) > 0) avisar();
     await festejarRecebidas(client, uid);
+    await client.rpc("meu_estagio"); // guarda o estágio que os colegas veem no Mural
   } catch (_) {}
 }
 

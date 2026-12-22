@@ -187,6 +187,17 @@ export const SELOS = [
   { k: "rigor", t: "Rigor na Mesa", d: "Acende quando você concluir uma Expedição de Fricção." },
 ];
 
+// Estágios do membro, iguais em todas as turmas. Quem calcula é o banco (função meu_estagio, em
+// supabase/migrations/20261222200000_estagios_membro.sql); aqui ficam só os nomes e os textos.
+export const ESTAGIOS = [
+  { k: "raiz", t: "Raiz", passos: [["anamnese", "Concluir a Anamnese"]] },
+  { k: "broto", t: "Broto", passos: [["caderno", "Salvar uma reflexão no Caderno"], ["debate", "Concluir um debate"]] },
+  { k: "tronco", t: "Tronco", passos: [["cofre", "Fazer os 6 passos do Cofre"], ["micro", "Fazer uma microcalibração"], ["investigacao", "Investigar a contribuição de um colega no Mural"]] },
+  { k: "copa", t: "Copa", passos: [["reavaliacao", "Fazer a reavaliação no fim dos 90 dias"]] },
+];
+// Vazio para quem ainda não tem estágio ("semente" é o valor antigo do banco).
+export const nomeEstagio = (k) => ESTAGIOS.find((e) => e.k === k)?.t || "";
+
 /* ---------- Utilitários ---------- */
 export const rotulo = (lista, v) => lista.find((x) => x.v === v)?.t || "";
 export const achar = (lista, v) => lista.find((x) => x.v === v) || null;
@@ -548,19 +559,10 @@ export const LENTES = [
     treina: "Separar o que conforta do que se sustenta.",
     frase_card: "Você acredita nisso porque se sustenta ou porque dói menos do que a alternativa?",
     pergunta_contraponto: "Antes de suspeitar da motivação de quem pensa diferente, qual é a versão mais forte e honesta do argumento dele?",
-    // Quadro vivo igual aos outros; ao tocar nele: um gemido de dor e uma destas falas, sorteada,
-    // com a voz gravada pelo vivek (assets/nietzsche/frase-N.mp3 na mesma ordem). Textos exatamente como ele escreveu.
-    // (O boneco grande antigo continua em js/boneco-nietzsche.js; volta com boneco: true.)
+    // Quadro vivo igual aos outros, sem reação ao toque (as gravações antigas seguem em assets/nietzsche/).
     nome_curto: "Nietzsche",
     video: "assets/nietzsche/frase-card.mp4",
-    video_capa: "assets/nietzsche/frase-card-capa.webp", quadro_vivo: "assets/nietzsche/", quadro: { ar: 0.574, olho: 23.9, pescoco: 40.5 },
-    falas: [
-      "Deus está morto.",
-      "Aquilo que não me mata me faz mais forte.",
-      "Torna-te aquilo que és.",
-      "É preciso ter ainda caos dentro de si para poder dar à luz uma estrela dançante.",
-      "As convicções são inimigas mais perigosas da verdade do que as mentiras.",
-    ] },
+    video_capa: "assets/nietzsche/frase-card-capa.webp", quadro_vivo: "assets/nietzsche/", quadro: { ar: 0.574, olho: 23.9, pescoco: 40.5 } },
   { slug: "spinoza", nome: "Baruch Spinoza", subtitulo: "Lente Sem Armadura", contraponto_slug: "beauvoir",
     criterio_gatilho: "Hábito firme de separar a crítica à ideia da crítica à pessoa (item 6); habilidade-foco em ouvir o outro lado.",
     treina: "Examinar uma crítica sem vestir armadura.",

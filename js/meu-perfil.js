@@ -12,14 +12,14 @@
 
 import { initAuth, getClient, getState, getDisplayName, traduzirErro } from "./auth.js";
 import {
-  CCMET, CICLO_DIAS, HABILIDADES, LEITURAS_ESPELHO, PROTOCOLO, SELOS, slugCofre, CHAVE_ADIADA,
+  CCMET, CICLO_DIAS, HABILIDADES, LEITURAS_ESPELHO, PROTOCOLO, SELOS, ESTAGIOS, nomeEstagio, slugCofre, CHAVE_ADIADA,
   achar, avatarDe, buscarTurma, calmo, diaDoCiclo, diasCorridos, espelho, fraseTrilha, guardarLocal, iniciais, proximoPasso,
   LEITURAS_MICRO, microDe, direcaoCalibracao, MURAL_TAGS,
   lenteDe, calcularLenteDoCiclo, contrapontoDe, imagemLente, SLUG_CONTRAPONTO, LENTES,
 } from "./perfil-dados.js";
 import { tocar, botaoSom } from "./sons.js";
 import { somBento, somAba, somAcao, somConquista } from "./ui-sons.js";
-import { criarBoneco, abrirRevelacao, abrirVideoFrase, vozDaLente } from "./boneco-nietzsche.js";
+import { criarBoneco, abrirRevelacao, abrirVideoFrase } from "./boneco-nietzsche.js";
 import { abrirCardStories, iniciaisLente } from "./card-stories.js";
 import { progressoDaConta, limparProgresso } from "./leitor-percurso.js";
 import { icone3d, emblema3d, seloVerificado } from "./icones-3d.js";
@@ -223,7 +223,7 @@ function topoPerfil() {
         "div",
         { class: "pf-selos-id" },
         turmaNome ? el("span", { class: "pf-chip vermelho", text: turmaNome }) : null,
-        el("span", { class: "pf-chip pf-chip-suave", text: (perfil?.estagio || "semente").replace(/^./, (c) => c.toUpperCase()) })
+        el("button", { type: "button", class: "pf-chip pf-chip-suave pf-chip-estagio", hidden: true, onClick: () => (somAba(), irParaBloco("regua", ".pf-estagio-card")) })
       )
     ),
     selo?.pop
@@ -261,26 +261,6 @@ function quadroVivo(lente) {
       el("div", { class: "pq-respira" }, camada("corpo"), el("div", { class: "pq-cabeca-g" }, camada("cabeca"), camada("palpebras")))
     )
   );
-}
-
-// Quadro vivo que reage ao toque: estremece, fecha os olhos e chama a voz (gemido + frase).
-function quadroTocavel(lente, voz) {
-  const q = quadroVivo(lente);
-  q.classList.add("pq-toca");
-  q.setAttribute("role", "button");
-  q.setAttribute("tabindex", "0");
-  q.setAttribute("aria-label", `Tocar em ${lente.nome}`);
-  const ai = () => {
-    if (!calmo()) {
-      q.classList.remove("pq-ai");
-      void q.offsetWidth;
-      q.classList.add("pq-ai");
-    }
-    voz.cutucar();
-  };
-  q.addEventListener("click", ai);
-  q.addEventListener("keydown", (e) => (e.key === "Enter" || e.key === " ") && (e.preventDefault(), ai()));
-  return q;
 }
 
 function retratoLente(lente) {
@@ -345,9 +325,7 @@ function palcoLente(dados) {
   const { lente, previa, cicloNum } = dados;
   // Lente com boneco grande (boneco: true; hoje nenhuma usa): o .nz-palco de js/boneco-nietzsche.js.
   const boneco = lente.boneco ? criarBoneco(lente) : null;
-  // Quadradinho que geme e fala ao toque (Nietzsche: lente com falas e quadro_vivo).
-  const voz = !boneco && lente.falas && lente.quadro_vivo ? vozDaLente(lente) : null;
-  const figura = boneco ? boneco.palco : el("div", { class: "pf-palco-escala" }, el("div", { class: "pf-palco-zoom" }, voz ? quadroTocavel(lente, voz) : retratoLente(lente)));
+  const figura = boneco ? boneco.palco : el("div", { class: "pf-palco-escala" }, el("div", { class: "pf-palco-zoom" }, retratoLente(lente)));
 
   const ouvir = lente.video
     ? el(
@@ -359,7 +337,6 @@ function palcoLente(dados) {
     : null;
   ouvir?.addEventListener("click", () => {
     boneco?.calar();
-    voz?.calar();
     abrirVideoFrase(lente);
     acompanharVideo(ouvir);
     if (!previa) registrarEvento("lente_audio_ouvido", lente.slug);
@@ -405,7 +382,7 @@ function palcoLente(dados) {
       "div",
       { class: `pf-palco-fig${boneco ? " com-boneco" : ""}` },
       figura,
-      boneco || voz ? el("p", { class: "nz-dica", text: "Toque nele." }) : null
+      boneco ? el("p", { class: "nz-dica", text: "Toque nele." }) : null
     ),
     el(
       "div",
@@ -415,7 +392,7 @@ function palcoLente(dados) {
       el("p", { class: "pf-palco-sub", text: lente.subtitulo }),
       el("blockquote", { class: "pf-palco-frase", text: `“${lente.frase_card}”` })
     ),
-    boneco ? boneco.balao : voz ? voz.balao : null,
+    boneco ? boneco.balao : null,
     el("div", { class: "pf-palco-acoes" }, ouvir, stories)
   );
 
@@ -1194,6 +1171,77 @@ function cardIndicadores() {
     el("p", { class: "pf-rotulo", text: "Indicadores de prática" }),
     el("p", { text: "Três frentes de treino, cada uma por si. Nada aqui vira nota nem se compara com ninguém." }),
     box
+  );
+}
+
+/* ---------- Estágio do membro e frutos ---------- */
+// Vem do banco (função meu_estagio). Antes da migration, nada aparece.
+let estagioAtual = null;
+async function atualizarEstagio(zerar = false) {
+  try {
+    const { data, error } = await getClient().rpc("meu_estagio", zerar ? { p_zerar: true } : {});
+    if (error || !data?.passos) return;
+    estagioAtual = data;
+  } catch (_) {
+    return;
+  }
+  const c = document.querySelector(".pf-estagio-card");
+  if (c) desenharEstagio(c);
+  pintarChipEstagio();
+}
+
+function pintarChipEstagio() {
+  const chip = document.querySelector(".pf-chip-estagio");
+  const nome = nomeEstagio(estagioAtual?.estagio);
+  if (!chip) return;
+  chip.hidden = !nome;
+  chip.textContent = nome;
+  chip.setAttribute("aria-label", `Seu estágio: ${nome}. Ver os estágios`);
+}
+
+function cardEstagio() {
+  const c = card("pf-estagio-card");
+  desenharEstagio(c);
+  return c;
+}
+
+function desenharEstagio(c) {
+  c.hidden = !estagioAtual;
+  if (!estagioAtual) return;
+  const { nivel, frutos, passos } = estagioAtual;
+  const linha = (e, i) => {
+    const feito = i < nivel;
+    const situacao = i === nivel - 1 ? "Você está aqui" : i === nivel ? "Próximo" : "";
+    return el(
+      "li",
+      { class: `pf-est${feito ? " feito" : ""}${i === nivel - 1 ? " atual" : ""}`, "aria-current": i === nivel - 1 ? "step" : null },
+      el("span", { class: "pf-est-no", "aria-hidden": "true", text: String(i + 1) }),
+      el(
+        "div",
+        {},
+        el("strong", {}, e.t, situacao ? el("small", { text: situacao }) : null),
+        el("ul", {}, ...e.passos.map(([k, t]) => {
+          const ok = feito || passos[k];
+          return el("li", { class: ok ? "ok" : null }, comIcone("pf-est-ico", ok ? IC.check : ""), el("span", { text: t }), el("span", { class: "so-leitor", text: ok ? " (feito)" : " (falta)" }));
+        }))
+      )
+    );
+  };
+  c.replaceChildren(
+    el("p", { class: "pf-rotulo", text: "Seu estágio" }),
+    el("p", { text: "Os estágios mostram o que você já praticou. Não são nota, e ninguém volta para trás." }),
+    el("ol", { class: "pf-ests" }, ...ESTAGIOS.map(linha)),
+    el(
+      "div",
+      { class: `pf-frutos${frutos ? " tem" : ""}` },
+      el("b", { text: String(frutos || 0) }),
+      el(
+        "p",
+        {},
+        el("strong", { text: frutos === 1 ? "fruto" : "frutos" }),
+        "A copa é a parte da árvore que dá fruto. Quando você chega nela, cada ciclo de 90 dias fechado com a reavaliação gera um fruto. Só você vê esse número."
+      )
+    )
   );
 }
 
@@ -1986,8 +2034,8 @@ function rodapeLgpd() {
       "div",
       { class: "pf-dialog-corpo" },
       el("h2", { id: "pf-apagar-t", text: "Apagar tudo da sua jornada na Área de Membros?" }),
-      el("p", { text: "Isso apaga de vez: as respostas da Trajetória pessoal (Bloco A), a convicção do seu Cofre, todas as reflexões do seu Caderno de Fricção, as suas microcalibrações, tudo o que você publicou ou reagiu no Mural da Turma (respostas de colegas às suas publicações também saem) e o histórico da sua jornada: marcos, Sementes, votos de pauta, expedições, ciclos reavaliados e Destaques da Mesa com o seu nome. Se quiser guardar uma cópia, exporte o Caderno antes." }),
-      el("p", { text: "Sua conta, seu acesso, a régua da sua anamnese e seu checklist continuam." }),
+      el("p", { text: "Isso apaga de vez: as respostas da Trajetória pessoal (Bloco A), a convicção do seu Cofre, todas as reflexões do seu Caderno de Fricção, as suas microcalibrações, tudo o que você publicou ou reagiu no Mural da Turma (respostas de colegas às suas publicações também saem) e o histórico da sua jornada: marcos, Sementes, votos de pauta, expedições, ciclos reavaliados, frutos e Destaques da Mesa com o seu nome. Se quiser guardar uma cópia, exporte o Caderno antes." }),
+      el("p", { text: "Sua conta, seu acesso, a régua da sua anamnese e seu checklist continuam. O seu estágio é recalculado com o que ficar." }),
       status,
       el("div", { class: "pf-dialog-acoes" }, nao, sim)
     )
@@ -2030,6 +2078,7 @@ function rodapeLgpd() {
         sessionStorage.removeItem("cc-jornada-enviados");
       } catch (_) {}
       limparProgresso(); // senão os marcos deste aparelho voltariam ao banco na próxima visita
+      await atualizarEstagio(true);
     }
     const mural = document.querySelector(".pf-mural");
     if (mural) desenharMinhasMural(mural);
@@ -2095,7 +2144,7 @@ function montarDossie() {
       // Sementes & Poder de Pauta (PR C): fica escondido até a camada de banco existir.
       slotSementes
     ),
-    painel("regua", cardCadencia(), cardRegua(), cardIndicadores(), cardSelos(), slotExpedicoes()),
+    painel("regua", cardCadencia(), cardRegua(), cardIndicadores(), cardEstagio(), cardSelos(), slotExpedicoes()),
     painel("cofre", cardCofre(), cardCaderno()),
     painel("conta", ...(ehAdmin() ? [cardMembroNovo()] : []), cardMinhasMural(), cardPreferencias(), cardReavaliacao(), rodapeLgpd())
   );
@@ -2218,6 +2267,7 @@ async function atualizarJornada() {
   // Não redesenha as Expedições enquanto a pessoa escreve nelas.
   if (exp && !exp.contains(document.activeElement)) desenharExpedicoes(exp, ctxExpedicoes());
   repintarSelos();
+  await atualizarEstagio();
   const passo = document.querySelector(".pf-passo");
   if (passo) desenharProximoPasso(passo);
   const reav = document.querySelector(".pf-reav");

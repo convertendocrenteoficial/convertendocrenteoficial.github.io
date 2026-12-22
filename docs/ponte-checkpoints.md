@@ -95,3 +95,10 @@ e `js/gamificacao.js` (Sementes, Pautas, Destaques, Expedições, Próximo Passo
 - `receber_semente_boas_vindas()`: 1 Semente por conta com turma liberada, uma única vez. O app chama em `sincronizarJornada`.
 - Todo crédito confirmado pelo banco chama `festejarSemente(motivo, n)` (js/semente-festa.js). A fila `cc-membros-festa` (sessionStorage) sobrevive à troca de página.
 - `pautas_votacao.turma_id`: turma que vê e vota; vazio = todas. `destaques_mesa_listar()` só devolve destaques de análises que a pessoa pode ler.
+
+## Estágios do membro e frutos
+
+- Iguais em todas as turmas: Raiz (Anamnese), Broto (reflexão no Caderno e um debate concluído), Tronco (6 passos do Cofre, microcalibração e resposta a um colega no Mural), Copa (reavaliação do fim dos 90 dias). Cada um pede os anteriores.
+- Frutos: na Copa, cada ciclo de 90 dias fechado com a reavaliação (`ciclos_historico`, `numero_ciclo` >= 2) vale 1. O primeiro vem junto com a Copa. Só a própria pessoa vê.
+- `meu_estagio(p_zerar)` calcula, guarda em `perfis_membros.estagio` e devolve estágio, passos e frutos. Nunca desce, a não ser com `p_zerar` (depois de "Apagar tudo"). O app não consegue gravar a coluna (gatilho `cc_perfis_estagio_guarda`).
+- `estagio = 'semente'` é o valor antigo e quer dizer "ainda sem estágio": nada aparece. Sementes não contam para o estágio.

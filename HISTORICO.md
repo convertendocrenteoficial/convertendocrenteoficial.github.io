@@ -2,6 +2,21 @@
 
 O que mudou em cada envio, do mais novo pro mais antigo.
 
+## 22/12/2026: Estágios do membro e frutos (cache v62)
+
+- O membro agora avança por quatro estágios, iguais em todas as turmas: Raiz, Broto, Tronco e Copa. Cada um acende com passos que já existiam no app, sem nota nem ranking, e ninguém volta para trás.
+- Na Copa, cada ciclo de 90 dias fechado com a reavaliação gera um fruto. O número aparece só no Perfil da própria pessoa.
+- Meu Perfil: cartão "Seu estágio" na aba da régua, e o nome do estágio ao lado da turma leva até ele. O Mural mostra o estágio do autor.
+- A palavra "Semente" deixou de ser estágio: agora é só a turma (A Semente) e os pontos (Sementes).
+- Banco: supabase/migrations/20261222200000_estagios_membro.sql (rodar no SQL Editor). Antes dela, o site funciona e só não mostra o estágio.
+- Arquivos: js/perfil-dados.js, js/meu-perfil.js, js/mural.js, js/telemetria.js, js/modo-membro-novo.js, perfil.css, sw.js, docs/, HISTORICO.md.
+
+## 22/12/2026: Nietzsche sem reação ao toque (cache v61)
+
+- Saíram o toque, os gemidos, as 5 frases e o "Toque nele." no quadradinho do Nietzsche. Ele fica igual às outras 11 lentes.
+- "Ouvir frase" continua, como em todas as lentes. As gravações seguem guardadas em assets/nietzsche/.
+- Arquivos: js/meu-perfil.js, js/perfil-dados.js, sw.js, HISTORICO.md.
+
 ## 22/12/2026: Biblioteca em modo app e navegação alinhada (cache v60)
 
 - Barra do app: Biblioteca, Régua, Cofre e Perfil, nesta ordem, nas mesmas colunas das abas Lente, Régua, Cofre e Conta do Meu Perfil. "Caderno" virou "Cofre": o Caderno de Fricção, com impressão e exportação, continua dentro da aba Cofre.

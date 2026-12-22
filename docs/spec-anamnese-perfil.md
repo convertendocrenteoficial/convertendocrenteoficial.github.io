@@ -125,7 +125,7 @@ Abertura: "Vamos montar o seu dossiê de estudo. Não medimos fé nem inteligên
 
 ## 6. Página "Meu Perfil"
 
-1. **Hero do membro**: foto do Google ou monograma, nome, selo da turma, estágio (Semente), "Ciclo 1 · Dia X de 90" (contado de `anamnese_concluida_em`). Selo da trilha pela habilidade 16a e frase que liga o objetivo (5) à habilidade:
+1. **Hero do membro**: foto do Google ou monograma, nome, selo da turma, estágio (Raiz, Broto, Tronco ou Copa; ver docs/ponte-checkpoints.md), "Ciclo 1 · Dia X de 90" (contado de `anamnese_concluida_em`). Selo da trilha pela habilidade 16a e frase que liga o objetivo (5) à habilidade:
    - Ouvir o outro lado → "Trilha do Ciclo: Ouvir sem Armadura"
    - Argumentar melhor → "Trilha do Ciclo: Afiar a Argumentação"
    - Checar fontes → "Trilha do Ciclo: Curadoria de Fontes"
