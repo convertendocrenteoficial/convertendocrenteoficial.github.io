@@ -27,6 +27,7 @@ import { montarMural } from "./mural.js";
 import { SCRIPT_CHECKPOINTS, CHAVES_CHECKPOINT, metaDoLeitor, montarSync } from "./leitor-percurso.js";
 import { registrarEvento, marcoDeDebate, marcoMicro, sincronizarJornada } from "./telemetria.js";
 import { montarDestaquesMesa, montarPautas, montarPainelAdmin } from "./gamificacao.js";
+import { abrirTour, agendarTour, tourPedido, tourVisto } from "./tour-onboarding.js";
 
 // Categorias das Análises (bloco de cada turma).
 const CATEGORIAS = {
@@ -1244,11 +1245,8 @@ async function carregarAdmin() {
 /* ===================== ANAMNESE (PRIMEIRO ACESSO) ===================== */
 
 // true quando perfis_membros.anamnese_ciclo_atual é 0 ou não existe linha.
-// "Fazer depois" na anamnese adia só nesta sessão do navegador. Erro de rede/tabela: não bloqueia nada.
-async function precisaAnamnese(st) {
-  try {
-    if (sessionStorage.getItem("cc-membros-anamnese-adiada")) return false;
-  } catch (_) {}
+// Erro de rede/tabela: não bloqueia nada.
+async function faltaAnamnese(st) {
   try {
     const { data, error } = await getClient().from("perfis_membros").select("anamnese_ciclo_atual").eq("user_id", st.user.id).maybeSingle();
     if (error) return false;
@@ -1261,6 +1259,30 @@ async function precisaAnamnese(st) {
   } catch (_) {
     return false;
   }
+}
+
+// "Fazer depois" na anamnese (ou "Explorar primeiro" no tour) adia só nesta sessão do navegador.
+const CHAVE_ADIADA = "cc-membros-anamnese-adiada";
+function anamneseAdiada() {
+  try {
+    return Boolean(sessionStorage.getItem(CHAVE_ADIADA));
+  } catch (_) {
+    return false;
+  }
+}
+
+// Ato 1 do tour guiado, por cima do Acervo. O botão final leva à Anamnese de verdade.
+function tourIntro(falta) {
+  const destino = falta ? "anamnese.html" : getState().role === "admin" ? "anamnese.html?refazer=1" : "meu-perfil.html";
+  const abriu = abrirTour("intro", {
+    aoConcluir: () => setTimeout(() => (location.href = destino), 180), // o som do botão termina antes
+    aoSair: () => {
+      try {
+        if (falta) sessionStorage.setItem(CHAVE_ADIADA, "1");
+      } catch (_) {}
+    },
+  });
+  if (!abriu && falta && !anamneseAdiada()) location.replace("anamnese.html");
 }
 
 /* ===================== BARRA DE CONTA, ABAS E ESTADOS ===================== */
@@ -1375,8 +1397,16 @@ async function atualizarTudo(st, { forcar = false } = {}) {
     return;
   }
 
-  // Primeiro acesso de um membro liberado: leva para a Anamnese (Ciclo 1) antes da Área de Membros.
-  if (await precisaAnamnese(st)) {
+  if (tourPedido() === "perfil") {
+    location.replace("meu-perfil.html?tour=perfil");
+    return;
+  }
+  // Primeiro acesso de um membro liberado: o tour apresenta o app e termina na Anamnese (Ciclo 1).
+  // Com o tour já visto, vai direto para a Anamnese antes da Área de Membros.
+  const pedeIntro = tourPedido() === "intro";
+  const falta = pedeIntro || !anamneseAdiada() || !tourVisto("intro") ? await faltaAnamnese(st) : false;
+  const mostrarTour = pedeIntro || (falta && !tourVisto("intro"));
+  if (falta && !mostrarTour && !anamneseAdiada()) {
     location.replace("anamnese.html");
     return;
   }
@@ -1386,6 +1416,7 @@ async function atualizarTudo(st, { forcar = false } = {}) {
   carregarAnalises();
   carregarGuias();
   carregarGamificacao();
+  if (mostrarTour) agendarTour(() => tourIntro(falta));
 }
 
 /* ===================== PR C: Destaques da Mesa, votação e sincronia da jornada ===================== */

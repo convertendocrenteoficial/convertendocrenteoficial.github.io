@@ -1,5 +1,6 @@
 // Ícones 3D suaves do Meu Perfil (PR D): SVG próprio, com gradiente radial e brilho especular.
 // Usados só em 3 pontos: Palco do Hero (lente), Faixa Bento (4 métricas) e emblemas de selos conquistados.
+// O Selo de Verificado (PR F) fica ao lado do nome no Meu Perfil e na prévia do tour (js/tour-onboarding.js).
 // Cada chamada gera ids únicos: o mesmo ícone pode aparecer várias vezes na página.
 
 let n = 0;
@@ -82,5 +83,28 @@ export function emblema3d(traco) {
       relevo("#fff", 0, 1) +
       `<path d="M10 14l13.5-7.3" stroke="#fff" stroke-opacity=".8" stroke-width="1.8" stroke-linecap="round"/>`,
     "i3d"
+  );
+}
+
+// Contorno ondulado do Selo de Verificado: 12 gomos arredondados em volta do círculo.
+const ONDAS = (() => {
+  const GOMOS = 12;
+  const ponto = (i) => {
+    const a = ((i - 0.5) / GOMOS) * 2 * Math.PI - Math.PI / 2;
+    return `${(24 + 19.6 * Math.cos(a)).toFixed(2)} ${(24 + 19.6 * Math.sin(a)).toFixed(2)}`;
+  };
+  return `M${ponto(0)}${Array.from({ length: GOMOS }, (_, i) => `A5.6 5.6 0 0 1 ${ponto(i + 1)}`).join("")}z`;
+})();
+
+/** Selo de Verificado: safira-ciano com brilho no topo e check branco. O tamanho vem do CSS (.selo-v). */
+export function seloVerificado() {
+  const id = `i3d${++n}`;
+  return svg(
+    `<defs><radialGradient id="${id}g" cx=".36" cy=".24" r=".86"><stop offset="0" stop-color="#7DD3FC"/><stop offset=".3" stop-color="#38BDF8"/><stop offset="1" stop-color="#2563EB"/></radialGradient>` +
+      `<linearGradient id="${id}b" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".62"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient></defs>` +
+      `<path d="${ONDAS}" fill="url(#${id}g)"/>` +
+      `<ellipse cx="22" cy="11.5" rx="12" ry="5.6" fill="url(#${id}b)"/>` +
+      `<path d="M15 24.8l6.4 6.3L33.4 18" stroke="#fff" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>`,
+    "selo-v"
   );
 }

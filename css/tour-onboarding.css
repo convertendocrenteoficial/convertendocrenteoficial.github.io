@@ -1,0 +1,79 @@
+/* =====================================================================
+   Tour guiado do primeiro acesso (PR F) · js/tour-onboarding.js
+   Usado em conteudos.html e meu-perfil.html. A cor é a da lente no Perfil e ciano no Acervo.
+   ===================================================================== */
+@font-face{font-family:"Inter Forte";src:url("../inter-800.woff2") format("woff2");font-weight:700 800;font-style:normal;font-display:swap}
+.tour{--cor:var(--pf-accent,#38BDF8);--cor-clara:var(--pf-accent-soft,#7DD3FC);--forte:"Inter Forte","Inter",system-ui,-apple-system,sans-serif;
+  position:fixed;inset:0;width:100%;height:100%;max-width:none;max-height:none;margin:0;padding:0;border:0;overflow:hidden;background:transparent;color:#fff;touch-action:none;overscroll-behavior:contain}
+.tour::backdrop{background:transparent}
+.tour-seguro{position:absolute;inset:env(safe-area-inset-top,0px) env(safe-area-inset-right,0px) env(safe-area-inset-bottom,0px) env(safe-area-inset-left,0px);visibility:hidden}
+
+/* ---------- Moldura luminosa: a sombra enorme é o escurecimento da tela ---------- */
+.tour-luz{position:absolute;box-shadow:0 0 0 200vmax rgba(4,8,18,.8);transition:all .38s cubic-bezier(.22,1,.36,1);pointer-events:none}
+.tour-luz::before{content:"";position:absolute;inset:0;border:2px solid var(--cor);border-radius:inherit;box-shadow:0 0 18px color-mix(in srgb,var(--cor) 70%,transparent),inset 0 0 14px color-mix(in srgb,var(--cor) 32%,transparent);transition:opacity .2s;animation:tour-pulso 1.9s ease-in-out infinite}
+.tour-luz.fechada::before{animation:none;opacity:0}
+@keyframes tour-pulso{50%{opacity:.5}}
+
+/* ---------- Balão ---------- */
+.tour-balao{position:absolute;width:min(366px,calc(100vw - 24px));visibility:hidden;opacity:0}
+.tour-balao.entra{visibility:visible;opacity:1;animation:tour-entra .42s cubic-bezier(.22,1,.36,1)}
+.tour-balao[data-lado="acima"]{--de:-12px;transform-origin:var(--seta,50%) 100%}
+.tour-balao[data-lado="abaixo"]{--de:12px;transform-origin:var(--seta,50%) 0}
+@keyframes tour-entra{0%{opacity:0;transform:translateY(var(--de,12px)) scale(.94)}60%{opacity:1;transform:translateY(calc(var(--de,12px) * -.18)) scale(1.012)}100%{opacity:1;transform:none}}
+.tour-corpo{position:relative;padding:16px 18px 20px;border:1px solid color-mix(in srgb,var(--cor) 60%,rgba(255,255,255,.2));border-radius:20px;overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y;
+  background:linear-gradient(180deg,#1D2C4D,#131E35 130px);box-shadow:inset 0 1px 0 rgba(255,255,255,.24),0 5px 0 #070B15,0 0 26px color-mix(in srgb,var(--cor) 24%,transparent),0 24px 48px rgba(0,0,0,.55)}
+.tour-seta{position:absolute;left:var(--seta,50%);z-index:1;width:16px;height:16px;margin-left:-8px;transform:rotate(45deg);border:solid color-mix(in srgb,var(--cor) 60%,rgba(255,255,255,.2))}
+.tour-balao[data-lado="abaixo"] .tour-seta{top:-8px;border-width:1px 0 0 1px;background:#1D2C4D}
+.tour-balao[data-lado="acima"] .tour-seta{bottom:-8px;border-width:0 1px 1px 0;background:#131E35;box-shadow:4px 4px 0 #070B15}
+.tour-balao[data-lado="centro"] .tour-seta{display:none}
+
+.tour-mascote-slot{display:grid;place-items:center;margin-bottom:10px} /* lugar do futuro mascote 3D */
+.tour-mascote-slot:empty{display:none}
+.tour-topo{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:-6px -8px 4px 0}
+.tour-kicker{margin:0;color:var(--cor-clara);font:800 11px/1.3 var(--forte);letter-spacing:.08em;text-transform:uppercase}
+.tour-fechar{flex:none;display:grid;place-items:center;width:44px;height:44px;margin:-4px 0;padding:0;border:0;border-radius:12px;background:none;color:#E6EDF7;font:400 26px/1 var(--f-texto);cursor:pointer;-webkit-tap-highlight-color:transparent}
+.tour-fechar:hover{background:rgba(255,255,255,.1);color:#fff}
+.tour .tour-titulo{margin:0;color:#fff;font:600 22px/1.2 var(--f-titulo);letter-spacing:0;text-wrap:balance}
+.tour-titulo:focus{outline:none}
+.tour .tour-texto{max-width:none;margin:8px 0 0;color:#E6EDF7;font:400 15px/1.5 var(--f-texto);text-wrap:pretty}
+
+/* ---------- Progresso ---------- */
+.tour-pontos{display:flex;gap:6px;margin:16px 0 14px}
+.tour-pontos i{width:7px;height:7px;border-radius:7px;background:rgba(255,255,255,.28);transition:width .38s cubic-bezier(.22,1,.36,1),background-color .3s}
+.tour-pontos .feito{background:color-mix(in srgb,var(--cor) 70%,#fff)}
+.tour-pontos .atual{width:26px;background:var(--cor)}
+
+/* ---------- Botões ---------- */
+/* Se o balão for maior que a tela, só o texto rola: os botões ficam sempre à vista */
+.tour-acoes{position:sticky;bottom:-20px;margin:0 -18px -20px;padding:0 18px 20px;background:#131E35;display:flex;flex-wrap:wrap;align-items:center;gap:10px}
+.tour-bt{--labio:#0B1222;display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:46px;padding:0 18px;border:1px solid rgba(255,255,255,.22);border-radius:14px;background:linear-gradient(180deg,#2F4068,#24335A);box-shadow:inset 0 1px 0 rgba(255,255,255,.2),0 4px 0 var(--labio);color:#fff;font:600 15px/1.15 var(--f-texto);cursor:pointer;-webkit-tap-highlight-color:transparent;transition:transform .09s,box-shadow .09s}
+.tour-bt:active{transform:translateY(2px);box-shadow:inset 0 1px 0 rgba(255,255,255,.12),0 2px 0 var(--labio)}
+.tour-seguir{--labio:color-mix(in srgb,var(--pf-accent-forte,#0E6FA8) 50%,#000);background:var(--pf-accent-forte,#0E6FA8)}
+.tour-seguir.dourado{--labio:#B45309;border-color:#FFE27A;background:linear-gradient(180deg,#FFC800,#F59E0B);color:#111827;font:800 15px/1.15 var(--forte);letter-spacing:.03em;text-transform:uppercase}
+.tour-pular{min-height:46px;margin-left:auto;padding:0 6px;border:0;background:none;color:#E6EDF7;font:500 14.5px/1 var(--f-texto);text-decoration:underline;text-decoration-color:rgba(230,237,247,.45);text-underline-offset:4px;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.tour :is(.tour-voltar,.tour-pular,.tour-chips)[hidden]{display:none}
+.tour :is(.tour-bt,.tour-pular,.tour-fechar):focus-visible{outline:2px solid #fff;outline-offset:3px}
+
+/* ---------- Clímax do Ato 1: card safira/índigo, o mesmo relevo do Próximo passo ---------- */
+.tour-balao.climax{width:min(410px,calc(100vw - 24px))}
+.climax .tour-corpo{border-color:rgba(255,255,255,.3);background:linear-gradient(180deg,#2B5BD7,#3D32AF calc(100% - 118px));box-shadow:inset 0 1px 0 rgba(255,255,255,.34),0 5px 0 #1C1A5E,0 0 40px rgba(56,130,248,.4),0 24px 48px rgba(0,0,0,.55)}
+.climax .tour-kicker{padding:6px 10px;border-radius:999px;background:linear-gradient(180deg,#FFC800,#F59E0B);color:#111827;font-size:10.5px;letter-spacing:.05em}
+.climax .tour-titulo{font-size:26px}
+.climax .tour-texto{color:#fff}
+.tour-chips{display:grid;gap:8px;margin:14px 0 0;padding:0;list-style:none}
+.tour-chips li{display:flex;align-items:center;gap:10px;min-height:42px;padding:7px 12px;border:1px solid rgba(255,255,255,.24);border-radius:12px;background:rgba(5,10,22,.3);color:#fff;font:600 14px/1.3 var(--f-texto)}
+.tour-chips li:first-child{border-color:rgba(125,211,252,.85);background:rgba(5,10,22,.46);box-shadow:0 0 18px rgba(56,189,248,.38)}
+.tour-chip-ico{flex:none;display:grid;place-items:center;width:26px}
+.tour-chip-ico svg{width:20px;height:20px;fill:none;stroke:#FFE08A;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.tour-chip-ico .selo-v{width:26px;height:26px;stroke:none;filter:drop-shadow(0 2px 3px rgba(3,10,28,.5))}
+.climax .tour-pontos i:not(.atual){background:rgba(255,255,255,.55)}
+.climax .tour-pontos .atual{background:#FFC800}
+.climax .tour-acoes{display:grid;gap:4px;padding-top:4px;background:#3D32AF}
+.climax .tour-seguir{min-height:52px}
+.climax .tour-pular{margin:4px auto -8px;color:#fff}
+
+@media (prefers-reduced-motion:reduce){
+  .tour-luz,.tour-pontos i,.tour-bt{transition:none}
+  .tour-luz::before,.tour-balao.entra{animation:none}
+}
+@media print{.tour{display:none}}

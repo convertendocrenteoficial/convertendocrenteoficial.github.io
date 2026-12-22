@@ -2,6 +2,16 @@
 
 O que mudou em cada envio, do mais novo pro mais antigo.
 
+## 22/12/2026: Tour guiado do primeiro acesso e Selo de Verificado (PR F)
+
+- Tour de boas-vindas (6 passos) para o membro que ainda não fez a Anamnese: apresenta Acervo, Caderno, Régua e Perfil com uma moldura de luz que desliza de um para o outro, e termina no botão que abre a Anamnese. Antes, o primeiro acesso caía direto na Anamnese. "Explorar primeiro", Pular, × e ESC deixam a pessoa no Acervo.
+- Estreia do Perfil (4 passos) na primeira abertura depois da Anamnese, quando o vídeo da Lente fecha. Quem já tinha feito a Anamnese também vê uma vez.
+- Selo de Verificado ao lado do nome no Meu Perfil, só para quem concluiu a Anamnese. Ao toque, explica o que é.
+- Cada tour aparece uma vez por aparelho (fruto_tour_intro_v1 e fruto_tour_perfil_v1). Para rever: Meu Perfil > Conta > "Rever guia do aplicativo". Para testar: ?tour=intro e ?tour=perfil.
+- Sons do próprio js/ui-sons.js, que obedecem ao botão Som. Com "reduzir movimento" ligado, nada anima.
+- Banco, migrations, RPC e RLS não mudaram. Cache do app atualizado (VERSAO v56).
+- Arquivos: js/tour-onboarding.js (novo), css/tour-onboarding.css (novo), js/meu-perfil.js, js/conteudos-membros.js, js/icones-3d.js, perfil.css, meu-perfil.html, conteudos.html, sw.js, HISTORICO.md.
+
 ## 22/12/2026: Meu Perfil tátil, de alto contraste e com progresso no contorno (PR E)
 
 - Topo: ao tocar em Perfil, a saudação ("Boa noite, ...") parava escondida atrás da área segura do iPhone. Agora fica inteira na tela.
