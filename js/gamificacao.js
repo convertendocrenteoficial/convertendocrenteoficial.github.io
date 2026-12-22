@@ -11,6 +11,7 @@
 import { getClient, getState, traduzirErro } from "./auth.js";
 import { calmo, lenteDe, microDe } from "./perfil-dados.js";
 import { tocar } from "./sons.js";
+import { somAba, somAcao, somConquista } from "./ui-sons.js";
 import { gamificacaoDisponivel, registrarEvento, creditarSemente, SEMENTES_EXPEDICAO, TETO_SEMANAL } from "./telemetria.js";
 
 function el(tag, attrs = {}, ...filhos) {
@@ -225,6 +226,14 @@ function cardBase(classe, ...filhos) {
   return c;
 }
 
+const REGRAS_SEMENTES = [
+  ["Bloco 1 do debate", 1],
+  ["Bloco 2 do debate", 1],
+  ["Espelho + Protocolo", 1],
+  ["Exercício de transferência", 2],
+  ["Microcalibração", 1],
+  ["Expedição concluída", SEMENTES_EXPEDICAO],
+];
 let regrasAbertas = false; // "? Como ganhar" aberto (sobrevive a um redesenho)
 /** Conteúdo do slot "sementes-pauta": saldo, semana e atalho para votar; as regras ficam em "? Como ganhar". */
 export function desenharSementes(slot, j) {
@@ -252,7 +261,7 @@ export function desenharSementes(slot, j) {
     text: "? Como ganhar",
     onClick: () => {
       regrasAbertas = !regrasAbertas;
-      tocar(regrasAbertas ? "abrir" : "fechar");
+      somAcao();
       comoGanhar.setAttribute("aria-expanded", String(regrasAbertas));
       slot.querySelector("#gm-regras").hidden = !regrasAbertas;
     },
@@ -266,7 +275,7 @@ export function desenharSementes(slot, j) {
         "div",
         { class: "gm-saldo" },
         el("strong", { text: `${j.saldo} ${j.saldo === 1 ? "Semente" : "Sementes"}` }),
-        el("small", { text: `Nesta semana: ${j.semana}/${TETO_SEMANAL}` })
+        el("small", { class: "pf-medida" }, `Nesta semana: ${j.semana}/${TETO_SEMANAL}`, el("b", { class: "pf-pct tom-semente", text: `${Math.round(pctSemana)}%` }))
       ),
       el("span", { class: "gm-semana", role: "img", "aria-label": `${j.semana} de ${TETO_SEMANAL} Sementes nesta semana`, style: `--p:${pctSemana.toFixed(1)}%` }, el("i")),
       el(
@@ -277,7 +286,12 @@ export function desenharSementes(slot, j) {
           : el("p", { class: "gm-como", text: "Nenhuma votação aberta agora. Suas Sementes ficam guardadas para a próxima." }),
         comoGanhar
       ),
-      el("p", { class: "gm-como", id: "gm-regras", hidden: !regrasAbertas, text: "Bloco 1, Bloco 2 e Espelho + Protocolo: +1 cada. Exercício de transferência: +2. Microcalibração: +1. Expedição: +3. Até 10 por semana; o que passar entra na semana seguinte." }),
+      el(
+        "div",
+        { class: "gm-regras", id: "gm-regras", hidden: !regrasAbertas },
+        el("ul", {}, ...REGRAS_SEMENTES.map(([t, n]) => el("li", {}, el("span", { text: t }), el("b", { text: `+${n}` })))),
+        el("p", { class: "gm-como", text: `Até ${TETO_SEMANAL} por semana; o que passar entra na semana seguinte.` })
+      ),
       ...avisos
     )
   );
@@ -335,7 +349,7 @@ export function desenharExpedicoes(caixa, ctx) {
               msg.textContent = traduzirErro(error);
               return;
             }
-            tocar("abrir");
+            somConquista();
             jornada.expedicoes = [...jornada.expedicoes.filter((y) => y.slug !== x.slug), data || { slug: x.slug, status: "ativa" }];
             desenharExpedicoes(caixa, ctx);
             ctx.aoMudar?.();
@@ -375,7 +389,7 @@ export function desenharExpedicoes(caixa, ctx) {
         }
         await registrarEvento("expedicao_concluida", x.slug);
         const r = await creditarSemente("expedicao", x.slug, SEMENTES_EXPEDICAO);
-        tocar("completo");
+        somConquista();
         jornada.expedicoes = jornada.expedicoes.map((y) => (y.slug === x.slug ? up.data || { ...y, status: "concluida", concluida_em: agora } : y));
         MSG_EXP.set(
           x.slug,
@@ -396,7 +410,7 @@ export function desenharExpedicoes(caixa, ctx) {
           msg.textContent = traduzirErro(error);
           return;
         }
-        tocar("fechar");
+        somAba();
         jornada.expedicoes = jornada.expedicoes.filter((y) => y.slug !== x.slug);
         desenharExpedicoes(caixa, ctx);
         ctx.aoMudar?.();

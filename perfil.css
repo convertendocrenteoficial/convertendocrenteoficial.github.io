@@ -831,10 +831,11 @@ body[data-fase="4"] .an-aura i:nth-child(3){opacity:.4}
    - Pilares de dado têm cor fixa: Sementes, Ciclo, Selos, Protocolo/prática.
    ===================================================================== */
 .pf-pagina{
-  --pf-bg:#0B101C; --pf-surface:#12192B; --pf-surface-2:#182238;
-  --pf-semente:#22C55E; --pf-ciclo:#F59E0B; --pf-selo:#A78BFA; --pf-protocolo:#38BDF8;
+  --pf-bg:#080D19; --pf-surface:#131E35; --pf-surface-2:#1B2947;
+  --pf-semente:#22C55E; --pf-ciclo:#F59E0B; --pf-selo:#A855F7; --pf-protocolo:#06B6D4;
   --preto:var(--pf-bg); --grafite:var(--pf-surface); --grafite-2:var(--pf-surface-2);
-  --linha:rgba(255,255,255,.08); --linha-2:rgba(255,255,255,.14); --texto-2:#9AA3B8;
+  --linha:rgba(255,255,255,.14); --linha-2:rgba(255,255,255,.22);
+  --texto:#FFFFFF; --texto-corpo:#E6EDF7; --texto-2:#C6D2E6; /* PR E: nada de cinza-azulado lavado */
 }
 /* As 12 lentes (sem tema definido: Índigo) */
 .pf-pagina,[data-lente-tema]{--pf-accent:#6366F1;--pf-accent-soft:#A5B4FC;--pf-accent-forte:#4F46E5;--pf-halo:rgba(99,102,241,.34)}
@@ -1040,7 +1041,7 @@ body[data-fase="4"] .an-aura i:nth-child(3){opacity:.4}
 .pf-selo strong{font:600 14px/1.25 var(--f-texto);text-wrap:balance}
 .pf-selo-estado{color:var(--texto-2);font:500 12px/1.2 var(--f-texto)}
 .pf-selo-criterio{margin-top:4px;color:var(--texto-corpo);font:400 13px/1.45 var(--f-texto)}
-.pf-selo.ativo{border-color:rgba(167,139,250,.5);background:linear-gradient(170deg,rgba(167,139,250,.16),var(--pf-bg) 72%);box-shadow:0 0 0 1px rgba(167,139,250,.12),0 0 18px rgba(167,139,250,.14)}
+.pf-selo.ativo{border-color:rgba(168,85,247,.5);background:linear-gradient(170deg,rgba(168,85,247,.16),var(--pf-bg) 72%);box-shadow:0 0 0 1px rgba(168,85,247,.12),0 0 18px rgba(168,85,247,.14)}
 .pf-selo.ativo strong{color:var(--texto)}
 .pf-selo.ativo .pf-selo-estado{color:#D3C5FD}
 .pf-selos-mais{width:100%;margin-top:12px}
@@ -1088,3 +1089,181 @@ body[data-fase="4"] .an-aura i:nth-child(3){opacity:.4}
   .pf-bento-card:hover,.pf-bento-card:active,.pf-selo:active{transform:none}
 }
 @media print{.pf-bento,.pf-pagina body::before{display:none}}
+
+/* =====================================================================
+   PR E · Perfil tátil e de alto contraste. Também só em html.pf-pagina.
+   - Relevo: borda clara + brilho no topo + "lábio" sólido embaixo (--labio); ao toque, afunda 2px.
+   - Pilares: --tom (cor), --tom-tinta (texto sobre a cor), --tom-fundo (base escura do quadrado).
+   - Âmbar/dourado (.pf-cta, .pf-pilula-ambar) é só do próximo passo e do Contraponto.
+   ===================================================================== */
+@font-face{font-family:"Inter Forte";src:url("inter-800.woff2") format("woff2");font-weight:700 800;font-style:normal;font-display:swap}
+.pf-pagina{--f-forte:"Inter Forte","Inter",system-ui,-apple-system,sans-serif;--borda-luz:rgba(255,255,255,.14);--brilho:inset 0 1px 0 rgba(255,255,255,.16);--labio:#070B15}
+.pf-pagina .tom-semente{--tom:#22C55E;--tom-tinta:#052E16;--tom-fundo:#0C2A20;--tom-labio:#0B4A25}
+.pf-pagina .tom-ciclo{--tom:#F59E0B;--tom-tinta:#1C1917;--tom-fundo:#2C2010;--tom-labio:#6B4206}
+.pf-pagina .tom-selo{--tom:#A855F7;--tom-tinta:#FFFFFF;--tom-fundo:#25173F;--tom-labio:#4C1D86}
+.pf-pagina .tom-protocolo{--tom:#06B6D4;--tom-tinta:#082F49;--tom-fundo:#0A2A3B;--tom-labio:#0B5063}
+
+/* ---------- Topo: a saudação nunca fica embaixo da área segura do iPhone ---------- */
+/* A aba Perfil (navegacao.js) rola até o .pf-topo: sem esta margem ele parava atrás da faixa fixa do topo */
+.pf-pagina .pf-topo{scroll-margin-top:calc(env(safe-area-inset-top,0px) + 14px)}
+.pf-pagina .dossie[data-perfil]{padding-top:16px}
+.pf-pagina .dossie .pf-topo .pf-nome{padding-top:.06em;line-height:1.2;font-weight:700;color:#fff}
+.pf-pagina .pf-topo{margin-bottom:12px}
+
+/* ---------- Superfícies ---------- */
+.pf-pagina :is(.pf-card,.pf-slot.gm-exp-slot){border:1px solid var(--borda-luz);background:linear-gradient(180deg,var(--pf-surface-2),var(--pf-surface) 150px);box-shadow:var(--brilho),0 4px 0 var(--labio),0 18px 34px rgba(0,0,0,.38)}
+.pf-pagina .pf-painel{gap:18px}
+.pf-pagina .pf-cofre{background:linear-gradient(180deg,color-mix(in srgb,var(--pf-accent) 16%,var(--pf-surface-2)),var(--pf-surface) 190px)}
+/* Caixas internas: degrau mais escuro, com a mesma borda clara */
+.pf-pagina :is(.pf-espelho-col,.pf-curto,.pf-ind,.pf-ind-num,.pf-passo-item,.pf-conviccao,.gm-exp,.pf-trilha-selo,.pf-leitura){border-color:var(--borda-luz);background:color-mix(in srgb,var(--pf-bg) 72%,var(--pf-surface))}
+.pf-pagina :is(.pf-espelho-col,.pf-curto,.pf-ind,.pf-passo-item,.gm-exp,.pf-trilha-selo){box-shadow:inset 0 1px 0 rgba(255,255,255,.08)}
+.pf-pagina .pf-leitura{border:1px solid color-mix(in srgb,var(--pf-accent) 42%,transparent);border-left:4px solid var(--pf-accent);border-radius:12px;background:color-mix(in srgb,var(--pf-accent) 15%,var(--pf-surface))}
+.pf-pagina .pf-trilha-selo{border-color:color-mix(in srgb,var(--pf-ciclo) 55%,transparent)}
+.pf-pagina .pf-passo-item:has(input:checked){border-color:color-mix(in srgb,var(--pf-protocolo) 60%,transparent);background:color-mix(in srgb,var(--pf-protocolo) 16%,var(--pf-surface))}
+
+/* ---------- Texto ---------- */
+.pf-pagina [data-perfil] :is(.pf-card,.pf-slot) p,.pf-pagina .pf-dialog-corpo p,.pf-pagina .pf-lgpd p{color:var(--texto-corpo)}
+.pf-pagina [data-perfil] :is(.pf-card,.pf-slot) p.pf-rotulo{color:var(--pf-accent-soft);font-weight:600}
+.pf-pagina [data-perfil] :is(h3,h4,.gm-saldo strong,.pf-ind-num b,.pf-protocolo-topo b,.pf-trilha-selo strong){color:#fff;font-weight:700}
+.pf-pagina :is(.pf-palco-sub,.pf-crit-topo small,.pf-crit-nota,.pf-ind-debate>small,.pf-ind-rot,.pf-ind-num span,.pf-passo-item span,.pf-pref small,.pf-caderno-conta,.pf-linha-tempo small,.pf-legenda,.pf-ciclo-topo){color:var(--texto-corpo)}
+.pf-pagina .pf-passo-item:has(input:checked) strong{color:var(--texto-corpo)}
+.pf-pagina .pf-lgpd h2{color:#fff}
+
+/* ---------- Botões com relevo ---------- */
+.pf-pagina :is([data-perfil],.pf-dialog) :is(.an-btn,.an-btn-2,.pf-palco-bt){border-radius:14px;font-weight:600;transition:transform .09s var(--ease-tactile),box-shadow .09s var(--ease-tactile),background-color .2s,border-color .2s}
+.pf-pagina :is([data-perfil],.pf-dialog) .an-btn{--labio-bt:color-mix(in srgb,var(--vermelho) 52%,#000);border-color:rgba(255,255,255,.22);background:var(--vermelho);box-shadow:inset 0 1px 0 rgba(255,255,255,.3),0 4px 0 var(--labio-bt)}
+.pf-pagina :is([data-perfil],.pf-dialog) .an-btn-2{--labio-bt:#0B1222;border-color:rgba(255,255,255,.2);background:linear-gradient(180deg,#2B3B5F,#223050);color:#fff;box-shadow:inset 0 1px 0 rgba(255,255,255,.18),0 4px 0 var(--labio-bt)}
+.pf-pagina .pf-palco-bt{--labio-bt:#0B1222;border-color:rgba(255,255,255,.22);background:linear-gradient(180deg,#2F4068,#24335A);color:#fff;box-shadow:inset 0 1px 0 rgba(255,255,255,.2),0 4px 0 var(--labio-bt)}
+.pf-pagina .pf-palco-ouvir{--labio-bt:color-mix(in srgb,var(--pf-accent-forte) 50%,#000);border-color:rgba(255,255,255,.26);background:var(--pf-accent-forte)}
+.pf-pagina .pf-palco-ouvir .pf-palco-bt-ico{color:#fff}
+.pf-pagina .pf-palco-acoes{padding-bottom:4px}
+.pf-pagina :is([data-perfil],.pf-dialog) :is(.an-btn,.an-btn-2,.pf-palco-bt):active:not(:disabled){transform:translateY(2px);box-shadow:inset 0 1px 0 rgba(255,255,255,.12),0 2px 0 var(--labio-bt)}
+.pf-pagina :is(.pf-filtro,.gm-como-bt,.pf-pref-som,.pf-palco .pf-som){--labio-bt:#0B1222;border:1px solid rgba(255,255,255,.2);border-radius:12px;background:#24335A;color:#fff;box-shadow:inset 0 1px 0 rgba(255,255,255,.14),0 3px 0 var(--labio-bt);transition:transform .09s var(--ease-tactile),box-shadow .09s}
+.pf-pagina .gm-como-bt{min-height:44px;padding:0 14px;font-weight:600}
+.pf-pagina .gm-como-bt:is(:hover,[aria-expanded="true"]){color:#fff;border-color:var(--pf-semente)}
+.pf-pagina .pf-filtro[aria-pressed="true"]{border-color:rgba(255,255,255,.3);background:var(--pf-accent-forte)}
+.pf-pagina :is(.pf-filtro,.gm-como-bt,.pf-pref-som,.pf-palco .pf-som):active{transform:translateY(2px);box-shadow:inset 0 1px 0 rgba(255,255,255,.1),0 1px 0 var(--labio-bt)}
+.pf-pagina .pf-caderno-acoes{gap:12px}
+
+/* Abas: a ativa é uma tecla em relevo que afunda junto com o dedo */
+.pf-pagina .pf-abas{padding-bottom:8px;border-color:var(--borda-luz);background:var(--pf-surface);box-shadow:var(--brilho),0 10px 24px rgba(0,0,0,.4)}
+.pf-pagina .pf-abas-ind{bottom:8px;border-color:rgba(255,255,255,.24);background:var(--pf-accent-forte);box-shadow:inset 0 1px 0 rgba(255,255,255,.3),0 4px 0 color-mix(in srgb,var(--pf-accent-forte) 50%,#000)}
+.pf-pagina .pf-aba{color:var(--texto-corpo)}
+.pf-pagina .pf-aba[aria-selected="true"]{color:#fff;font:700 14px/1 var(--f-forte)}
+.pf-pagina .pf-aba:active{transform:translateY(2px)}
+.pf-pagina .pf-abas:has(.pf-aba[aria-selected="true"]:active) .pf-abas-ind{translate:0 2px;box-shadow:inset 0 1px 0 rgba(255,255,255,.2),0 2px 0 color-mix(in srgb,var(--pf-accent-forte) 50%,#000)}
+.pf-pagina .pf-seg-op[aria-checked="true"]{box-shadow:inset 0 1px 0 rgba(255,255,255,.28)}
+
+/* ---------- Hero ---------- */
+.pf-pagina .pf-palco{border-color:color-mix(in srgb,var(--pf-accent) 45%,rgba(255,255,255,.14));background:linear-gradient(165deg,color-mix(in srgb,var(--pf-accent-forte) 62%,var(--pf-surface-2)),color-mix(in srgb,var(--pf-accent-forte) 22%,var(--pf-surface)) 52%,var(--pf-surface));box-shadow:var(--brilho),0 4px 0 color-mix(in srgb,var(--pf-accent-forte) 34%,#000),0 22px 44px rgba(0,0,0,.42)}
+.pf-pagina .dossie .pf-palco-nome{color:#fff;font-weight:700}
+.pf-pagina .pf-palco-kicker{color:color-mix(in srgb,var(--pf-accent-soft) 72%,#fff)}
+.pf-pagina :is(.pf-palco-sub,.pf-palco-frase){color:#fff}
+.pf-pagina .pf-palco-frase{color:var(--texto-corpo)}
+
+/* ---------- Faixa Bento: contorno de progresso + pílula de % ---------- */
+.pf-pagina .pf-bento{gap:10px;margin-top:20px;overflow:visible} /* respiro para as pílulas (-7px) e para o lábio do palco */
+.pf-pagina .pf-bento-card{position:relative;overflow:visible;padding:11px 2px 10px;border:0;border-radius:15px;background:linear-gradient(180deg,color-mix(in srgb,var(--tom) 13%,var(--tom-fundo)),var(--tom-fundo));box-shadow:var(--brilho),0 4px 0 var(--tom-labio),0 12px 22px rgba(0,0,0,.36);transition:transform .09s var(--ease-tactile),box-shadow .09s}
+.pf-pagina .pf-bento-card:active{transform:translateY(2px);box-shadow:var(--brilho),0 2px 0 var(--tom-labio)}
+.pf-pagina .pf-bento-rot{color:var(--texto-corpo);font-weight:600}
+.pf-pagina .pf-bento-card strong{color:#fff;font:800 18px/1.1 var(--f-forte)}
+.pf-pagina .pf-bento-card small{color:color-mix(in srgb,var(--tom) 38%,#fff);font-weight:600}
+.pf-bento-contorno{position:absolute;inset:1px;pointer-events:none}
+.pf-bento-contorno svg{display:block;width:100%;height:100%;max-width:none;overflow:visible}
+.pf-bento-contorno rect{stroke:var(--tom);stroke-width:2.5}
+.pf-bento-contorno .trilha{opacity:.22}
+.pf-bento-contorno .traco{stroke-linecap:round;filter:drop-shadow(0 0 3px var(--tom));transition:stroke-dasharray .7s var(--ease-editorial)}
+.pf-bento-contorno .traco.vazio{visibility:hidden}
+.pf-bento-pct{position:absolute;top:-7px;right:-4px;z-index:1;padding:3px 6px;border:1.5px solid var(--pf-bg);border-radius:999px;background:var(--tom);color:var(--tom-tinta);font:800 10.5px/1 var(--f-forte);font-variant-numeric:tabular-nums;letter-spacing:0;pointer-events:none}
+
+/* % e barra limpa dentro de cada seção */
+.pf-pagina .pf-medida{display:inline-flex;align-items:center;gap:8px;color:var(--texto-corpo)}
+.pf-pct{padding:4px 7px;border-radius:999px;background:var(--tom);font:800 11.5px/1 var(--f-forte);font-variant-numeric:tabular-nums}
+.pf-pagina [data-perfil] .pf-pct{color:var(--tom-tinta);font:800 11.5px/1 var(--f-forte)}
+.pf-medidor{display:grid;gap:7px;margin:12px 0 4px}
+.pf-pagina .pf-medidor .pf-medida{display:flex;justify-content:space-between;font:600 13px/1.3 var(--f-texto)}
+.pf-medidor-barra{display:block;height:8px;overflow:hidden;border-radius:8px;background:color-mix(in srgb,var(--tom) 20%,var(--pf-bg))}
+.pf-medidor-barra i{display:block;width:var(--p,0%);height:100%;border-radius:8px;background:var(--tom)}
+.pf-pagina :is(.gm-semana,.pf-protocolo-barra){height:8px;border-radius:8px}
+.pf-pagina .gm-semana{background:color-mix(in srgb,var(--pf-semente) 20%,var(--pf-bg))}
+.pf-pagina .gm-semana i{background:var(--pf-semente)}
+.pf-pagina .pf-protocolo-barra{background:color-mix(in srgb,var(--pf-protocolo) 20%,var(--pf-bg))}
+.pf-pagina .pf-protocolo-barra i{background:var(--pf-protocolo)}
+.pf-pagina .pf-protocolo-topo{align-items:center}
+.pf-pagina .pf-protocolo-topo .pf-medida{flex:none}
+
+/* ---------- Critérios sob demanda ---------- */
+.gm-regras ul{display:grid;margin:12px 0 0;padding:0;list-style:none}
+.gm-regras li{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:9px 0;border-bottom:1px solid var(--linha);color:var(--texto-corpo);font:500 14.5px/1.35 var(--f-texto)}
+.gm-regras li b{color:#86EFAC;font:800 14px/1 var(--f-forte,inherit)}
+.pf-pagina .pf-card p.pf-cofre-legenda{margin:0 0 14px;font-size:14px;line-height:1.5}
+
+/* ---------- Card focal: próximo passo e Contraponto ---------- */
+.pf-pilula-ambar{display:inline-block;padding:5px 9px;border-radius:999px;background:linear-gradient(180deg,#FFC800,#F59E0B);color:#111827;font:800 10.5px/1.1 var(--f-forte);letter-spacing:.05em;text-transform:uppercase}
+.pf-pagina .pf-card.pf-passo{border-color:rgba(255,255,255,.26);background:linear-gradient(180deg,var(--pf-accent-forte),color-mix(in srgb,var(--pf-accent-forte) 82%,#000));box-shadow:inset 0 1px 0 rgba(255,255,255,.3),0 5px 0 color-mix(in srgb,var(--pf-accent-forte) 48%,#000),0 20px 38px rgba(0,0,0,.42)}
+.pf-passo-topo{display:flex;align-items:flex-start;gap:14px}
+.pf-passo-tit{display:grid;justify-items:start;gap:7px;min-width:0}
+.pf-pagina [data-perfil] .pf-passo p{color:#fff}
+.pf-pagina [data-perfil] .pf-passo p.pf-rotulo{margin:0;color:#fff;font-size:10.5px;letter-spacing:.1em}
+.pf-pagina .pf-passo h3{margin:0;font-size:21px;line-height:1.18;text-wrap:balance}
+.pf-pagina .pf-passo>p{margin-top:12px}
+.pf-pagina :is(.pf-passo,.pf-cp) .pf-lente-pergunta{margin-top:16px;padding:14px 16px;border:1px solid rgba(255,255,255,.24);border-radius:12px;background:rgba(5,10,22,.3);color:#fff}
+.pf-pagina [data-perfil] .pf-cta{--labio-bt:#B45309;width:100%;margin-top:16px;border-color:#FFE27A;background:linear-gradient(180deg,#FFC800,#F59E0B);color:#111827;font:800 15px/1.15 var(--f-forte);letter-spacing:.03em;text-transform:uppercase;text-align:center}
+.pf-pagina [data-perfil] .pf-cta:hover{background:linear-gradient(180deg,#FFD23A,#F8AB24);color:#111827}
+.pf-seta{font-size:1.15em;line-height:1}
+.pf-pagina .pf-passo .an-btn:not(.pf-cta){border-color:rgba(255,255,255,.4);background:#fff;color:#111827;--labio-bt:rgba(0,0,0,.42)}
+.pf-pagina .pf-passo textarea{border-color:rgba(255,255,255,.34);background:rgba(5,10,22,.55);color:#fff}
+.pf-pagina .pf-passo textarea::placeholder{color:rgba(255,255,255,.78)}
+.pf-pagina .pf-passo textarea:focus{outline-color:#FFC800}
+@media (min-width:900px){.pf-pagina [data-perfil] .pf-cta{width:auto;padding-inline:28px}}
+
+/* Retrato do Contraponto. As artes são de corpo inteiro (3:4): o zoom enquadra o rosto a partir do topo */
+.pf-retrato{position:relative;flex:none;display:grid;place-items:center;width:64px;height:64px;overflow:hidden;border:2px solid #FFC44D;border-radius:14px;background:#0B1120;box-shadow:0 0 14px rgba(255,190,50,.42),0 3px 0 #8A4B05}
+.pf-retrato img{display:block;width:100%;height:100%;object-fit:cover;object-position:top center;transform:scale(2.1);transform-origin:50% 24%}
+.pf-retrato[data-filosofo="peirce"] img{transform-origin:64% 24%}
+.pf-retrato[data-filosofo="hipatia"] img{transform-origin:53% 12%}
+.pf-retrato[data-filosofo="hume"] img{transform-origin:55% 18%}
+.pf-retrato.sem-foto{background:radial-gradient(circle at 35% 28%,#3A2A0C,#0B1120 78%)}
+.pf-retrato.sem-foto span{color:#FFD466;font:700 23px/1 var(--f-titulo);letter-spacing:.02em}
+@media (min-width:900px){.pf-passo-topo .pf-retrato{width:72px;height:72px}}
+.pf-cp-id{display:flex;align-items:center;gap:12px;margin:14px 0 4px}
+.pf-cp-id .pf-retrato{width:56px;height:56px}
+.pf-cp-id>div{display:grid;justify-items:start;gap:5px}
+.pf-cp-id strong{color:#fff;font:700 18px/1.15 var(--f-titulo)}
+.pf-cp>.pf-cp-id{margin-top:4px}
+.pf-cp .pf-cp-resposta>.pf-cp-id{display:none}
+
+/* ---------- Selos, Expedições, Cadência ---------- */
+.pf-pagina .pf-selo{border-color:var(--borda-luz);background:color-mix(in srgb,var(--pf-bg) 60%,var(--pf-surface));color:var(--texto-corpo);box-shadow:inset 0 1px 0 rgba(255,255,255,.1),0 3px 0 var(--labio)}
+.pf-pagina .pf-selo.ativo{border-color:color-mix(in srgb,var(--pf-selo) 70%,transparent);background:linear-gradient(170deg,color-mix(in srgb,var(--pf-selo) 30%,var(--pf-surface)),var(--pf-surface) 78%);box-shadow:inset 0 1px 0 rgba(255,255,255,.2),0 3px 0 #4C1D86}
+.pf-pagina .pf-selo:active{transform:translateY(2px);box-shadow:inset 0 1px 0 rgba(255,255,255,.1),0 1px 0 var(--labio)}
+.pf-pagina .pf-selo strong{color:#fff}
+.pf-pagina .pf-selo-icone svg:not(.i3d){background:rgba(255,255,255,.09);stroke:#C6D2E6}
+.pf-pagina .pf-selo-estado{padding:4px 8px;border:1px solid rgba(255,255,255,.24);border-radius:999px;color:var(--texto-corpo);font-weight:600;font-size:11.5px}
+.pf-pagina .pf-selo.ativo .pf-selo-estado{border-color:transparent;background:#7E22CE;color:#fff}
+.pf-selo-criterio b{display:block;margin-top:5px;color:#fff;font-weight:600}
+.pf-pagina .gm-exp-estado{border-color:transparent;background:#F59E0B;color:#1C1917;font-weight:600}
+.pf-pagina .gm-exp.ativa .gm-exp-estado{border-color:transparent;background:var(--pf-accent-forte);color:#fff}
+.pf-pagina .gm-exp.concluida .gm-exp-estado{border-color:transparent;background:#22C55E;color:#052E16}
+.pf-pagina .pf-semana i{height:12px;background:rgba(255,255,255,.26)}
+.pf-pagina .pf-semana.futura i{background:rgba(255,255,255,.13)}
+.pf-pagina .pf-regua-trilho{height:7px;background:rgba(255,255,255,.14)}
+.pf-pagina .pf-marcos li{color:var(--texto-corpo)}
+.pf-pagina .pf-desfechos span{border-color:rgba(255,255,255,.24);background:var(--pf-surface-2);color:#fff}
+
+@media (min-width:900px){
+  .pf-pagina .pf-bento{gap:14px;margin-top:22px}
+  .pf-pagina .pf-bento-card{padding:16px}
+  .pf-pagina .pf-bento-card strong{font-size:22px}
+  .pf-bento-pct{font-size:11px;padding:4px 7px}
+}
+@media (prefers-reduced-motion:reduce){
+  .pf-pagina :is(.an-btn,.an-btn-2,.pf-palco-bt,.pf-bento-card,.pf-selo,.pf-aba,.pf-filtro,.gm-como-bt,.botao-som):active{transform:none!important}
+  .pf-pagina .pf-abas-ind{translate:none!important}
+}
+.pf-pagina .gm-saldo{align-items:center;flex-wrap:wrap;gap:6px 12px}
+.pf-pagina .gm-saldo>*{white-space:nowrap}
+.pf-pagina .pf-abas-wrap{margin-top:8px}
+/* No Palco, os botões neutros puxam para a cor da lente (sem azul solto nas lentes quentes) */
+.pf-pagina :is(.pf-palco-stories,.pf-palco .pf-som){background:color-mix(in srgb,var(--pf-accent-forte) 26%,#1C2740)}
+.pf-pagina .pf-palco .nz-dica{color:var(--texto-corpo)}
