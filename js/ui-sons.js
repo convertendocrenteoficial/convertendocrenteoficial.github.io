@@ -42,3 +42,18 @@ export function somConquista() {
     [587.33, 739.99, 880].forEach((freq, i) => tom({ freq, dur: 0.17 - i * 0.018, vol: 0.025, ataque: 0.008, ini: i * 0.018 }));
   });
 }
+
+/** Semente ganha (~1,6 s), no ritmo da animação de js/semente-festa.js: cai, quica, brota e brilha. */
+export function somSemente(parado = false) {
+  soar((tom) => {
+    const b = parado ? 0 : 1.05; // sem movimento, só o acorde do broto
+    if (!parado) {
+      tom({ freq: 880, ate: 330, dur: 0.42, vol: 0.016, ataque: 0.05 }); // queda
+      tom({ freq: 196, ate: 98, dur: 0.16, vol: 0.07, ini: 0.45 }); // toque no chão
+      tom({ freq: 262, ate: 175, dur: 0.09, vol: 0.03, ini: 0.84 }); // quique
+      tom({ freq: 330, ate: 784, tipo: "triangle", dur: 0.26, vol: 0.022, ini: 0.86, ataque: 0.04 }); // broto subindo
+    }
+    [587.33, 739.99, 880, 1174.66].forEach((freq, i) => tom({ freq, dur: 0.55 - i * 0.05, vol: 0.022, ataque: 0.008, ini: b + i * 0.075 }));
+    [2349.32, 2959.96, 3520].forEach((freq, i) => tom({ freq, dur: 0.16, vol: 0.008, ataque: 0.004, ini: b + 0.32 + i * 0.07 })); // brilho
+  });
+}

@@ -1180,6 +1180,7 @@ async function carregarAdmin() {
     buscarConteudos().then((cs) =>
       montarPainelAdmin(elAdminGamificacao, {
         debates: cs.filter((c) => c.tipo === "analise_debate").map((c) => ({ slug: c.slug, titulo: c.titulo })),
+        turmas: acesso?.turmas || [],
         tituloDe: (s) => cs.find((c) => c.slug === s)?.titulo || s,
       })
     );
@@ -1440,7 +1441,7 @@ async function carregarGamificacao() {
   sincronizarJornada();
   const cs = await buscarConteudos();
   const tituloDe = (s) => cs.find((c) => c.slug === s)?.titulo || s;
-  await Promise.all([montarDestaquesMesa(elDestaques, { tituloDe }), montarPautas(elPautas)]);
+  await Promise.all([montarDestaquesMesa(elDestaques, { tituloDe }), montarPautas(elPautas, { turmaDe: (id) => (acesso?.liberadas?.size > 1 ? nomeTurma(id) : "") })]);
   if (irParaPautas && elPautas && !elPautas.hidden) {
     irParaPautas = false;
     elPautas.scrollIntoView({ behavior: "smooth", block: "start" });

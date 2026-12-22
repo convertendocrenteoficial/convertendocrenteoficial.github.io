@@ -13,9 +13,12 @@ O que mudou em cada envio, do mais novo pro mais antigo.
 - Microcalibração: confiança de 50% a 100%, igual à Anamnese. Fontes citadas ao lado das afirmações (Pew 2025 e Koenig 2012).
 - Textos: a aba Acervo do app virou Biblioteca; selo "Volta ao Espelho"; "gabarito" virou "referência"; promessas de checagem e de dados ajustadas em O Fruto, A proposta e Perguntas; Privacidade com a parte 12, "A sua jornada no app".
 - Análise do Debate 3: a home e O Fruto dizem que ela é da turma da Semente (antes davam a entender que qualquer visitante lia), e o link da home abre direto nela.
+- Semente de boas-vindas: todo membro aprovado em uma turma ganha 1 Semente, uma única vez, e já pode votar no próximo debate temático.
+- Festa da Semente: animação 3D com som cada vez que o membro ganha Sementes. A semente cai, quica, brota e voa até "Perfil". Segue o botão Som e o "Reduzir movimento" do aparelho.
+- Votação por turma: cada tema pertence a uma turma, só ela vê e só ela vota. Os Destaques da Mesa seguem a turma da análise. Com mais de uma turma, o cadastro de temas pergunta para qual delas é.
 - Pedido de turma: confirmação de 18 anos ou mais.
-- Banco: supabase/migrations/20261222120000_checkup.sql (rodar no SQL Editor). O site funciona antes e depois dela.
-- Arquivos: js/auth.js, js/anamnese.js, js/perfil-dados.js, js/meu-perfil.js, js/gamificacao.js, js/telemetria.js, js/leitor-percurso.js, js/conteudos-membros.js, js/tour-onboarding.js, navegacao.js, conteudos.json, perfil.css, membros.css, index.html, o-fruto.html, proposta.html, perguntas.html, privacidade.html, sw.js, docs/, HISTORICO.md.
+- Banco: supabase/migrations/20261222120000_checkup.sql e 20261222180000_boas_vindas_e_turmas.sql (rodar no SQL Editor). O site funciona antes e depois dela.
+- Arquivos: js/auth.js, js/anamnese.js, js/perfil-dados.js, js/meu-perfil.js, js/gamificacao.js, js/telemetria.js, js/leitor-percurso.js, js/conteudos-membros.js, js/tour-onboarding.js, js/semente-festa.js, js/ui-sons.js, js/modo-membro-novo.js, css/semente-festa.css, conteudos.html, meu-perfil.html, navegacao.js, conteudos.json, perfil.css, membros.css, index.html, o-fruto.html, proposta.html, perguntas.html, privacidade.html, sw.js, docs/, HISTORICO.md.
 
 ## 22/12/2026: Ver como membro novo, só para o administrador (PR G)
 

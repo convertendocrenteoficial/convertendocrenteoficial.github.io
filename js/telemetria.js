@@ -8,6 +8,7 @@
 // - Os marcos de debate seguem a ponte de checkpoints (docs/ponte-checkpoints.md).
 
 import { getClient, getState } from "./auth.js";
+import { festejarSemente } from "./semente-festa.js";
 import { progressoDaConta, conciliarProgresso, marcarEnviado } from "./leitor-percurso.js";
 
 export const TIPOS_EVENTO = [
@@ -110,7 +111,10 @@ export async function creditarSemente(motivo, referencia, delta) {
       if (semBanco(error)) indisponivel = true;
       return null;
     }
-    if (data?.creditada) avisar();
+    if (data?.creditada) {
+      festejarSemente(motivo, delta);
+      avisar();
+    }
     return data || null;
   } catch (_) {
     return null;
@@ -159,6 +163,13 @@ export async function sincronizarJornada() {
     const doBanco = await client.from("eventos_jornada").select("tipo,alvo,criado_em").eq("user_id", uid).order("criado_em", { ascending: false }).limit(1000);
     if (!doBanco.error) conciliarProgresso(doBanco.data || []);
 
+    // Semente de boas-vindas: o banco dá uma só vez, a quem já tem turma liberada.
+    const bv = await client.rpc("receber_semente_boas_vindas");
+    if (!bv.error && Number(bv.data) > 0) {
+      festejarSemente("boas_vindas", Number(bv.data));
+      avisar();
+    }
+
     const prog = progressoDaConta();
     for (const [slug, deb] of Object.entries(prog)) {
       if (!RX_REF.test(slug)) continue;
@@ -177,6 +188,20 @@ export async function sincronizarJornada() {
     // Sementes que colegas mandaram quando a semana já estava no teto.
     const pend = await client.rpc("creditar_sementes_recebidas");
     if (!pend.error && Number(pend.data) > 0) avisar();
+    await festejarRecebidas(client, uid);
+  } catch (_) {}
+}
+
+// Semente enviada por um colega entra direto no banco: a festa acontece quando a pessoa abre o app.
+async function festejarRecebidas(client, uid) {
+  const { data, error } = await client.from("sementes_ledger").select("id").eq("user_id", uid).eq("motivo", "semente_recebida").limit(500);
+  if (error) return;
+  const chave = `cc-jornada-recebidas-${uid}`;
+  const total = (data || []).length;
+  try {
+    const vistas = Number(localStorage.getItem(chave)) || 0;
+    if (total !== vistas) localStorage.setItem(chave, String(total));
+    if (total > vistas) festejarSemente("semente_recebida", total - vistas);
   } catch (_) {}
 }
 

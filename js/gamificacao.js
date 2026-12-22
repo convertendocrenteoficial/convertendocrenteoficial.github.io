@@ -227,6 +227,7 @@ function cardBase(classe, ...filhos) {
 }
 
 const REGRAS_SEMENTES = [
+  ["Boas-vindas à turma", 1],
   ["Bloco 1 do debate", 1],
   ["Bloco 2 do debate", 1],
   ["Espelho + Protocolo", 1],
@@ -505,14 +506,14 @@ const MOTIVO_VOTO = {
   quantidade_invalida: "Escolha de 1 a 10 Sementes.",
 };
 
-export async function montarPautas(caixa) {
+export async function montarPautas(caixa, { turmaDe = () => "" } = {}) {
   if (!caixa) return;
   caixa.hidden = true;
   if (!(await gamificacaoDisponivel())) return;
   const client = getClient();
   const uid = getState().user?.id;
   const [p, v, l] = await Promise.all([
-    client.from("pautas_votacao").select("id,titulo,tipo,descricao,criado_em").eq("ativa", true).order("criado_em", { ascending: false }),
+    client.from("pautas_votacao").select("*").eq("ativa", true).order("criado_em", { ascending: false }),
     client.from("pautas_votos").select("pauta_id,sementes").eq("user_id", uid),
     client.from("sementes_ledger").select("delta").eq("user_id", uid),
   ]);
@@ -565,7 +566,7 @@ export async function montarPautas(caixa) {
     const art = el(
       "article",
       { class: "gm-pauta" },
-      el("span", { class: "gm-pauta-tipo", text: pauta.tipo === "livro" ? "Livro" : "Debate" }),
+      el("span", { class: "gm-pauta-tipo", text: turmaDe(pauta.turma_id) || (pauta.tipo === "livro" ? "Livro" : "Debate") }),
       el("h3", { text: pauta.titulo }),
       pauta.descricao ? el("p", { text: pauta.descricao }) : null,
       meu,
@@ -656,17 +657,18 @@ function pulso(r, tituloDe) {
   );
 }
 
-function blocoPautasAdmin(client, recarregar) {
+function blocoPautasAdmin(client, turmas, recarregar) {
+  const turma = el("select", { "aria-label": "Turma que vota" }, ...turmas.map((t) => el("option", { value: t.id, text: t.nome })));
   const titulo = el("input", { type: "text", maxlength: "160", required: true, "aria-label": "Título da pauta", placeholder: "Ex.: Debate 04 · Milagres e evidência" });
   const desc = el("textarea", { rows: "2", maxlength: "600", "aria-label": "Descrição curta (opcional)", placeholder: "Descrição curta (opcional)" });
   const msg = el("p", { class: "gm-msg", role: "status" });
   const publicar = el("button", { type: "submit", class: "btn-admin btn-aprovar", text: "Publicar pauta" });
-  const form = el("form", { class: "gm-form" }, titulo, desc, publicar, msg);
+  const form = el("form", { class: "gm-form" }, turmas.length > 1 ? turma : null, titulo, desc, publicar, msg);
   form.addEventListener("submit", async (e) => {
     e.preventDefault();
     if (titulo.value.trim().length < 3) return (msg.textContent = "Escreva um título.");
     publicar.disabled = true;
-    const { error } = await client.from("pautas_votacao").insert({ titulo: titulo.value.trim(), tipo: "debate", descricao: desc.value.trim() || null });
+    const { error } = await client.from("pautas_votacao").insert({ titulo: titulo.value.trim(), tipo: "debate", descricao: desc.value.trim() || null, turma_id: Number(turma.value) || null });
     publicar.disabled = false;
     if (error) return (msg.textContent = traduzirErro(error));
     titulo.value = "";
@@ -740,7 +742,7 @@ function blocoDestaquesAdmin(client, debates, recarregar) {
 /**
  * Painel do admin no topo da aba #admin. `debates`: [{slug, titulo}] de public.conteudos.
  */
-export async function montarPainelAdmin(caixa, { debates = [], tituloDe = (s) => s } = {}) {
+export async function montarPainelAdmin(caixa, { debates = [], turmas = [], tituloDe = (s) => s } = {}) {
   if (!caixa || getState().role !== "admin") return;
   const client = getClient();
   caixa.replaceChildren(el("p", { class: "vazio", text: "Carregando o Pulso da Comunidade…" }));
@@ -750,12 +752,19 @@ export async function montarPainelAdmin(caixa, { debates = [], tituloDe = (s) =>
     );
     return;
   }
-  const recarregar = () => montarPainelAdmin(caixa, { debates, tituloDe });
+  const recarregar = () => montarPainelAdmin(caixa, { debates, turmas, tituloDe });
   const [r, p, d] = await Promise.all([
     client.rpc("resumo_retencao_admin"),
     client.from("pautas_votacao").select("*").order("criado_em", { ascending: false }).limit(30),
     client.from("destaques_mesa").select("*").order("criado_em", { ascending: false }).limit(40),
   ]);
+
+  // Com mais de uma turma, o Pulso mostra de quem é cada pauta.
+  if (turmas.length > 1)
+    for (const x of r.data?.pautas || []) {
+      const t = turmas.find((y) => y.id === (p.data || []).find((z) => z.id === x.id)?.turma_id);
+      if (t) x.titulo = `${x.titulo} · ${t.nome}`;
+    }
 
   const alternar = (tabela, linha, campo) =>
     el("button", {
@@ -776,7 +785,7 @@ export async function montarPainelAdmin(caixa, { debates = [], tituloDe = (s) =>
     });
 
   const listaPautas = (p.data || []).map((x) =>
-    el("li", { class: "gm-admin-item" }, el("div", {}, el("strong", { text: x.titulo }), el("small", { text: `${x.tipo === "livro" ? "Livro" : "Debate"} · ${x.ativa ? "votação aberta" : "encerrada"}` })), alternar("pautas_votacao", x, "ativa"))
+    el("li", { class: "gm-admin-item" }, el("div", {}, el("strong", { text: x.titulo }), el("small", { text: `${turmas.find((t) => t.id === x.turma_id)?.nome || "Todas as turmas"} · ${x.ativa ? "votação aberta" : "encerrada"}` })), alternar("pautas_votacao", x, "ativa"))
   );
   const listaDestaques = (d.data || []).map((x) =>
     el(
@@ -793,8 +802,8 @@ export async function montarPainelAdmin(caixa, { debates = [], tituloDe = (s) =>
       "section",
       { class: "gm-admin-bloco", "aria-labelledby": "gm-pautas-t" },
       el("h3", { id: "gm-pautas-t", text: "Pautas de votação" }),
-      el("p", { class: "gm-sub", text: "Aqui a turma escolhe o próximo debate temático com Sementes, sem ver placar. O tema do livro sai da enquete no Avisos, com voto de toda a comunidade." }),
-      blocoPautasAdmin(client, recarregar),
+      el("p", { class: "gm-sub", text: "Cada turma escolhe o próximo debate temático com Sementes, sem ver placar. O tema do livro sai da enquete no Avisos, com voto de toda a comunidade." }),
+      blocoPautasAdmin(client, turmas, recarregar),
       listaPautas.length ? el("ul", { class: "gm-admin-lista" }, ...listaPautas) : null
     ),
     el(

@@ -1,0 +1,27 @@
+/* Festa da Semente (js/semente-festa.js): camada por cima da página, sem bloquear a leitura */
+.sf-festa{position:fixed;inset:0;z-index:2147483000;display:grid;place-content:center;justify-items:center;pointer-events:none;color:#F5F3EF;animation:sf-entra .28s ease-out both}
+.sf-luz{position:absolute;inset:0;background:radial-gradient(ellipse 62vmax 34vmax at 50% 53%,rgba(8,14,11,.96) 0,rgba(8,13,11,.93) 58%,rgba(8,11,12,.6) 82%,rgba(8,10,12,.42) 100%)}
+.sf-luz::after{content:"";position:absolute;left:50%;top:44%;width:340px;height:340px;margin:-170px 0 0 -170px;border-radius:50%;background:radial-gradient(circle,rgba(74,222,128,.42),rgba(34,197,94,.12) 45%,transparent 68%);opacity:0;animation:sf-halo 2.4s 1s ease-out both}
+.sf-palco{position:relative;width:260px;height:260px;pointer-events:auto}
+.sf-palco canvas{display:block;width:100%;height:100%}
+.sf-palco .i3d{display:block;width:150px;height:150px;margin:55px auto}
+.sf-palco i{position:absolute;left:50%;top:50%;width:var(--t);height:calc(var(--t)*1.7);margin:-6px 0 0 -4px;border-radius:90% 10% 90% 10%;background:linear-gradient(135deg,#D9F99D,#22C55E 60%,#15803D);opacity:0;animation:sf-folha 1.25s var(--d) cubic-bezier(.16,.8,.3,1) both}
+.sf-palco i:nth-of-type(3n){border-radius:50%;height:var(--t);background:radial-gradient(circle at 35% 30%,#FFF7D6,#FBBF24 55%,#B45309)}
+.sf-texto{position:relative;max-width:min(84vw,340px);margin-top:-6px;text-align:center;pointer-events:auto;animation:sf-sobe .5s 1.05s cubic-bezier(.2,1.3,.4,1) both}
+.sf-texto strong{display:block;font:600 34px/1.1 var(--f-titulo);color:#DCFCE7;text-shadow:0 2px 0 #14532D,0 10px 26px rgba(34,197,94,.45)}
+.sf-texto p{margin:10px 0 0;font:500 15.5px/1.45 var(--f-texto);color:#F5F3EF}
+.sf-festa.sai{animation:sf-sai .6s ease-in both}
+.sf-festa.sai .sf-texto{opacity:0;transition:opacity .2s;animation:none}
+.sf-festa.voa{animation-timing-function:step-end}
+.sf-festa.voa .sf-luz{opacity:0;transition:opacity .4s}
+.sf-festa.voa .sf-palco{transform:translate(var(--vx),var(--vy)) scale(.1);transition:transform .56s cubic-bezier(.5,-.15,.8,.55)}
+.sf-chegou svg{animation:sf-pulo .6s cubic-bezier(.2,1.6,.4,1)}
+.sf-chegou{color:#4ADE80!important}
+.sf-festa.parada .sf-texto,.sf-festa.parada .sf-luz::after{animation:none}
+@keyframes sf-entra{from{opacity:0}}
+@keyframes sf-sai{to{opacity:0}}
+@keyframes sf-halo{0%{opacity:0;transform:scale(.4)}25%{opacity:1;transform:scale(1.12)}100%{opacity:.75;transform:scale(1)}}
+@keyframes sf-sobe{from{opacity:0;transform:translateY(18px) scale(.8)}}
+@keyframes sf-folha{0%{opacity:0;transform:translate3d(0,20px,0) rotate(0) scale(.2)}18%{opacity:1}100%{opacity:0;transform:translate3d(var(--x),calc(var(--y) + 26px),0) rotate(var(--g)) rotateX(220deg) scale(1)}}
+@keyframes sf-pulo{0%{transform:none}40%{transform:scale(1.35)}100%{transform:none}}
+@media print{.sf-festa{display:none}}

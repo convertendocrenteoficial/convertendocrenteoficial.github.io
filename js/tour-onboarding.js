@@ -146,7 +146,7 @@ const audioLiberado = () => navigator.userActivation?.hasBeenActive ?? true;
 // A tela está livre para o tour? (sem vídeo da Lente, sem outra janela aberta, sem ninguém escrevendo)
 const telaLivre = () =>
   !document.hidden &&
-  !document.querySelector("dialog[open],.nz-revela,.pf-chegando") &&
+  !document.querySelector("dialog[open],.nz-revela,.pf-chegando,.sf-festa") &&
   !document.activeElement?.matches("input,textarea,select");
 
 /** Espera `atraso` ms e a tela ficar livre; então chama `abrir`. */
