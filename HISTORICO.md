@@ -2,6 +2,11 @@
 
 O que mudou em cada envio, do mais novo pro mais antigo.
 
+## 22/12/2026: Tour diz "cerca de 3 minutos"
+
+- O último passo do tour de boas-vindas agora fala em 3 minutos, igual à página da Anamnese. Cache do app atualizado (VERSAO v57).
+- Arquivos: js/tour-onboarding.js, sw.js, HISTORICO.md.
+
 ## 22/12/2026: Tour guiado do primeiro acesso e Selo de Verificado (PR F)
 
 - Tour de boas-vindas (6 passos) para o membro que ainda não fez a Anamnese: apresenta Acervo, Caderno, Régua e Perfil com uma moldura de luz que desliza de um para o outro, e termina no botão que abre a Anamnese. Antes, o primeiro acesso caía direto na Anamnese. "Explorar primeiro", Pular, × e ESC deixam a pessoa no Acervo.
