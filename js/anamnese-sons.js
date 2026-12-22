@@ -1,10 +1,12 @@
-// Motor sonoro da Anamnese: trilha ambiente que evolui por etapa e efeitos próprios, tudo sintetizado
+// Motor sonoro da Anamnese: trilha acústica que evolui por etapa e efeitos próprios, tudo sintetizado
 // na hora (Web Audio, sem arquivos). Usa o mesmo contexto, volume geral e botão "Som" de js/sons.js.
 //
 // Regras de áudio:
 // - Nada soa antes de um toque real (exigência do Safari no iPhone). A trilha fica "pedida" e só começa
 //   quando o contexto destrava no primeiro toque.
 // - "Som" desligado: os efeitos calam na hora e a trilha some em 0,5 s, sem estalo.
+// - A trilha é só corda, martelo e madeira: toda nota nasce de um toque e decai sozinha. Nada de som contínuo,
+//   vibrato ou filtro ressonante (lembram sopro e órgão), e nunca mais de VOZES notas ao mesmo tempo.
 // - Aba ou app em segundo plano: tudo cala e o contexto é suspenso; na volta, a trilha recomeça com fade.
 // Tudo está em Ré maior pentatônica (ré, mi, fá#, lá, si): qualquer efeito combina com qualquer acorde.
 
@@ -13,41 +15,57 @@ import { audio, somLigado } from "./sons.js";
 const GANHO_TRILHA = 0.075; // teto do volume da trilha (nunca passar de 0.08)
 const ENTRADA = 1.2;
 const SAIDA = 0.5;
-const PASSO = 0.5; // segundos por nota do arpejo
-const PASSOS_POR_ACORDE = 16;
+const VOZES = 3; // máximo de notas da trilha soando juntas
+const PASSOS_POR_COMPASSO = 8;
 
 const N = {
-  B2: 123.47, D3: 146.83, E3: 164.81, Fs3: 185, G3: 196, A3: 220, B3: 246.94, D4: 293.66, E4: 329.63, Fs4: 369.99,
+  D2: 73.42, G2: 98, A2: 110, B2: 123.47, D3: 146.83, E3: 164.81, Fs3: 185, G3: 196, A3: 220, B3: 246.94, D4: 293.66, E4: 329.63, Fs4: 369.99,
   G4: 392, A4: 440, B4: 493.88, D5: 587.33, E5: 659.25, Fs5: 739.99, A5: 880, B5: 987.77, D6: 1174.66, Fs6: 1479.98, A6: 1760,
 };
 
-// Clima de cada etapa: dois acordes que se alternam, arpejo (null = pausa), brilho do filtro (Hz) e pulso.
+// Clima de cada etapa: duração do passo (s) e 4 compassos de 8 passos. Cada nota é [passo, instrumento, nota, força];
+// o que não está escrito é silêncio, e ele faz parte do arranjo. Notas em ordem de passo.
 const CALMO = {
-  acordes: [[N.D3, N.A3, N.D4, N.E4], [N.B2, N.Fs3, N.B3, N.D4]],
-  arpejo: [N.D4, null, null, N.A4, null, null, N.E4, null, null, null, N.Fs4, null, null, N.A3, null, null],
-  filtro: 900,
+  passo: 0.56,
+  compassos: [
+    [[0, "piano", N.D3, 0.9], [2, "violao", N.A3, 0.8], [3, "violao", N.D4, 0.85], [5, "violao", N.Fs4, 0.75]],
+    [[2, "violao", N.E4, 0.7], [4, "violao", N.A3, 0.65]],
+    [[0, "piano", N.B2, 0.9], [2, "violao", N.Fs3, 0.8], [3, "violao", N.B3, 0.8], [5, "violao", N.D4, 0.75]],
+    [[1, "piano", N.A3, 0.6], [4, "violao", N.E4, 0.65]],
+  ],
 };
 const CLIMAS = [
   CALMO, // convite
-  CALMO, // 1 · Ritmo: calmo e curioso
+  CALMO, // 1 · Ritmo: violão lento e piano bem espaçado
   {
-    // 2 · Hábitos: a nona e a sexta abrem o acorde
-    acordes: [[N.D3, N.A3, N.E4, N.Fs4, N.B4], [N.G3, N.D4, N.Fs4, N.B4]],
-    arpejo: [N.D4, null, N.A4, null, N.B4, null, N.Fs4, null, null, N.E4, null, N.A4, null, null, N.D5, null],
-    filtro: 1050,
+    // 2 · Hábitos: entra o contrabaixo na cabeça do compasso
+    passo: 0.5,
+    compassos: [
+      [[0, "baixo", N.D2, 0.9], [1, "violao", N.A3, 0.8], [2, "violao", N.E4, 0.75], [3, "violao", N.Fs4, 0.85]],
+      [[0, "baixo", N.B2, 0.75], [1, "violao", N.Fs3, 0.8], [2, "violao", N.B3, 0.75], [3, "violao", N.D4, 0.85], [6, "piano", N.Fs3, 0.6]],
+      [[0, "baixo", N.G2, 0.85], [1, "violao", N.B3, 0.8], [2, "violao", N.D4, 0.75], [3, "violao", N.Fs4, 0.85], [6, "violao", N.B4, 0.6]],
+      [[0, "baixo", N.A2, 0.8], [2, "piano", N.E3, 0.65], [4, "violao", N.A3, 0.7]],
+    ],
   },
   {
-    // 3 · Calibração: base menor e um pulso discreto de foco
-    acordes: [[N.B2, N.Fs3, N.B3, N.E4], [N.E3, N.B3, N.D4, N.Fs4]],
-    arpejo: [N.B3, null, N.Fs4, null, N.E4, null, N.Fs4, null, N.B3, null, N.D4, null, N.E4, null, null, null],
-    filtro: 1150,
-    pulso: true,
+    // 3 · Calibração: dedilhado mais rítmico, com toques de kalimba
+    passo: 0.4,
+    compassos: [
+      [[0, "baixo", N.B2, 0.8], [0, "violao", N.Fs3, 0.8], [2, "violao", N.B3, 0.75], [3, "violao", N.D4, 0.7], [4, "violao", N.Fs4, 0.85], [6, "violao", N.B3, 0.65]],
+      [[0, "baixo", N.G2, 0.8], [0, "violao", N.D4, 0.75], [2, "violao", N.B3, 0.7], [4, "violao", N.E4, 0.8], [6, "kalimba", N.Fs5, 0.8]],
+      [[0, "baixo", N.B2, 0.8], [0, "violao", N.Fs3, 0.8], [2, "violao", N.B3, 0.75], [3, "violao", N.D4, 0.7], [4, "violao", N.Fs4, 0.85], [6, "violao", N.D4, 0.65]],
+      [[0, "baixo", N.A2, 0.8], [0, "violao", N.E4, 0.7], [2, "violao", N.A3, 0.65], [4, "kalimba", N.B5, 0.65]],
+    ],
   },
   {
-    // 4 · Compromisso: resolução luminosa
-    acordes: [[N.D3, N.A3, N.Fs4, N.A4, N.D5], [N.G3, N.D4, N.G4, N.B4]],
-    arpejo: [N.D4, N.Fs4, N.A4, null, N.D5, null, N.A4, null, N.D4, N.Fs4, N.B4, null, N.A4, null, N.Fs4, null],
-    filtro: 1400,
+    // 4 · Compromisso: acordes abertos, rasgados devagar com o polegar, e piano
+    passo: 0.56,
+    compassos: [
+      [[0, "violao", N.D3, 0.8], [0.14, "violao", N.A3, 0.7], [0.28, "violao", N.Fs4, 0.8], [4, "piano", N.D4, 0.65]],
+      [[0, "violao", N.G2, 0.8], [0.14, "violao", N.D4, 0.7], [0.28, "violao", N.B4, 0.7], [4, "piano", N.G3, 0.7]],
+      [[0, "violao", N.B2, 0.8], [0.14, "violao", N.Fs3, 0.7], [0.28, "violao", N.D4, 0.8], [4, "piano", N.A3, 0.65], [6, "violao", N.Fs4, 0.6]],
+      [[0, "violao", N.D3, 0.8], [0.14, "violao", N.A3, 0.7], [0.28, "violao", N.E4, 0.75], [3, "piano", N.D3, 0.7]],
+    ],
   },
 ];
 
@@ -203,36 +221,80 @@ export function somRevelacaoDossie() {
   });
 }
 
+/* ---------- instrumentos da trilha ---------- */
+// Cada nota é calculada uma vez e guardada: soma de harmônicos que decaem sozinhos, os agudos antes dos graves,
+// como numa corda ou lâmina de verdade. Parcial: [múltiplo da nota, volume, tempo de queda em s].
+// "toque" é o ruído mínimo do dedo ou do feltro no ataque. "corte" é o passa-baixas do instrumento, em Hz.
+const INSTRUMENTOS = {
+  // Corda de nylon puxada a 1/4 do comprimento.
+  violao: {
+    dur: 2.4, ataque: 0.008, toque: 0.05, corte: 1200, vol: 0.62,
+    parciais: [1, 2, 3, 5, 6, 7].map((n) => [n * Math.sqrt(1 + 0.00005 * n * n), Math.abs(Math.sin((n * Math.PI) / 4)) / n ** 1.5, 0.62 / (1 + 0.3 * (n - 1))]),
+  },
+  piano: { dur: 2.8, ataque: 0.016, toque: 0.015, corte: 900, vol: 0.55, parciais: [[1, 0.75, 0.8], [1, 0.25, 0.25], [2, 0.09, 0.4]] },
+  kalimba: { dur: 1.5, ataque: 0.004, toque: 0.02, corte: 3200, vol: 0.16, parciais: [[1, 1, 0.36], [5.4, 0.07, 0.04]] },
+  baixo: { dur: 0.85, ataque: 0.01, toque: 0, corte: 250, vol: 0.8, parciais: [[1, 1, 0.2], [2, 0.45, 0.13], [3, 0.12, 0.07]] },
+};
+const TAXA = 24000; // basta: nada na trilha passa de ~5 kHz
+const notasProntas = new Map();
+
+function amostra(b, nome, freq) {
+  const chave = nome + freq;
+  if (notasProntas.has(chave)) return notasProntas.get(chave);
+  const { dur, ataque, toque, parciais } = INSTRUMENTOS[nome];
+  const total = Math.floor(dur * TAXA);
+  const buf = b.ctx.createBuffer(1, total, TAXA);
+  const d = buf.getChannelData(0);
+  for (const [mult, vol, queda] of parciais) {
+    // Senoide amortecida por recorrência: uma conta por amostra, leve no celular.
+    const w = (2 * Math.PI * freq * mult) / TAXA;
+    const r = Math.exp(-1 / (queda * TAXA));
+    const k = 2 * r * Math.cos(w);
+    let antes = 0;
+    let atual = vol * r * Math.sin(w);
+    for (let i = 1; i < total; i++) {
+      d[i] += atual;
+      const prox = k * atual - r * r * antes;
+      antes = atual;
+      atual = prox;
+    }
+  }
+  const subida = ataque * TAXA;
+  const fim = 0.06 * TAXA;
+  let liso = 0;
+  let pico = 0;
+  for (let i = 0; i < total; i++) {
+    liso += 0.25 * (Math.random() * 2 - 1 - liso);
+    d[i] += toque * liso * Math.exp(-i / (0.006 * TAXA));
+    if (i < subida) d[i] *= 0.5 - 0.5 * Math.cos((Math.PI * i) / subida);
+    if (total - i < fim) d[i] *= (total - 1 - i) / fim;
+    pico = Math.max(pico, Math.abs(d[i]));
+  }
+  for (let i = 0; i < total; i++) d[i] /= pico;
+  notasProntas.set(chave, buf);
+  return buf;
+}
+
+// Toca uma nota da trilha. Se já há VOZES notas soando, a mais antiga é abafada, como o dedo que solta a corda.
+function dedilhar(b, t, nome, freq, forca, quando) {
+  const { dur, vol } = INSTRUMENTOS[nome];
+  t.vozes = t.vozes.filter((v) => v.fim > quando);
+  while (t.vozes.length >= VOZES) t.vozes.shift().mao.gain.setTargetAtTime(0, quando, 0.03);
+  const s = b.ctx.createBufferSource();
+  s.buffer = amostra(b, nome, freq);
+  const mao = b.ctx.createGain();
+  mao.gain.value = vol * forca * (0.92 + Math.random() * 0.16); // nenhum toque sai idêntico ao outro
+  s.connect(mao).connect(t.canais[nome]);
+  s.onended = () => mao.disconnect();
+  s.start(quando);
+  t.vozes.push({ mao, fim: quando + dur });
+}
+
 /* ---------- trilha ambiente ---------- */
 let pedida = false; // a tela quer trilha
 let etapaAtual = 0;
 let trilha = null; // a que está tocando agora
 let relogio = 0;
-
-function acorde(b, t, freqs, ini) {
-  const dur = PASSOS_POR_ACORDE * PASSO;
-  const g = b.ctx.createGain();
-  const quando = b.ctx.currentTime + ini;
-  g.gain.setValueAtTime(0.0001, quando);
-  g.gain.linearRampToValueAtTime(1, quando + 1.6);
-  g.gain.setValueAtTime(1, quando + dur - 0.6);
-  g.gain.linearRampToValueAtTime(0.0001, quando + dur + 1.8);
-  g.connect(t.filtro);
-  freqs.forEach((f, i) => {
-    for (const desafina of [-5, 5]) {
-      const o = b.ctx.createOscillator();
-      const v = b.ctx.createGain();
-      o.type = i === 0 ? "sine" : "triangle";
-      o.frequency.value = f;
-      o.detune.value = desafina;
-      v.gain.value = i === 0 ? 0.13 : 0.085;
-      o.connect(v).connect(g);
-      o.start(quando);
-      o.stop(quando + dur + 1.9);
-    }
-  });
-  t.acorde = g;
-}
 
 // Agenda um pouco à frente do relógio do áudio: o ritmo não depende da precisão do setInterval.
 function agendar() {
@@ -240,16 +302,25 @@ function agendar() {
   const t = trilha;
   if (!b || !t || b.ctx.state !== "running") return;
   const agora = b.ctx.currentTime;
-  if (t.proximo < agora) t.proximo = agora + 0.05;
-  while (t.proximo < agora + 0.6) {
-    const c = CLIMAS[etapaAtual];
-    const ini = t.proximo - agora;
-    if (t.passo % PASSOS_POR_ACORDE === 0) acorde(b, t, c.acordes[(t.passo / PASSOS_POR_ACORDE) % c.acordes.length], ini);
-    const f = c.arpejo[t.passo % c.arpejo.length];
-    if (f) marimba(b, f, { ini, vol: 0.34, dur: 1.1, destino: t.filtro });
-    if (c.pulso && t.passo % 2 === 0) nota(b, { freq: N.B2, ate: N.B2 * 0.8, ini, dur: 0.26, vol: 0.3, ataque: 0.012, destino: t.filtro });
-    t.proximo += PASSO;
-    t.passo++;
+  for (;;) {
+    const { passo, compassos } = CLIMAS[etapaAtual];
+    const compasso = compassos[t.compasso % compassos.length];
+    if (t.indice >= compasso.length) {
+      t.inicio += PASSOS_POR_COMPASSO * passo;
+      t.compasso++;
+      t.indice = 0;
+      continue;
+    }
+    const [tempo, nome, freq, forca] = compasso[t.indice];
+    let quando = t.inicio + tempo * passo;
+    if (quando > agora + 0.6) return;
+    if (quando < agora) {
+      // O navegador atrasou o relógio: a música espera, em vez de despejar as notas perdidas.
+      t.inicio += agora + 0.05 - quando;
+      quando = agora + 0.05;
+    }
+    dedilhar(b, t, nome, freq, forca, quando + Math.random() * 0.012);
+    t.indice++;
   }
 }
 
@@ -258,15 +329,20 @@ function tentarTrilha() {
   const b = abrir();
   if (!b || b.ctx.state !== "running") return; // o "statechange" chama de novo quando destravar
   const saida = b.ctx.createGain();
-  const filtro = b.ctx.createBiquadFilter();
-  filtro.type = "lowpass";
-  filtro.frequency.value = CLIMAS[etapaAtual].filtro;
-  filtro.Q.value = 0.5;
-  filtro.connect(saida).connect(b.saida);
+  saida.connect(b.saida);
+  const canais = {};
+  for (const [nome, { corte }] of Object.entries(INSTRUMENTOS)) {
+    const f = b.ctx.createBiquadFilter();
+    f.type = "lowpass";
+    f.frequency.value = corte;
+    f.Q.value = -3; // em dB no passa-baixas: -3 é a curva plana, sem ressonância
+    f.connect(saida);
+    canais[nome] = f;
+  }
   const agora = b.ctx.currentTime;
   saida.gain.setValueAtTime(0.0001, agora);
   saida.gain.linearRampToValueAtTime(GANHO_TRILHA, agora + ENTRADA);
-  trilha = { saida, filtro, proximo: agora + 0.05, passo: 0, acorde: null };
+  trilha = { saida, canais, inicio: agora + 0.05, compasso: 0, indice: 0, vozes: [] };
   agendar();
   relogio = setInterval(agendar, 150);
 }
@@ -293,22 +369,24 @@ export function iniciarTrilha(etapa = 0) {
   tentarTrilha();
 }
 
-/** Muda o clima: o acorde atual se dissolve e o da etapa nova entra no próximo tempo. */
+/** Muda o clima: as notas no ar se apagam e o arranjo da etapa nova começa em seguida. */
 export function etapaTrilha(etapa) {
   const n = Math.max(0, Math.min(CLIMAS.length - 1, etapa));
   const mudou = CLIMAS[n] !== CLIMAS[etapaAtual];
   etapaAtual = n;
   if (!trilha || !mudou) return;
   const agora = bus.ctx.currentTime;
-  if (trilha.acorde) {
-    const g = trilha.acorde.gain;
+  for (const { mao } of trilha.vozes) {
+    const g = mao.gain;
     const v = g.value;
     g.cancelScheduledValues(agora);
     g.setValueAtTime(v, agora);
-    g.setTargetAtTime(0, agora, 0.6);
+    g.setTargetAtTime(0, agora, 0.2);
   }
-  trilha.filtro.frequency.setTargetAtTime(CLIMAS[n].filtro, agora, 0.8);
-  trilha.passo = 0;
+  trilha.vozes = [];
+  trilha.inicio = agora + 0.7;
+  trilha.compasso = 0;
+  trilha.indice = 0;
 }
 
 /** Fim da trilha (saída da Anamnese ou cerimônia final). */

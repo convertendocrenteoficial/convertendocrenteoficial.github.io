@@ -2,6 +2,13 @@
 
 O que mudou em cada envio, do mais novo pro mais antigo.
 
+## 22/12/2026: Trilha da Anamnese mais acústica (cache v67)
+
+- A trilha ambiente agora é de violão de nylon dedilhado, piano com feltro, contrabaixo pizzicato e kalimba, com no máximo 3 notas juntas e silêncio entre os motivos. Saíram os acordes contínuos e o filtro que lembravam sopro e sintetizador.
+- Etapa 1: violão lento e piano espaçado. Etapa 2: entra o contrabaixo. Etapa 3: dedilhado mais rítmico e kalimba. Etapa 4: acordes abertos de violão e piano.
+- Efeitos dos botões e controles, equalizador do botão Som, fades e pausa em segundo plano não mudaram.
+- Arquivos: js/anamnese-sons.js, sw.js, docs/spec-anamnese-perfil.md, HISTORICO.md.
+
 ## 22/12/2026: Trilha de Maturação no Meu Perfil (cache v66)
 
 - Barra tátil entre o filósofo e os quadrados, com os estágios que já existiam (Raiz, Broto, Tronco e Copa) e o fruto na ponta. A % mostra quanto falta para o próximo; rumo à Copa, ela conta os dias do ciclo.
