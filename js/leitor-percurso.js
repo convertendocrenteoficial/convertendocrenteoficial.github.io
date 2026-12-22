@@ -103,7 +103,8 @@ addEventListener("message",function(e){if(e.source!==P)return;var d=e.data;if(!d
 })();`;
 
 /* ---------- progresso local: localStorage["cc-progresso-debates"] ----------
-   { "<user id>": { "<slug do debate>": { checkpoints: { "<chave>": "<ISO>" }, atualizado: "<ISO>" } } } */
+   { "<user id>": { "<slug do debate>": { checkpoints: { "<chave>": "<ISO>" }, enviados: { "<chave>": <ms do envio> }, atualizado: "<ISO>" } } }
+   O banco (eventos_jornada) guarda os mesmos marcos; conciliarProgresso junta os dois lados. */
 const CHAVE_PROGRESSO = "cc-progresso-debates";
 const conta = () => getState().user?.id || "anonimo";
 
@@ -114,6 +115,12 @@ function lerTudo() {
   } catch (_) {
     return {};
   }
+}
+
+function gravarTudo(tudo) {
+  try {
+    localStorage.setItem(CHAVE_PROGRESSO, JSON.stringify(tudo));
+  } catch (_) {}
 }
 
 export function progressoDe(slug) {
@@ -131,10 +138,56 @@ export function marcarCheckpoint(slug, chave) {
   const agora = new Date().toISOString();
   deb.checkpoints[chave] = agora;
   deb.atualizado = agora;
-  try {
-    localStorage.setItem(CHAVE_PROGRESSO, JSON.stringify(tudo));
-  } catch (_) {}
+  gravarTudo(tudo);
   return true;
+}
+
+/** Anota que o banco já tem este marco. É o que diferencia "ainda não enviado" de "apagado em outro aparelho". */
+export function marcarEnviado(slug, chave) {
+  const tudo = lerTudo();
+  const deb = tudo[conta()]?.[slug];
+  if (!deb?.checkpoints?.[chave] || deb.enviados?.[chave]) return;
+  deb.enviados = { ...deb.enviados, [chave]: Date.now() };
+  gravarTudo(tudo);
+}
+
+/**
+ * Junta o progresso deste aparelho com os marcos do banco (linhas de eventos_jornada: tipo, alvo, criado_em).
+ * Marco que está no banco aparece aqui; debate que já tinha sido enviado e sumiu do banco foi apagado pela
+ * pessoa em outro aparelho, então sai daqui também.
+ */
+export function conciliarProgresso(linhas) {
+  const doBanco = linhas.filter((l) => l.alvo && l.tipo !== "exercicio_destravado" && CHAVES_CHECKPOINT.includes(l.tipo));
+  const tem = new Set(doBanco.map((l) => `${l.alvo}|${l.tipo}`));
+  const tudo = lerTudo();
+  const minha = (tudo[conta()] ||= {});
+  let mudou = false;
+  const antes = Date.now() - 60000; // enviado há menos de um minuto pode não estar na lista que já vinha chegando
+  for (const [slug, deb] of Object.entries(minha)) {
+    if (!Object.entries(deb?.enviados || {}).some(([k, em]) => em < antes && !tem.has(`${slug}|${k}`))) continue;
+    delete minha[slug];
+    mudou = true;
+  }
+  for (const { tipo, alvo, criado_em: em } of doBanco) {
+    const deb = (minha[alvo] ||= { checkpoints: {}, atualizado: em });
+    deb.checkpoints ||= {};
+    // O exercício concluído só existe depois de destravado, e esse passo não vai para o banco.
+    for (const k of tipo === "exercicio_transferencia_ok" ? [tipo, "exercicio_destravado"] : [tipo]) {
+      if (deb.checkpoints[k]) continue;
+      deb.checkpoints[k] = em;
+      mudou = true;
+    }
+    deb.enviados = { ...deb.enviados, [tipo]: deb.enviados?.[tipo] || Date.parse(em) || 1 };
+  }
+  gravarTudo(tudo);
+  if (mudou) dispatchEvent(new CustomEvent("cc-progresso-mudou"));
+}
+
+/** "Apagar tudo" no Meu Perfil: tira deste aparelho o progresso da conta, para ele não voltar ao banco. */
+export function limparProgresso() {
+  const tudo = lerTudo();
+  delete tudo[conta()];
+  gravarTudo(tudo);
 }
 
 /* ===================== METADADOS DO VÍDEO =====================
@@ -459,6 +512,13 @@ export function montarSync(caixa, { slug, meta, enviarAoDoc }) {
     } catch (_) {}
   }
 
+  // O progresso feito em outro aparelho chega do banco depois que a página abre (js/telemetria.js).
+  const aoMudarProgresso = () => {
+    if (mapa.length) pintarPercurso();
+    if (liberado()) mostrarAviso(false);
+  };
+  addEventListener("cc-progresso-mudou", aoMudarProgresso);
+
   const faixa = el("div", { class: "sync-faixa" }, btVideo, percurso);
   caixa.replaceChildren(faixa, painel);
   caixa.hidden = !temVideo; // sem vídeo, a faixa só aparece quando o documento disser que tem Percurso
@@ -482,6 +542,7 @@ export function montarSync(caixa, { slug, meta, enviarAoDoc }) {
     },
     destruir() {
       destruido = true;
+      removeEventListener("cc-progresso-mudou", aoMudarProgresso);
       clearInterval(relogio);
       try {
         player?.destroy?.();

@@ -210,7 +210,7 @@ export function proximoPassoDinamico(ctx) {
     return {
       kicker: "Poder de Pauta",
       t: "A votação do próximo debate está aberta",
-      d: "Use suas Sementes para escolher o que a turma estuda a seguir.",
+      d: "Use suas Sementes para escolher o próximo debate temático.",
       cta: "Votar agora",
       href: "conteudos.html#pautas",
     };
@@ -227,6 +227,7 @@ function cardBase(classe, ...filhos) {
 }
 
 const REGRAS_SEMENTES = [
+  ["Boas-vindas à turma", 1],
   ["Bloco 1 do debate", 1],
   ["Bloco 2 do debate", 1],
   ["Espelho + Protocolo", 1],
@@ -243,7 +244,6 @@ export function desenharSementes(slot, j) {
     slot.replaceChildren();
     return;
   }
-  const pctSemana = Math.min(100, (j.semana / TETO_SEMANAL) * 100);
   const avisos = [];
   for (const d of j.destaquesMeus || []) {
     avisos.push(el("p", { class: "gm-aviso" }, el("strong", { text: "Destaque da Mesa: " }), `uma contribuição sua entrou em “${categoriaDe(d.categoria).t}”. Só você vê este aviso.`));
@@ -274,15 +274,13 @@ export function desenharSementes(slot, j) {
       el(
         "div",
         { class: "gm-saldo" },
-        el("strong", { text: `${j.saldo} ${j.saldo === 1 ? "Semente" : "Sementes"}` }),
-        el("small", { class: "pf-medida" }, `Nesta semana: ${j.semana}/${TETO_SEMANAL}`, el("b", { class: "pf-pct tom-semente", text: `${Math.round(pctSemana)}%` }))
+        el("strong", { text: `${j.saldo} ${j.saldo === 1 ? "Semente" : "Sementes"}` })
       ),
-      el("span", { class: "gm-semana", role: "img", "aria-label": `${j.semana} de ${TETO_SEMANAL} Sementes nesta semana`, style: `--p:${pctSemana.toFixed(1)}%` }, el("i")),
       el(
         "div",
         { class: "gm-sementes-acoes" },
         j.pautasAbertas
-          ? el("a", { class: "an-btn-2 gm-votar", href: "conteudos.html#pautas", text: "Votar no próximo debate ou livro" })
+          ? el("a", { class: "an-btn-2 gm-votar", href: "conteudos.html#pautas", text: "Votar no próximo debate temático" })
           : el("p", { class: "gm-como", text: "Nenhuma votação aberta agora. Suas Sementes ficam guardadas para a próxima." }),
         comoGanhar
       ),
@@ -508,14 +506,14 @@ const MOTIVO_VOTO = {
   quantidade_invalida: "Escolha de 1 a 10 Sementes.",
 };
 
-export async function montarPautas(caixa) {
+export async function montarPautas(caixa, { turmaDe = () => "" } = {}) {
   if (!caixa) return;
   caixa.hidden = true;
   if (!(await gamificacaoDisponivel())) return;
   const client = getClient();
   const uid = getState().user?.id;
   const [p, v, l] = await Promise.all([
-    client.from("pautas_votacao").select("id,titulo,tipo,descricao,criado_em").eq("ativa", true).order("criado_em", { ascending: false }),
+    client.from("pautas_votacao").select("*").eq("ativa", true).order("criado_em", { ascending: false }),
     client.from("pautas_votos").select("pauta_id,sementes").eq("user_id", uid),
     client.from("sementes_ledger").select("delta").eq("user_id", uid),
   ]);
@@ -568,7 +566,7 @@ export async function montarPautas(caixa) {
     const art = el(
       "article",
       { class: "gm-pauta" },
-      el("span", { class: "gm-pauta-tipo", text: pauta.tipo === "livro" ? "Livro" : "Debate" }),
+      el("span", { class: "gm-pauta-tipo", text: turmaDe(pauta.turma_id) || (pauta.tipo === "livro" ? "Livro" : "Debate") }),
       el("h3", { text: pauta.titulo }),
       pauta.descricao ? el("p", { text: pauta.descricao }) : null,
       meu,
@@ -584,7 +582,7 @@ export async function montarPautas(caixa) {
     el(
       "div",
       { class: "gm-destaques-topo" },
-      el("p", { class: "gm-kicker", text: "Votação do Próximo Debate / Livro" }),
+      el("p", { class: "gm-kicker", text: "Votação do Próximo Debate Temático" }),
       el("p", { class: "gm-sub", text: "Cada Semente é um voto. Não existe placar público: a mediação vê a soma e anuncia a pauta escolhida." }),
       rotSaldo
     ),
@@ -659,18 +657,18 @@ function pulso(r, tituloDe) {
   );
 }
 
-function blocoPautasAdmin(client, recarregar) {
+function blocoPautasAdmin(client, turmas, recarregar) {
+  const turma = el("select", { "aria-label": "Turma que vota" }, ...turmas.map((t) => el("option", { value: t.id, text: t.nome })));
   const titulo = el("input", { type: "text", maxlength: "160", required: true, "aria-label": "Título da pauta", placeholder: "Ex.: Debate 04 · Milagres e evidência" });
-  const tipo = el("select", { "aria-label": "Tipo da pauta" }, el("option", { value: "debate", text: "Próximo debate" }), el("option", { value: "livro", text: "Próximo livro" }));
   const desc = el("textarea", { rows: "2", maxlength: "600", "aria-label": "Descrição curta (opcional)", placeholder: "Descrição curta (opcional)" });
   const msg = el("p", { class: "gm-msg", role: "status" });
   const publicar = el("button", { type: "submit", class: "btn-admin btn-aprovar", text: "Publicar pauta" });
-  const form = el("form", { class: "gm-form" }, titulo, tipo, desc, publicar, msg);
+  const form = el("form", { class: "gm-form" }, turmas.length > 1 ? turma : null, titulo, desc, publicar, msg);
   form.addEventListener("submit", async (e) => {
     e.preventDefault();
     if (titulo.value.trim().length < 3) return (msg.textContent = "Escreva um título.");
     publicar.disabled = true;
-    const { error } = await client.from("pautas_votacao").insert({ titulo: titulo.value.trim(), tipo: tipo.value, descricao: desc.value.trim() || null });
+    const { error } = await client.from("pautas_votacao").insert({ titulo: titulo.value.trim(), tipo: "debate", descricao: desc.value.trim() || null, turma_id: Number(turma.value) || null });
     publicar.disabled = false;
     if (error) return (msg.textContent = traduzirErro(error));
     titulo.value = "";
@@ -744,7 +742,7 @@ function blocoDestaquesAdmin(client, debates, recarregar) {
 /**
  * Painel do admin no topo da aba #admin. `debates`: [{slug, titulo}] de public.conteudos.
  */
-export async function montarPainelAdmin(caixa, { debates = [], tituloDe = (s) => s } = {}) {
+export async function montarPainelAdmin(caixa, { debates = [], turmas = [], tituloDe = (s) => s } = {}) {
   if (!caixa || getState().role !== "admin") return;
   const client = getClient();
   caixa.replaceChildren(el("p", { class: "vazio", text: "Carregando o Pulso da Comunidade…" }));
@@ -754,18 +752,25 @@ export async function montarPainelAdmin(caixa, { debates = [], tituloDe = (s) =>
     );
     return;
   }
-  const recarregar = () => montarPainelAdmin(caixa, { debates, tituloDe });
+  const recarregar = () => montarPainelAdmin(caixa, { debates, turmas, tituloDe });
   const [r, p, d] = await Promise.all([
     client.rpc("resumo_retencao_admin"),
     client.from("pautas_votacao").select("*").order("criado_em", { ascending: false }).limit(30),
     client.from("destaques_mesa").select("*").order("criado_em", { ascending: false }).limit(40),
   ]);
 
+  // Com mais de uma turma, o Pulso mostra de quem é cada pauta.
+  if (turmas.length > 1)
+    for (const x of r.data?.pautas || []) {
+      const t = turmas.find((y) => y.id === (p.data || []).find((z) => z.id === x.id)?.turma_id);
+      if (t) x.titulo = `${x.titulo} · ${t.nome}`;
+    }
+
   const alternar = (tabela, linha, campo) =>
     el("button", {
       type: "button",
       class: "btn-secundario",
-      text: tabela === "pautas_votacao" ? (linha.ativa ? "Encerrar votação" : "Reabrir") : linha.ativo ? "Tirar do Acervo" : "Mostrar de novo",
+      text: tabela === "pautas_votacao" ? (linha.ativa ? "Encerrar votação" : "Reabrir") : linha.ativo ? "Tirar da Biblioteca" : "Mostrar de novo",
       onClick: async (e) => {
         const bt = e.currentTarget;
         bt.disabled = true;
@@ -780,13 +785,13 @@ export async function montarPainelAdmin(caixa, { debates = [], tituloDe = (s) =>
     });
 
   const listaPautas = (p.data || []).map((x) =>
-    el("li", { class: "gm-admin-item" }, el("div", {}, el("strong", { text: x.titulo }), el("small", { text: `${x.tipo === "livro" ? "Livro" : "Debate"} · ${x.ativa ? "votação aberta" : "encerrada"}` })), alternar("pautas_votacao", x, "ativa"))
+    el("li", { class: "gm-admin-item" }, el("div", {}, el("strong", { text: x.titulo }), el("small", { text: `${turmas.find((t) => t.id === x.turma_id)?.nome || "Todas as turmas"} · ${x.ativa ? "votação aberta" : "encerrada"}` })), alternar("pautas_votacao", x, "ativa"))
   );
   const listaDestaques = (d.data || []).map((x) =>
     el(
       "li",
       { class: "gm-admin-item" },
-      el("div", {}, el("strong", { text: `${categoriaDe(x.categoria).t} · ${x.autor_exibicao}` }), el("small", { text: `${tituloDe(x.debate_slug)} · ${x.ativo ? "no Acervo" : "fora do Acervo"}` })),
+      el("div", {}, el("strong", { text: `${categoriaDe(x.categoria).t} · ${x.autor_exibicao}` }), el("small", { text: `${tituloDe(x.debate_slug)} · ${x.ativo ? "na Biblioteca" : "fora da Biblioteca"}` })),
       alternar("destaques_mesa", x, "ativo")
     )
   );
@@ -797,8 +802,8 @@ export async function montarPainelAdmin(caixa, { debates = [], tituloDe = (s) =>
       "section",
       { class: "gm-admin-bloco", "aria-labelledby": "gm-pautas-t" },
       el("h3", { id: "gm-pautas-t", text: "Pautas de votação" }),
-      el("p", { class: "gm-sub", text: "Membros votam com Sementes e não veem placar. A soma aparece só aqui e no Pulso." }),
-      blocoPautasAdmin(client, recarregar),
+      el("p", { class: "gm-sub", text: "Cada turma escolhe o próximo debate temático com Sementes, sem ver placar. O tema do livro sai da enquete no Avisos, com voto de toda a comunidade." }),
+      blocoPautasAdmin(client, turmas, recarregar),
       listaPautas.length ? el("ul", { class: "gm-admin-lista" }, ...listaPautas) : null
     ),
     el(

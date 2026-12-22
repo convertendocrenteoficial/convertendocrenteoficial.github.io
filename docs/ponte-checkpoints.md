@@ -85,5 +85,13 @@ e `js/gamificacao.js` (Sementes, Pautas, Destaques, Expedições, Próximo Passo
 
 - Teto: 5 por debate, 10 por semana (segunda 00:00, Brasília). Acima do teto o crédito fica para depois: ao abrir o app,
   `sincronizarJornada()` reenvia os marcos locais (`cc-progresso-debates`), as microcalibrações e as expedições concluídas.
+- Progresso em qualquer aparelho: ao abrir o app, `conciliarProgresso()` traz de `eventos_jornada` os marcos feitos em outro
+  aparelho. Debate já enviado que sumiu do banco foi apagado pela pessoa em outro aparelho, e sai do aparelho local também.
 - Nunca vai texto do membro para `eventos_jornada` (`meta` só aceita marcadores curtos).
 - Sem a migration, tudo falha em silêncio e as novidades ficam escondidas.
+
+## Sementes: boas-vindas, festa e turmas
+
+- `receber_semente_boas_vindas()`: 1 Semente por conta com turma liberada, uma única vez. O app chama em `sincronizarJornada`.
+- Todo crédito confirmado pelo banco chama `festejarSemente(motivo, n)` (js/semente-festa.js). A fila `cc-membros-festa` (sessionStorage) sobrevive à troca de página.
+- `pautas_votacao.turma_id`: turma que vê e vota; vazio = todas. `destaques_mesa_listar()` só devolve destaques de análises que a pessoa pode ler.

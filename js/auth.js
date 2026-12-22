@@ -184,11 +184,13 @@ async function fetchProfile(user) {
 }
 
 export function getDisplayName(user, profile) {
+  // O nome que a pessoa digitou vem primeiro; depois o do perfil e o do Google. O começo do e-mail
+  // (que contas antigas têm gravado como nome) nunca é usado por conta própria: ele identifica a pessoa.
   const m = user?.user_metadata || {};
-  const nome = profile?.nome || profile?.full_name || profile?.name || m.nome || m.full_name || m.name || "";
-  if (String(nome).trim()) return String(nome).trim();
-  if (user?.email) return String(user.email).split("@")[0];
-  return "Membro";
+  const limpo = (v) => String(v || "").trim();
+  const doEmail = limpo(user?.email).split("@")[0].toLowerCase();
+  const candidatos = [m.nome, profile?.nome, m.full_name, m.name].map(limpo).filter(Boolean);
+  return candidatos.find((n) => n.toLowerCase() !== doEmail) || limpo(m.nome) || "Membro";
 }
 
 function normalizarRole(profile) {

@@ -54,7 +54,7 @@ const PASSOS = {
     {
       alvo: aba("acervo"),
       kicker: "Passo 2/6 · Onde começa",
-      titulo: "Acervo: fricção sem spoiler",
+      titulo: "Biblioteca: fricção sem spoiler",
       texto: "Aqui ficam os debates e vídeos com pausas estratégicas. Antes da conclusão, o app pausa para você testar sua própria leitura no escuro — e flagrar o piloto automático.",
     },
     {
@@ -73,7 +73,7 @@ const PASSOS = {
       alvo: aba("perfil"),
       kicker: "Passo 5/6 · A engrenagem",
       titulo: "Perfil: onde tudo se conecta",
-      texto: "Debater no Acervo gera Sementes (seu voto nas pautas), a constância move seu Ciclo de 90 dias, os marcos destravam Selos e revisar certezas avança o Protocolo.",
+      texto: "Debater na Biblioteca gera Sementes (seu voto nas pautas), a constância move seu Ciclo de 90 dias, os marcos destravam Selos e revisar certezas avança o Protocolo.",
     },
     {
       climax: true,
@@ -109,8 +109,8 @@ const PASSOS = {
     {
       alvo: ".pf-bento",
       kicker: "3/4",
-      titulo: "4 frentes em porcentagem",
-      texto: "Cada contorno mede um critério independente: Sementes, Ciclo, Selos e Protocolo. Toque em qualquer quadrado para ir direto à seção e ver como avançar.",
+      titulo: "4 frentes, cada uma por si",
+      texto: "O contorno mede Ciclo, Selos e Protocolo, cada um com o seu critério. Em Sementes, você vê o seu saldo. Toque em qualquer quadrado para ir direto à seção e ver como avançar.",
     },
     {
       alvo: ".pf-passo",
@@ -146,7 +146,7 @@ const audioLiberado = () => navigator.userActivation?.hasBeenActive ?? true;
 // A tela está livre para o tour? (sem vídeo da Lente, sem outra janela aberta, sem ninguém escrevendo)
 const telaLivre = () =>
   !document.hidden &&
-  !document.querySelector("dialog[open],.nz-revela,.pf-chegando") &&
+  !document.querySelector("dialog[open],.nz-revela,.pf-chegando,.sf-festa") &&
   !document.activeElement?.matches("input,textarea,select");
 
 /** Espera `atraso` ms e a tela ficar livre; então chama `abrir`. */

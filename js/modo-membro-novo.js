@@ -14,7 +14,7 @@
 const CHAVE = "cc-membros-ensaio"; // prefixo "cc-membros": também some no "Sair" (limparDadosLocais)
 const DESVIO = `${CHAVE}:`;
 const DESVIADAS = /^(fruto_tour_|cc-progresso-debates$|cc-membros-perfil$|cc-membros-autopedido-|cc-cofre-visto-|cc-som$|cc-leitor-tema$)/;
-const DA_SESSAO = /^(cc-membros-ensaio|cc-membros-anamnese-adiada$|cc-membros-perfil-novo$|cc-jornada-|cc-lente-previa$)/;
+const DA_SESSAO = /^(cc-membros-ensaio|cc-membros-anamnese-adiada$|cc-membros-perfil-novo$|cc-membros-festa$|cc-jornada-|cc-lente-previa$)/;
 
 const nativo = { getItem: Storage.prototype.getItem, setItem: Storage.prototype.setItem, removeItem: Storage.prototype.removeItem };
 
@@ -125,7 +125,7 @@ const COMPARTILHADAS = {
   conteudos: (q, t) => q.eq("publicado", true).neq("role_minima", "admin").or(`turma.is.null,turma.eq.${t.slug},is_public_sample.eq.true`),
   analises_debates: (q, t) => q.eq("turma_id", t.id),
   conteudos_guias: (q, t) => q.or(`turma_id.is.null,turma_id.eq.${t.id}`),
-  pautas_votacao: (q) => q.eq("ativa", true),
+  pautas_votacao: (q, t) => q.eq("ativa", true).or(`turma_id.is.null,turma_id.eq.${t.id}`),
 };
 
 // Chaves únicas do banco: repetir devolve o mesmo erro 23505.
@@ -268,6 +268,12 @@ const EVENTO_DO_MOTIVO = {
 };
 
 const FUNCOES = {
+  async receber_semente_boas_vindas() {
+    const e = lerEnsaio();
+    if ((e.tabelas.sementes_ledger || []).some((l) => l.motivo === "boas_vindas")) return 0;
+    await new Consulta("sementes_ledger").insert({ user_id: e.uid, delta: 1, motivo: "boas_vindas", referencia: "boas-vindas" });
+    return 1;
+  },
   async creditar_semente_marco({ p_motivo: motivo, p_referencia: ref, p_delta: delta }) {
     const e = lerEnsaio();
     const t = (nome) => e.tabelas[nome] || [];
