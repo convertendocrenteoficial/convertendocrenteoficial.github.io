@@ -23,6 +23,7 @@ import { criarBoneco, abrirRevelacao, abrirVideoFrase, vozDaLente } from "./bone
 import { abrirCardStories, iniciaisLente } from "./card-stories.js";
 import { progressoDaConta } from "./leitor-percurso.js";
 import { icone3d, emblema3d, seloVerificado } from "./icones-3d.js";
+import { iniciarModoMembroNovo } from "./modo-membro-novo.js";
 import { abrirTour, agendarTour, tourPedido, tourVisto } from "./tour-onboarding.js";
 import { registrarEvento, sincronizarJornada, TETO_SEMANAL } from "./telemetria.js";
 import {
@@ -1848,6 +1849,44 @@ function desenharReavaliacao(c) {
   );
 }
 
+// Só admin: percorre o primeiro acesso de um membro, do tour à Lente, sem tocar em dado real (js/modo-membro-novo.js).
+function cardMembroNovo() {
+  document.querySelector("dialog.pf-dialog-novo")?.remove();
+  const dialog = el("dialog", { class: "pf-dialog pf-dialog-novo", "aria-labelledby": "pf-novo-t" });
+  const status = el("p", { class: "an-erro", role: "status" });
+  const comecar = el("button", { type: "button", class: "an-btn", text: "Começar" });
+  comecar.addEventListener("click", async () => {
+    comecar.disabled = true;
+    status.textContent = "";
+    somAcao();
+    try {
+      await iniciarModoMembroNovo(getClient(), usuario.id);
+    } catch (err) {
+      status.textContent = traduzirErro(err);
+      comecar.disabled = false;
+    }
+  });
+  dialog.append(
+    el(
+      "div",
+      { class: "pf-dialog-corpo" },
+      el("h2", { id: "pf-novo-t", text: "Começar do zero, como membro novo?" }),
+      el("p", { text: "O app abre como no primeiro acesso de quem acabou de ser liberado na turma: tour, anamnese, revelação da Lente e perfil zerado." }),
+      el("p", { text: "Nada do que você fizer nesse modo é gravado. Sua anamnese, Sementes, Caderno e Cofre continuam como estão. Para voltar, toque em “Sair” na faixa “Modo membro novo”." }),
+      status,
+      el("div", { class: "pf-dialog-acoes" }, el("button", { type: "button", class: "an-btn-2", text: "Cancelar", onClick: () => dialog.close() }), comecar)
+    )
+  );
+  document.body.append(dialog);
+  return card(
+    "pf-novo",
+    el("p", { class: "pf-rotulo", text: "Administrador" }),
+    el("h3", { text: "Ver como membro novo" }),
+    el("p", { text: "Refaça o caminho de quem entra pela primeira vez, do tour à Lente. Seus dados reais não mudam." }),
+    el("button", { type: "button", class: "an-btn-2", text: "Começar do zero", onClick: () => (somAba(), dialog.showModal()) })
+  );
+}
+
 // Entrada (Ciclo 1) × ciclos seguintes, critério por critério. Nunca soma, nunca nota única.
 function historicoCiclos() {
   const linhas = [...ciclosRows].filter((r) => r?.bloco_c?.ccmet).sort((a, b) => a.ciclo_num - b.ciclo_num);
@@ -1989,7 +2028,7 @@ function montarDossie() {
     ),
     painel("regua", cardCadencia(), cardRegua(), cardIndicadores(), cardSelos(), slotExpedicoes()),
     painel("cofre", cardCofre(), cardCaderno()),
-    painel("conta", cardMinhasMural(), cardPreferencias(), cardReavaliacao(), rodapeLgpd())
+    painel("conta", ...(ehAdmin() ? [cardMembroNovo()] : []), cardMinhasMural(), cardPreferencias(), cardReavaliacao(), rodapeLgpd())
   );
   ativarAba(abaDoHash() || abaAtiva, { hash: Boolean(abaDoHash()) });
 }

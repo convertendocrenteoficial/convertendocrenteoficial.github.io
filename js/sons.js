@@ -3,6 +3,8 @@
 // Navegadores só liberam áudio depois de um toque, então o contexto é criado no primeiro toque.
 // No iPhone, a chave de silencioso também cala estes sons.
 
+import "./modo-membro-novo.js"; // no modo "Ver como membro novo", o som começa ligado, sem mudar a escolha real
+
 const CHAVE = "cc-som";
 let ctx = null;
 let mestre = null;

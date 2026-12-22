@@ -681,3 +681,15 @@ body:has(dialog[open]) .app-tabs{view-transition-name:none}
   body.app-membro .pf-hero .pf-som{display:none} /* o som fica no cabeçalho */
   body.app-membro .rodape .wrap{max-width:880px}
 }
+
+/* Modo "Ver como membro novo" (só admin, js/modo-membro-novo.js): faixa flutuante com Recomeçar e Sair */
+.modo-novo{position:fixed;left:50%;bottom:calc(14px + env(safe-area-inset-bottom,0px));z-index:19;display:flex;align-items:center;gap:4px;padding:3px 4px 3px 14px;border:1px solid rgba(245,158,11,.6);border-radius:999px;background:#1C1608;color:#FDE68A;font:600 13px/1 var(--f-texto);white-space:nowrap;box-shadow:0 8px 24px rgba(0,0,0,.45);transform:translateX(-50%)}
+.modo-novo button{min-width:44px;min-height:44px;padding:0 10px;border:0;border-radius:999px;background:none;color:#fff;font:inherit;text-decoration:underline;text-underline-offset:4px;cursor:pointer}
+.modo-novo button:focus-visible{outline:2px solid #FDE68A;outline-offset:-3px}
+body:has(.modo-novo){padding-bottom:64px}
+@media (max-width:899px){
+  body.app-membro .modo-novo{bottom:calc(84px + env(safe-area-inset-bottom,0px))}
+  body.app-membro:has(.modo-novo){padding-bottom:calc(148px + env(safe-area-inset-bottom,0px))}
+}
+@media (min-width:900px){.modo-novo{left:auto;right:20px;transform:none}}
+@media print{.modo-novo{display:none}}

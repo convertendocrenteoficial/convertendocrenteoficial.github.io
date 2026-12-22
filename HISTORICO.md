@@ -2,6 +2,15 @@
 
 O que mudou em cada envio, do mais novo pro mais antigo.
 
+## 22/12/2026: Ver como membro novo, só para o administrador (PR G)
+
+- Meu Perfil > Conta ganhou o cartão "Ver como membro novo", visível só para admin. Depois da confirmação, o app abre como no primeiro acesso de um membro já liberado na turma: tour, Anamnese, revelação da Lente, estreia do Perfil e tudo zerado.
+- Nada é gravado de verdade: enquanto o modo está ligado, tudo o que é pessoal vai para uma cópia de ensaio guardada só nesta aba. Os dados do admin no banco e as preferências do aparelho não são lidos nem mudados. Conteúdos, pautas, destaques e Mural da turma continuam vindo do banco.
+- A faixa "Modo membro novo" fica na tela com "Recomeçar" e "Sair". Sair, encerrar a sessão ou fechar o app descarta o ensaio.
+- Tabela nova de dado compartilhado (igual para a turma toda) precisa entrar em COMPARTILHADAS, em js/modo-membro-novo.js; fora dali, ela aparece vazia no modo.
+- Banco, migrations, RPC e RLS não mudaram. Cache do app atualizado (VERSAO v58).
+- Arquivos: js/modo-membro-novo.js (novo), js/auth.js, js/meu-perfil.js, js/sons.js, style.css, perfil.css, sw.js, HISTORICO.md.
+
 ## 22/12/2026: Tour guiado do primeiro acesso e Selo de Verificado (PR F)
 
 - Tour de boas-vindas (6 passos) para o membro que ainda não fez a Anamnese: apresenta Acervo, Caderno, Régua e Perfil com uma moldura de luz que desliza de um para o outro, e termina no botão que abre a Anamnese. Antes, o primeiro acesso caía direto na Anamnese. "Explorar primeiro", Pular, × e ESC deixam a pessoa no Acervo.
