@@ -1,5 +1,5 @@
 // Ícones 3D suaves do Meu Perfil (PR D): SVG próprio, com gradiente radial e brilho especular.
-// Usados só em 3 pontos: Palco do Hero (lente), Faixa Bento (4 métricas) e emblemas de selos conquistados.
+// Usados só em 4 pontos: Palco do Hero (lente), Trilha de Maturação, Faixa Bento (4 métricas) e emblemas de selos conquistados.
 // O Selo de Verificado (PR F) fica ao lado do nome no Meu Perfil e na prévia do tour (js/tour-onboarding.js).
 // Cada chamada gera ids únicos: o mesmo ícone pode aparecer várias vezes na página.
 
@@ -11,6 +11,12 @@ const TONS = {
   ciclo: ["#FDE9B8", "#F59E0B", "#7C4A03"],
   selo: ["#F3E8FF", "#A855F7", "#581C87"],
   protocolo: ["#CFFAFE", "#06B6D4", "#0E5468"],
+  // Trilha de Maturação: cor própria por estágio, e o Fruto em rubi
+  raiz: ["#FDE3B0", "#D9822B", "#6B3206"],
+  broto: ["#D1FAE5", "#34D399", "#0B6B4B"],
+  tronco: ["#F6D7B0", "#B4743A", "#54290D"],
+  copa: ["#BBF7D0", "#22C55E", "#0F5C2E"],
+  fruto: ["#FFD0A8", "#EF3340", "#7A0A1C"],
   lente: ["var(--pf-accent-soft)", "var(--pf-accent)", "var(--pf-accent-forte)"],
 };
 
@@ -20,6 +26,8 @@ function defs(id, [luz, base, sombra]) {
     "<defs>" +
     `<radialGradient id="${id}c" cx=".34" cy=".26" r=".85">${s(0, luz)}${s(0.42, base)}${s(1, sombra)}</radialGradient>` +
     `<radialGradient id="${id}f" cx=".5" cy=".9" r=".9">${s(0, base)}${s(1, sombra)}</radialGradient>` +
+    // Em coordenadas do desenho: um traço reto não tem largura de caixa, e o gradiente normal sumiria.
+    `<linearGradient id="${id}u" gradientUnits="userSpaceOnUse" x1="10" y1="10" x2="36" y2="46">${s(0, luz)}${s(0.35, base)}${s(1, sombra)}</linearGradient>` +
     `<linearGradient id="${id}b" x1="0" y1="0" x2="0" y2="1">${s(0, "#fff", 0.75)}${s(1, "#fff", 0)}</linearGradient>` +
     "</defs>"
   );
@@ -54,6 +62,39 @@ const FORMAS = {
     `<path d="M24 8.5l12 4.2v9.4c0 8-4.7 13.7-12 17z" fill="#06283B" fill-opacity=".2"/>` +
     `<path d="M16.5 24l5.3 5.3L32 18.5" stroke="#fff" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round" fill="none"/>` +
     `<path d="M12 12.3L23 8.5" stroke="#fff" stroke-opacity=".7" stroke-width="2.2" stroke-linecap="round"/>`,
+  // Raízes abertas embaixo da terra, com o primeiro talo
+  raiz: (id) =>
+    `<path d="M24 5v15" stroke="#4ADE80" stroke-width="4" stroke-linecap="round"/>` +
+    `<path d="M24.5 12C25 6.5 29 3.6 35 3.5 35 9.5 31 12.5 24.5 12z" fill="#4ADE80"/>` +
+    `<path d="M24 20v24M24 24C20 31 13 29 8 37M24 24c4 7 11 5 16 13M24 31c-2 6-7 6-9 12M24 31c2 6 7 6 9 12" stroke="url(#${id}u)" stroke-width="4.4" stroke-linecap="round" stroke-linejoin="round"/>` +
+    `<ellipse cx="24" cy="20" rx="15" ry="5.5" fill="url(#${id}c)"/>` +
+    `<ellipse cx="20" cy="18" rx="8" ry="2" fill="url(#${id}b)"/>`,
+  // Broto: duas folhas num talo
+  broto: (id) =>
+    `<path d="M24 45V23" stroke="url(#${id}u)" stroke-width="4.6" stroke-linecap="round"/>` +
+    `<path d="M23.5 29C22 17 14.5 10 3.5 9.5 4 21.5 11.5 29 23.5 29z" fill="url(#${id}c)"/>` +
+    `<path d="M24.5 24C25 12.5 32.5 4.5 44.5 3.500c0 12.5-7.5 20.5-20 20.500z" fill="url(#${id}c)"/>` +
+    `<path d="M8.5 13c5 2 9 6 11.5 11M39.5 8.500c-5 2-9 6-11.5 11" stroke="#fff" stroke-opacity=".55" stroke-width="1.6" stroke-linecap="round"/>`,
+  // Tronco cortado, com os anéis e um ramo novo
+  tronco: (id) =>
+    `<path d="M12 15h24l1.5 19c.4 4.5 3 6.5 6.5 9.500H4c3.5-3 6.1-5 6.5-9.500z" fill="url(#${id}u)"/>` +
+    `<path d="M18 23l-1 14M24.5 25v15M31 23l1 13" stroke="#2B1204" stroke-opacity=".45" stroke-width="1.8" stroke-linecap="round"/>` +
+    `<ellipse cx="24" cy="14.5" rx="12.5" ry="6" fill="url(#${id}c)"/>` +
+    `<ellipse cx="24" cy="14.5" rx="7.5" ry="3.4" stroke="#54290D" stroke-opacity=".55" stroke-width="1.5"/>` +
+    `<ellipse cx="24" cy="14.5" rx="3" ry="1.3" fill="#54290D" fill-opacity=".55"/>` +
+    `<path d="M36 25c.5-5.5 4-8.5 10-8.5 0 6-3.7 9-10 8.500z" fill="#4ADE80"/>`,
+  // Copa cheia sobre o tronco
+  copa: (id) =>
+    `<path d="M20.5 28h7l1.5 17H19z" fill="#8A4B1C"/>` +
+    `<path d="M14 34.500a10 10 0 0 1-4.5-18.800A14.5 14.5 0 0 1 38 15.200a10 10 0 0 1-3.5 19.300z" fill="url(#${id}c)"/>` +
+    `<path d="M13 25.500c3.5 3.5 9 3.5 11.5 0 3 3.5 8 3.5 11 .5" stroke="#0B4A25" stroke-opacity=".45" stroke-width="2" stroke-linecap="round"/>` +
+    `<ellipse cx="19.5" cy="10" rx="7" ry="3.4" fill="url(#${id}b)" transform="rotate(-22 19.5 10)"/>`,
+  // Fruto: a maçã madura da marca
+  fruto: (id) =>
+    `<path d="M24 13.500c-5-4.5-18-3.5-18 10.5 0 10 6.5 20.5 12.5 20.5 2.5 0 3.5-1.2 5.5-1.200s3 1.2 5.5 1.200C35.5 44.5 42 34 42 24c0-14-13-15-18-10.500z" fill="url(#${id}c)"/>` +
+    `<path d="M24 14c0-4 .8-7 3.5-9.8" stroke="#7C4A1E" stroke-width="3" stroke-linecap="round"/>` +
+    `<path d="M27.5 9.500C29.5 4.5 34 2.5 40 3.5 38.5 9 34 11.5 27.5 9.500z" fill="#4ADE80"/>` +
+    `<ellipse cx="14.8" cy="20" rx="3.6" ry="6.2" fill="url(#${id}b)" transform="rotate(20 14.8 20)"/>`,
   // Lente de vidro (na cor da lente do ciclo)
   lente: (id) =>
     `<path d="M33 33l9 9" stroke="url(#${id}f)" stroke-width="7" stroke-linecap="round"/>` +
