@@ -178,7 +178,7 @@ export function proximoPassoDinamico(ctx) {
     return {
       kicker: "Contraponto do ciclo",
       t: `${contraponto.nome} ainda espera a sua resposta`,
-      d: "A pergunta de treino deste ciclo está no card da sua Lente, logo abaixo.",
+      d: "", // o card mostra a própria pergunta e o campo de resposta
       cta: "Responder agora",
       acao: "contraponto",
     };
@@ -225,7 +225,8 @@ function cardBase(classe, ...filhos) {
   return c;
 }
 
-/** Conteúdo do slot "sementes-pauta" (PR B). Discreto: saldo, semana e atalho para votar. */
+let regrasAbertas = false; // "? Como ganhar" aberto (sobrevive a um redesenho)
+/** Conteúdo do slot "sementes-pauta": saldo, semana e atalho para votar; as regras ficam em "? Como ganhar". */
 export function desenharSementes(slot, j) {
   if (!slot) return;
   if (!j?.disponivel) {
@@ -243,6 +244,19 @@ export function desenharSementes(slot, j) {
       el("p", { class: "gm-aviso", text: j.recebidasSemana === 1 ? "Um colega semeou uma contribuição sua no Mural nesta semana." : `Colegas semearam ${j.recebidasSemana} contribuições suas no Mural nesta semana.` })
     );
   }
+  const comoGanhar = el("button", {
+    type: "button",
+    class: "gm-como-bt",
+    "aria-expanded": String(regrasAbertas),
+    "aria-controls": "gm-regras",
+    text: "? Como ganhar",
+    onClick: () => {
+      regrasAbertas = !regrasAbertas;
+      tocar(regrasAbertas ? "abrir" : "fechar");
+      comoGanhar.setAttribute("aria-expanded", String(regrasAbertas));
+      slot.querySelector("#gm-regras").hidden = !regrasAbertas;
+    },
+  });
   slot.hidden = false;
   slot.replaceChildren(
     cardBase(
@@ -251,15 +265,20 @@ export function desenharSementes(slot, j) {
       el(
         "div",
         { class: "gm-saldo" },
-        el("span", { class: "gm-semente", "aria-hidden": "true" }),
-        el("div", {}, el("strong", { text: `${j.saldo} ${j.saldo === 1 ? "Semente" : "Sementes"}` }), el("small", { text: `Nesta semana: ${j.semana} de ${TETO_SEMANAL}` }))
+        el("strong", { text: `${j.saldo} ${j.saldo === 1 ? "Semente" : "Sementes"}` }),
+        el("small", { text: `Nesta semana: ${j.semana}/${TETO_SEMANAL}` })
       ),
       el("span", { class: "gm-semana", role: "img", "aria-label": `${j.semana} de ${TETO_SEMANAL} Sementes nesta semana`, style: `--p:${pctSemana.toFixed(1)}%` }, el("i")),
-      el("p", { class: "gm-como", text: "Bloco 1, Bloco 2 e Espelho + Protocolo: +1 cada. Exercício de transferência: +2. Microcalibração: +1. Expedição: +3. Até 10 por semana; o que passar entra na semana seguinte." }),
-      ...avisos,
-      j.pautasAbertas
-        ? el("a", { class: "an-btn-2 gm-votar", href: "conteudos.html#pautas", text: "Votar no próximo debate ou livro" })
-        : el("p", { class: "gm-como", text: "Nenhuma votação aberta agora. Suas Sementes ficam guardadas para a próxima." })
+      el(
+        "div",
+        { class: "gm-sementes-acoes" },
+        j.pautasAbertas
+          ? el("a", { class: "an-btn-2 gm-votar", href: "conteudos.html#pautas", text: "Votar no próximo debate ou livro" })
+          : el("p", { class: "gm-como", text: "Nenhuma votação aberta agora. Suas Sementes ficam guardadas para a próxima." }),
+        comoGanhar
+      ),
+      el("p", { class: "gm-como", id: "gm-regras", hidden: !regrasAbertas, text: "Bloco 1, Bloco 2 e Espelho + Protocolo: +1 cada. Exercício de transferência: +2. Microcalibração: +1. Expedição: +3. Até 10 por semana; o que passar entra na semana seguinte." }),
+      ...avisos
     )
   );
 }
@@ -281,7 +300,7 @@ export function desenharExpedicoes(caixa, ctx) {
   const client = getClient();
   const estadoDe = (slug) => jornada.expedicoes.find((x) => x.slug === slug) || null;
 
-  const itens = EXPEDICOES.map((x) => {
+  const itens = EXPEDICOES.map((x, i) => {
     const linha = estadoDe(x.slug);
     const status = linha?.status === "concluida" ? "concluida" : linha ? "ativa" : "livre";
     const msg = el("p", { class: "gm-msg", role: "status", text: MSG_EXP.get(x.slug) || "" });
@@ -289,6 +308,7 @@ export function desenharExpedicoes(caixa, ctx) {
     const art = el(
       "article",
       { class: `gm-exp ${status}`, "data-expedicao": x.slug },
+      el("span", { class: "gm-exp-num", text: `Expedição ${i + 1} de ${EXPEDICOES.length}` }),
       el(
         "div",
         { class: "gm-exp-topo" },
@@ -388,11 +408,41 @@ export function desenharExpedicoes(caixa, ctx) {
     return art;
   });
 
+  const rolagem = caixa.querySelector(".gm-exps")?.scrollLeft || 0;
+  const trilha = el("div", { class: "gm-exps" }, ...itens);
+  const pontos = pontosDoCarrossel(trilha, itens);
   caixa.replaceChildren(
     el("p", { class: "pf-rotulo", text: "Expedições de Fricção" }),
     el("p", { text: `Desafios curtos fora do debate. Cada um termina com um registro real no seu Caderno e vale +${SEMENTES_EXPEDICAO} Sementes.` }),
-    el("div", { class: "gm-exps" }, ...itens)
+    trilha,
+    pontos
   );
+  trilha.scrollLeft = rolagem;
+}
+
+// Bolinhas do carrossel (só aparecem no celular; no computador a trilha vira grade 2x2).
+function pontosDoCarrossel(trilha, itens) {
+  const pontos = itens.map((art, i) =>
+    el("button", {
+      type: "button",
+      class: "gm-ponto",
+      "aria-label": `Ir para a expedição ${i + 1} de ${itens.length}`,
+      onClick: () => trilha.scrollTo({ left: art.offsetLeft - itens[0].offsetLeft, behavior: calmo() ? "auto" : "smooth" }),
+    })
+  );
+  const marcar = () => {
+    // No fim da trilha o último card não chega à borda esquerda: conta como o ativo.
+    const noFim = trilha.scrollLeft > 0 && trilha.scrollLeft + trilha.clientWidth >= trilha.scrollWidth - 4;
+    const passo = itens[1].offsetLeft - itens[0].offsetLeft || 1;
+    const ativo = noFim ? itens.length - 1 : Math.min(itens.length - 1, Math.round(trilha.scrollLeft / passo));
+    pontos.forEach((p, i) => (i === ativo ? p.setAttribute("aria-current", "true") : p.removeAttribute("aria-current")));
+  };
+  let quadro = 0;
+  trilha.addEventListener("scroll", () => {
+    if (!quadro) quadro = requestAnimationFrame(() => ((quadro = 0), marcar()));
+  }, { passive: true });
+  pontos[0].setAttribute("aria-current", "true");
+  return el("div", { class: "gm-pontos" }, ...pontos);
 }
 
 /* ===================== ACERVO · DESTAQUES DA MESA ===================== */

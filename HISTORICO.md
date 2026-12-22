@@ -2,6 +2,20 @@
 
 O que mudou em cada envio, do mais novo pro mais antigo.
 
+## 22/12/2026: Meu Perfil com identidade própria, cor por lente e Faixa Bento (PR D)
+
+- O Meu Perfil deixou o preto com carmesim e ganhou superfície própria em Ardósia/Obsidiana. Cada uma das 12 lentes tem a sua cor (cartão do topo, halo atrás do filósofo, aba ativa, botões e barra do app). Vermelho ficou só para erro e para a ação que apaga dados.
+- Cores fixas por tipo de dado: Sementes em esmeralda, Ciclo em âmbar, Selos em violeta, Protocolo e prática em ciano. Ícones 3D próprios em SVG no topo, na Faixa Bento e nos selos conquistados.
+- Topo compacto: no celular o filósofo fica ao lado do nome e da frase; ciclo, lente e som entraram no cabeçalho do cartão. As abas aparecem já na primeira tela.
+- Faixa Bento com 4 atalhos (Sementes, Ciclo, Selos, Protocolo): cada um mostra o dado de agora e leva direto ao bloco certo. Nada é somado entre eles.
+- Aba Lente: "Responder agora" abre o campo do Contraponto ali mesmo; regras das Sementes em "? Como ganhar"; Ponto forte e Hábito-foco lado a lado.
+- Aba Régua: Cadência em uma linha de 12 cápsulas, Régua CC-MET mais fina, selos em grade com "Ver todos os selos (10)" e Expedições em carrossel no celular.
+- O selo "Primeiro Debate · Da Possibilidade à Garantia" passou a se chamar "Primeiro Debate", para não confundir com a expedição de mesmo nome. As expedições ganharam numeração (1 de 4).
+- A Cadência agora conta a partir do ciclo em curso (antes, num segundo ciclo, continuaria contando do primeiro).
+- Rodapé do Perfil logado com uma linha só: Privacidade · Contato.
+- Banco, migrations, RPC e RLS não mudaram. Cache do app atualizado (VERSAO v54).
+- Arquivos: perfil.css, js/meu-perfil.js, js/gamificacao.js, js/perfil-dados.js, js/icones-3d.js (novo), meu-perfil.html, sw.js, HISTORICO.md.
+
 ## 21/12/2026: Jogo Sócrates × Trasímaco sai da página inicial
 
 - A pedido do vivek, a seção do jogo Sócrates × Trasímaco saiu da home. A capa, as seções numeradas e a navegação ficaram como estavam.
