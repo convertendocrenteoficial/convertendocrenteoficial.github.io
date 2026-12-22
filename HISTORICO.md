@@ -2,6 +2,14 @@
 
 O que mudou em cada envio, do mais novo pro mais antigo.
 
+## 22/12/2026: Trilha de Maturação no Meu Perfil (cache v66)
+
+- Barra tátil entre o filósofo e os quadrados, com os estágios que já existiam (Raiz, Broto, Tronco e Copa) e o fruto na ponta. A % mostra quanto falta para o próximo; rumo à Copa, ela conta os dias do ciclo.
+- Tocar na barra abre o checklist, com botão para o primeiro passo que falta. Subir de estágio ou ganhar fruto abre uma celebração, uma vez por aparelho.
+- Só admin: ?estagio=raiz|broto|tronco|copa|fruto e ?celebrar=broto|tronco|copa|fruto no endereço do Perfil, sem gravar nada.
+- Banco não mudou. Se a função meu_estagio falhar, o Perfil usa o último estágio guardado.
+- Arquivos: js/trilha-estagios.js, css/trilha-estagios.css, js/meu-perfil.js, js/icones-3d.js, js/modo-membro-novo.js, meu-perfil.html, sw.js, HISTORICO.md.
+
 ## 22/12/2026: Anamnese em ouro-âmbar, com som próprio (cache v65)
 
 - Visual novo só da Anamnese: obsidiana com ouro-âmbar (índigo no Desafio de Calibração), palco flutuante, blocos 3D, balões-guia e bússola na abertura. O carmesim saiu da página.
