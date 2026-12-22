@@ -6,7 +6,7 @@
 // (supabase/migrations/20261220150000_mural_turma.sql); este arquivo só organiza a experiência.
 
 import { getClient, getState, traduzirErro } from "./auth.js";
-import { MURAL_TAGS, MURAL_REACOES, MURAL_TEXTO_MIN, MURAL_TEXTO_MAX, iniciais, lenteDe } from "./perfil-dados.js";
+import { MURAL_TAGS, MURAL_REACOES, MURAL_TEXTO_MIN, MURAL_TEXTO_MAX, iniciais, lenteDe, nomeEstagio } from "./perfil-dados.js";
 import { tocar } from "./sons.js";
 import { registrarEvento, gamificacaoDisponivel } from "./telemetria.js";
 
@@ -27,7 +27,6 @@ function el(tag, attrs = {}, ...filhos) {
 
 const tagDe = (v) => MURAL_TAGS.find((t) => t.v === v) || { t: v, d: "" };
 const ehAdmin = () => getState().role === "admin";
-const estagioDe = (p) => String(p.autor_estagio || "semente").replace(/^./, (c) => c.toUpperCase());
 const quando = (v) => {
   const d = new Date(v);
   return Number.isNaN(d.getTime()) ? "" : d.toLocaleString("pt-BR", { day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit" });
@@ -296,10 +295,10 @@ export function montarMural(caixa, { slug, turmaId, aoAbrir }) {
           ? el(
               "small",
               { class: "mural-quem-linha" },
-              el("span", { class: "mural-lente", title: "Estágio · Lente do Ciclo", text: `${estagioDe(p)} · ${lenteDe(p.autor_lente).nome}` }),
+              el("span", { class: "mural-lente", title: nomeEstagio(p.autor_estagio) ? "Estágio · Lente do Ciclo" : "Lente do Ciclo", text: [nomeEstagio(p.autor_estagio), lenteDe(p.autor_lente).nome].filter(Boolean).join(" · ") }),
               quando(p.created_at)
             )
-          : el("small", { text: [estagioDe(p), quando(p.created_at)].filter(Boolean).join(" · ") })
+          : el("small", { text: [nomeEstagio(p.autor_estagio), quando(p.created_at)].filter(Boolean).join(" · ") })
       )
     );
     const selos = el(

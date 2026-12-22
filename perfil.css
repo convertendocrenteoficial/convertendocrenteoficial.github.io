@@ -1298,3 +1298,33 @@ body[data-fase="4"] .an-aura i:nth-child(3){opacity:.4}
 
 /* Cofre: revelar e trocar de convicção lado a lado (check-up, 22/12/2026) */
 .pf-cofre-acoes{display:flex;flex-wrap:wrap;align-items:center;gap:10px 14px}
+
+/* Estágio do membro e frutos (22/12/2026) */
+.pf-pagina .pf-estagio-card{--vermelho:#15803D;--vermelho-escuro:#14663A;--vermelho-claro:var(--pf-semente);--vermelho-claro-2:#86EFAC;--pf-accent-soft:#86EFAC}
+.pf-estagio-card[hidden],.pf-chip-estagio[hidden]{display:none!important}
+.pf-chip-estagio{position:relative;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.pf-chip-estagio::after{content:"";position:absolute;inset:-13px -10px} /* área de toque */
+.pf-chip-estagio:focus-visible{outline:2px solid var(--vermelho-claro);outline-offset:3px}
+.pf-ests,.pf-ests ul{margin:0;padding:0;list-style:none}
+.pf-ests{margin-top:16px}
+.pf-est{position:relative;display:grid;grid-template-columns:32px minmax(0,1fr);gap:14px;padding-bottom:18px;color:var(--texto-2)}
+.pf-est:last-child{padding-bottom:0}
+.pf-est:not(:last-child)::before{content:"";position:absolute;top:32px;bottom:0;left:15px;width:2px;background:var(--linha-2)}
+.pf-est.feito:not(.atual)::before{background:var(--vermelho)}
+.pf-est-no{display:grid;place-items:center;width:32px;height:32px;border:2px solid var(--linha-2);border-radius:50%;font:700 14px/1 var(--f-texto)}
+.pf-est.feito .pf-est-no{border-color:var(--vermelho);background:var(--vermelho);color:#fff}
+.pf-est.atual .pf-est-no{box-shadow:0 0 0 4px color-mix(in srgb,var(--vermelho-claro) 32%,transparent)}
+.pf-est strong{display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px;min-height:32px;color:var(--texto);font:700 17px/1.2 var(--f-titulo)}
+.pf-est strong small{color:var(--vermelho-claro-2);font:600 12px/1.2 var(--f-texto)}
+.pf-ests ul{display:grid;gap:6px;margin-top:4px}
+.pf-ests ul li{display:grid;grid-template-columns:16px minmax(0,1fr);gap:8px;font:400 14.5px/1.4 var(--f-texto)}
+.pf-ests ul li.ok{color:var(--texto)}
+.pf-est-ico{width:14px;height:14px;margin-top:3px;border:1.5px solid var(--linha-2);border-radius:50%}
+.pf-ests li.ok .pf-est-ico{border:0;color:var(--vermelho-claro)}
+.pf-est-ico svg{display:block;width:100%;height:100%;fill:none;stroke:currentColor;stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
+.pf-ests .so-leitor{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.pf-frutos{display:flex;align-items:center;gap:16px;margin-top:18px;padding-top:16px;border-top:1px solid var(--linha-2)}
+.pf-frutos b{color:var(--texto-2);font:700 38px/1 var(--f-titulo)}
+.pf-frutos.tem b{color:var(--vermelho-claro)}
+.pf-frutos p{margin:0}
+.pf-frutos p strong{display:block;color:var(--texto)}

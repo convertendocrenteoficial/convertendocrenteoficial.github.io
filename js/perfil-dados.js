@@ -187,6 +187,17 @@ export const SELOS = [
   { k: "rigor", t: "Rigor na Mesa", d: "Acende quando você concluir uma Expedição de Fricção." },
 ];
 
+// Estágios do membro, iguais em todas as turmas. Quem calcula é o banco (função meu_estagio, em
+// supabase/migrations/20261222200000_estagios_membro.sql); aqui ficam só os nomes e os textos.
+export const ESTAGIOS = [
+  { k: "raiz", t: "Raiz", passos: [["anamnese", "Concluir a Anamnese"]] },
+  { k: "broto", t: "Broto", passos: [["caderno", "Salvar uma reflexão no Caderno"], ["debate", "Concluir um debate"]] },
+  { k: "tronco", t: "Tronco", passos: [["cofre", "Fazer os 6 passos do Cofre"], ["micro", "Fazer uma microcalibração"], ["investigacao", "Investigar a contribuição de um colega no Mural"]] },
+  { k: "copa", t: "Copa", passos: [["reavaliacao", "Fazer a reavaliação no fim dos 90 dias"]] },
+];
+// Vazio para quem ainda não tem estágio ("semente" é o valor antigo do banco).
+export const nomeEstagio = (k) => ESTAGIOS.find((e) => e.k === k)?.t || "";
+
 /* ---------- Utilitários ---------- */
 export const rotulo = (lista, v) => lista.find((x) => x.v === v)?.t || "";
 export const achar = (lista, v) => lista.find((x) => x.v === v) || null;

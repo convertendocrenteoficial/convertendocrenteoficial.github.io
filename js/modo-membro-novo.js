@@ -268,6 +268,31 @@ const EVENTO_DO_MOTIVO = {
 };
 
 const FUNCOES = {
+  async meu_estagio() {
+    const { ESTAGIOS } = await import("./perfil-dados.js"); // só aqui: perfil-dados.js importa auth.js, que importa este arquivo
+    const e = lerEnsaio();
+    const t = (nome) => e.tabelas[nome] || [];
+    const evento = (tipo) => t("eventos_jornada").some((x) => x.tipo === tipo);
+    const perfil = t("perfis_membros")[0];
+    const passos = {
+      anamnese: perfil?.anamnese_ciclo_atual >= 1,
+      caderno: evento("caderno_salvo") || t("caderno_friccao").some((x) => String(x.texto || "").trim() && !/^(contraponto|expedicao)-/.test(x.conteudo_slug)),
+      debate: evento("exercicio_transferencia_ok"),
+      cofre: t("progresso_conteudos").some((x) => /^cofre-ciclo-\d+$/.test(x.conteudo_slug) && x.concluido),
+      micro: evento("micro_concluida") || t("calibracoes").length > 0,
+      investigacao: t("mural_posts").some((x) => x.parent_id && !t("mural_posts").some((o) => o.id === x.parent_id)),
+      reavaliacao: t("ciclos_historico").some((x) => x.numero_ciclo >= 2),
+    };
+    const falta = ESTAGIOS.findIndex((s) => !s.passos.every(([k]) => passos[k]));
+    const nivel = Math.max(falta < 0 ? ESTAGIOS.length : falta, ESTAGIOS.findIndex((s) => s.k === perfil?.estagio) + 1);
+    const estagio = ESTAGIOS[nivel - 1]?.k || null;
+    if (perfil && estagio) {
+      perfil.estagio = estagio;
+      gravarEnsaio(e);
+    }
+    const frutos = nivel === ESTAGIOS.length ? t("ciclos_historico").filter((x) => x.numero_ciclo >= 2).length : 0;
+    return { estagio, nivel, frutos, passos };
+  },
   async receber_semente_boas_vindas() {
     const e = lerEnsaio();
     if ((e.tabelas.sementes_ledger || []).some((l) => l.motivo === "boas_vindas")) return 0;
@@ -319,7 +344,7 @@ async function lerDaTurma(real, nome, args) {
   const reacoes = e.tabelas.mural_reacoes || [];
   const meus = (e.tabelas.mural_posts || [])
     .filter((p) => p.conteudo_slug === args.p_conteudo_slug)
-    .map((p) => ({ ...p, e_meu: true, autor_nome: perfil?.nome || "Membro", autor_avatar: perfil?.avatar_url || null, autor_estagio: "semente", autor_lente: perfil?.lente_atual || null, reacoes_presentes: [] }));
+    .map((p) => ({ ...p, e_meu: true, autor_nome: perfil?.nome || "Membro", autor_avatar: perfil?.avatar_url || null, autor_estagio: perfil?.estagio || "semente", autor_lente: perfil?.lente_atual || null, reacoes_presentes: [] }));
   const daTurma = r.data.filter((p) => !p.oculto_moderacao).map((p) => ({ ...p, e_meu: false }));
   const data = [...daTurma, ...meus].map((p) => {
     const minhas = reacoes.filter((x) => x.post_id === p.id).map((x) => x.tipo);
