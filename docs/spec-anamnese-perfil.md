@@ -11,7 +11,9 @@ Arquivos que implementam esta especificação:
 | `anamnese.html` + `js/anamnese.js` | Anamnese Interativa (4 etapas, 16 itens) |
 | `meu-perfil.html` + `js/meu-perfil.js` | Página "Meu Perfil" personalizada |
 | `js/perfil-dados.js` | Itens da anamnese, gabaritos, trilhas e leitura do espelho (fonte única) |
-| `perfil.css` | Visual compartilhado das duas páginas |
+| `perfil.css` | Visual do Meu Perfil e peças comuns às duas páginas |
+| `css/anamnese.css` | Visual da Anamnese (ouro-âmbar) |
+| `js/anamnese-sons.js` | Trilha ambiente e efeitos da Anamnese |
 | `js/conteudos-membros.js` | Redireciona para a anamnese no primeiro acesso |
 | `navegacao.js` | Atalho "Meu Perfil" no cabeçalho (foto/iniciais + selo da turma) |
 
@@ -23,12 +25,12 @@ Arquivos que implementam esta especificação:
 - Micro-animações em CSS/JS leve, todas desligadas com `prefers-reduced-motion`:
   - Transição suave entre etapas da anamnese (slide/fade), barra de progresso contínua no topo, cartões clicáveis com estado ativo elegante (escala sutil + borda vermelha).
   - Micro-feedback contextual de 1 linha ao avançar (ex.: "Ritmo registrado — vamos ajustar suas recomendações a isso").
-  - Tela de transição de ~1,8 s ao clicar em "Gerar meu perfil" (Labor Illusion) com 3 frases sequenciais: "Organizando seu ritmo de estudo…", "Calibrando sua régua CC-MET…", "Montando seu dossiê exclusivo do Ciclo 1…". Depois, o perfil entra com cards escalonados.
+  - Tela de transição de ~1,8 s ao clicar em "Gerar meu perfil" (Labor Illusion) com 3 frases sequenciais: "Calibrando sua Lente…", "Cruzando seu Espelho…", "Destravando Selo de Verificado…". Depois, o perfil entra com cards escalonados.
   - Preenchimento animado das 5 barras do CC-MET e do checklist do Protocolo de 5 Passos (Zeigarnik).
   - "Cofre da Convicção": texto privado borrado (blur) por padrão, botão "Revelar" (ícone de olho).
 - Sons (`js/sons.js`, sintetizados com Web Audio, sem arquivos): "tic" ao escolher, virada de página ao avançar, sino em cada frase da montagem, acorde ao revelar o dossiê, deslize nas barras do CC-MET, check no Protocolo, trava no Cofre. Botão "Som / Sem som" nas duas páginas (padrão ligado, guardado em `cc-som`).
-- Cor e clima por etapa (anamnese), sempre sobre o carmim da marca: Convite (carmim), 1 Acolhimento (brasa/âmbar), 2 Espelho (vinho/violeta), 3 Desafio (escarlate), 4 Compromisso (ouro sobre carmim). Numeral grande em gradiente, selo do clima, luzes de fundo que derivam devagar, entrada escalonada dos blocos, barra com brilho e botão que "respira".
-- Fundo só na anamnese: pad grave e lento que sobe um degrau harmônico a cada etapa (Lá, Dó, Ré, Mi) e some na montagem do dossiê. Pausa quando a página fica escondida.
+- Anamnese (desde a v65): identidade própria em ouro-âmbar sobre obsidiana, com índigo/safira no Desafio de Calibração. Uma pergunta por tela, na ordem da seção 5; os itens 13 e 14 ficam inteiros, cada um numa tela. Três planos: orbes, palco e balões/blocos 3D. A regra "borda vermelha" e os climas por etapa acima são da versão antiga.
+- Som da Anamnese (`js/anamnese-sons.js`): trilha que muda por etapa (volume até 0,08) e efeitos em Ré maior pentatônica. Só começa depois de um toque, segue `cc-som` e cala em segundo plano.
 
 ## 2. Regras inegociáveis de método (CC-MET 1.2-RC2.1) e LGPD
 
