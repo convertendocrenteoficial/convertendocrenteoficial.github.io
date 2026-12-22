@@ -1,4 +1,4 @@
-// Sons discretos da Anamnese e do Meu Perfil, sintetizados na hora (Web Audio, sem arquivos para baixar).
+// Sons discretos da Área de Membros, sintetizados na hora (Web Audio, sem arquivos para baixar).
 // Ligado por padrão; a escolha "Som desligado" fica guardada neste aparelho (cc-som).
 // Navegadores só liberam áudio depois de um toque, então o contexto é criado no primeiro toque.
 // No iPhone, a chave de silencioso também cala estes sons.
@@ -21,10 +21,8 @@ export function ligarSom(ligado) {
   try {
     localStorage.setItem(CHAVE, ligado ? "1" : "0");
   } catch (_) {}
-  if (ligado) {
-    tocar("toque");
-    ligarFundo();
-  } else apagarFundo(0.6);
+  if (ligado) tocar("toque");
+  dispatchEvent(new CustomEvent("cc-som", { detail: ligado })); // a Anamnese liga e desliga a trilha por aqui
 }
 
 function contexto() {
@@ -40,6 +38,12 @@ function contexto() {
   comp.ratio.value = 4;
   mestre.connect(comp).connect(ctx.destination);
   return ctx;
+}
+
+// Contexto e saída compartilhados com js/anamnese-sons.js. Só chamar depois de um toque da pessoa.
+export function audio() {
+  const c = contexto();
+  return c && { ctx: c, saida: mestre };
 }
 
 // Destrava o áudio no primeiro toque da página (exigência do Safari/Chrome).
@@ -102,10 +106,6 @@ const SONS = {
     sopro(c, { dur: 0.2, vol: 0.04, de: 3000, ate: 700 });
     tom(c, { freq: 196, dur: 0.3, vol: 0.04, ini: 0.04 });
   },
-  // Cada frase da montagem do dossiê: um sino suave, subindo.
-  frase1: (c) => tom(c, { freq: 523.25, dur: 0.7, vol: 0.05, ataque: 0.01 }),
-  frase2: (c) => tom(c, { freq: 659.25, dur: 0.7, vol: 0.05, ataque: 0.01 }),
-  frase3: (c) => tom(c, { freq: 783.99, dur: 0.8, vol: 0.05, ataque: 0.01 }),
   // Dossiê pronto: acorde grave e longo.
   revelar: (c) => {
     [220, 277.18, 329.63, 440].forEach((f, i) => tom(c, { freq: f, dur: 1.6, vol: 0.035, ini: i * 0.06, ataque: 0.05 }));
@@ -183,108 +183,3 @@ export function botaoSom() {
   pintar();
   return b;
 }
-
-/* ---------- Fundo da anamnese ---------- */
-// Um "pad" grave e lento, sintetizado (sem música de terceiros, sem download). Ele sobe um degrau
-// harmônico a cada etapa, dando sensação de progresso, e some devagar na montagem do dossiê.
-// Volume bem baixo, para ficar por baixo da leitura. Segue o botão de som.
-const ACORDES = [
-  [110.0, 164.81, 220.0], // abertura: Lá
-  [110.0, 164.81, 220.0], // etapa 1: Lá
-  [130.81, 196.0, 261.63], // etapa 2: Dó
-  [146.83, 220.0, 293.66], // etapa 3: Ré
-  [164.81, 246.94, 329.63], // etapa 4: Mi
-];
-let fundo = null;
-let fundoQuerido = false;
-let fundoEtapa = 0;
-
-function criarFundo(c) {
-  const saida = c.createGain();
-  saida.gain.value = 0.0001;
-  const filtro = c.createBiquadFilter();
-  filtro.type = "lowpass";
-  filtro.frequency.value = 700;
-  filtro.Q.value = 0.7;
-  // O filtro "respira" devagar (a cada ~9 s).
-  const lfo = c.createOscillator();
-  lfo.frequency.value = 0.11;
-  const lfoGanho = c.createGain();
-  lfoGanho.gain.value = 260;
-  lfo.connect(lfoGanho).connect(filtro.frequency);
-  lfo.start();
-  filtro.connect(saida).connect(mestre);
-  const vozes = [];
-  ACORDES[fundoEtapa].forEach((f, i) => {
-    for (const desafina of [-4, 4]) {
-      const o = c.createOscillator();
-      o.type = i === 0 ? "sine" : "triangle";
-      o.frequency.value = f;
-      o.detune.value = desafina;
-      const g = c.createGain();
-      g.gain.value = i === 0 ? 0.5 : 0.22;
-      o.connect(g).connect(filtro);
-      o.start();
-      vozes.push({ o, i });
-    }
-  });
-  return { saida, vozes, lfo };
-}
-
-function ligarFundo() {
-  if (!fundoQuerido || !somLigado()) return;
-  const c = contexto();
-  if (!c) return;
-  if (c.state === "suspended") c.resume().catch(() => {});
-  if (!fundo) fundo = criarFundo(c);
-  const t = c.currentTime;
-  fundo.saida.gain.cancelScheduledValues(t);
-  fundo.saida.gain.setValueAtTime(Math.max(0.0001, fundo.saida.gain.value), t);
-  fundo.saida.gain.exponentialRampToValueAtTime(0.05, t + 3);
-}
-
-function apagarFundo(segundos = 1.5) {
-  if (!fundo || !ctx) return;
-  const f = fundo;
-  fundo = null;
-  const t = ctx.currentTime;
-  f.saida.gain.cancelScheduledValues(t);
-  f.saida.gain.setValueAtTime(Math.max(0.0001, f.saida.gain.value), t);
-  f.saida.gain.exponentialRampToValueAtTime(0.0001, t + segundos);
-  setTimeout(() => {
-    try {
-      f.vozes.forEach((v) => v.o.stop());
-      f.lfo.stop();
-      f.saida.disconnect();
-    } catch (_) {}
-  }, segundos * 1000 + 100);
-}
-
-export function iniciarFundo(etapa = 0) {
-  fundoQuerido = true;
-  fundoEtapa = Math.max(0, Math.min(ACORDES.length - 1, etapa));
-  ligarFundo();
-}
-
-export function etapaFundo(etapa) {
-  fundoEtapa = Math.max(0, Math.min(ACORDES.length - 1, etapa));
-  if (!fundo || !ctx) return;
-  const t = ctx.currentTime;
-  const acorde = ACORDES[fundoEtapa];
-  fundo.vozes.forEach((v) => {
-    v.o.frequency.cancelScheduledValues(t);
-    v.o.frequency.setValueAtTime(v.o.frequency.value, t);
-    v.o.frequency.exponentialRampToValueAtTime(acorde[v.i], t + 1.8);
-  });
-}
-
-export function pararFundo(segundos = 1.5) {
-  fundoQuerido = false;
-  apagarFundo(segundos);
-}
-
-// Página escondida (trocou de app, bloqueou a tela): o fundo pausa e volta depois.
-document.addEventListener("visibilitychange", () => {
-  if (document.hidden) apagarFundo(0.4);
-  else ligarFundo();
-});

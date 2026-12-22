@@ -1,4 +1,5 @@
 // Anamnese Interativa · Ciclo 1 (4 etapas, 16 itens). Especificação: docs/spec-anamnese-perfil.md
+// Uma pergunta por tela, na mesma ordem de sempre; visual em css/anamnese.css, sons em js/anamnese-sons.js.
 // Grava em perfis_membros, anamnese_ciclos e (só com consentimento LGPD) anamnese_dados_sensiveis.
 // "?ciclo=novo" (PR C): reavaliação no fim dos 90 dias. Grava um ciclo NOVO (anamnese_ciclos N +
 // ciclos_historico N) e nunca regrava a linha de base do Ciclo 1 nem os dados sensíveis.
@@ -12,11 +13,15 @@ import {
   ARGUMENTO_14, CCMET, ESCALA_CCMET, HABILIDADES, CHAVE_ADIADA, avatarDe, buscarTurma, calmo, guardarLocal,
   calcularLenteDoCiclo,
 } from "./perfil-dados.js";
-import { tocar, botaoSom, iniciarFundo, etapaFundo, pararFundo } from "./sons.js";
+import { tocar, somLigado, ligarSom } from "./sons.js";
+import {
+  iniciarTrilha, pararTrilha, etapaTrilha,
+  somInicioRitual, somOpcao, somEscala, somAvancar, somVoltar, somEtapaConcluida, somTravaPrivada, somRevelacaoDossie,
+} from "./anamnese-sons.js";
 import { registrarEvento } from "./telemetria.js";
 
 const raiz = document.querySelector("[data-anamnese]");
-const ETAPAS = 4;
+const ETAPAS = ["Convite", "Ritmo", "Hábitos", "Calibração", "Compromisso"]; // 0 = abertura
 const FEEDBACK = [
   "Ritmo registrado — vamos ajustar suas recomendações a isso.",
   "Hábitos anotados — eles viram o seu ponto de partida, não uma nota.",
@@ -30,7 +35,6 @@ const r = {
   b: {}, alcance: {}, alcanceJust: "", ccmet: {}, confianca: 75,
   habilidade: "", conviccao: "", desfecho: "",
 };
-let etapa = 0; // 0 = abertura
 let usuario = null;
 let perfilBase = null;
 // Reavaliação de ciclo (?ciclo=novo): número do ciclo que vai abrir e se há convicção no Cofre.
@@ -41,6 +45,7 @@ const DESFECHOS = [
   { v: "restringiu", t: "Restringiu" },
   { v: "mudou", t: "Mudou" },
 ];
+const TEXTO_CONSENTIMENTO = "Autorizo salvar minhas respostas abaixo apenas para personalizar meu percurso privado (LGPD). Posso apagar com 1 clique quando quiser.";
 
 /* ---------- utilitários de DOM ---------- */
 function el(tag, attrs = {}, ...filhos) {
@@ -64,21 +69,49 @@ function cadeado() {
   return s;
 }
 
-let uid = 0;
-// Grupo de cartões clicáveis (rádio ou múltipla escolha).
+// Bússola/lente da tela inicial.
+function emblema() {
+  const s = el("div", { class: "an-emblema", "aria-hidden": "true" });
+  s.innerHTML = `<svg viewBox="0 0 96 96" focusable="false">
+    <defs>
+      <linearGradient id="an-aro" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#FEF3C7"/><stop offset=".35" stop-color="#FBBF24"/><stop offset=".7" stop-color="#B45309"/><stop offset="1" stop-color="#FCD34D"/></linearGradient>
+      <radialGradient id="an-vidro" cx=".36" cy=".28" r=".85"><stop offset="0" stop-color="#3B4C7A"/><stop offset=".5" stop-color="#17223E"/><stop offset="1" stop-color="#0A1122"/></radialGradient>
+      <linearGradient id="an-norte" x1="0" y1="0" x2="1" y2="0"><stop offset=".5" stop-color="#FDE68A"/><stop offset=".5" stop-color="#F59E0B"/></linearGradient>
+      <linearGradient id="an-sul" x1="0" y1="0" x2="1" y2="0"><stop offset=".5" stop-color="#A5B4FC"/><stop offset=".5" stop-color="#6366F1"/></linearGradient>
+    </defs>
+    <circle cx="48" cy="48" r="43" fill="url(#an-aro)"/>
+    <circle cx="48" cy="48" r="36" fill="url(#an-vidro)" stroke="#78350F" stroke-width="1.5"/>
+    <g stroke="#FCD34D" stroke-width="2" stroke-linecap="round" opacity=".8"><path d="M48 17v5M48 74v5M17 48h5M74 48h5"/></g>
+    <g class="an-agulha"><path d="M48 23l7 25H41z" fill="url(#an-norte)"/><path d="M48 73l7-25H41z" fill="url(#an-sul)"/></g>
+    <circle cx="48" cy="48" r="4.5" fill="#FEF3C7" stroke="#B45309" stroke-width="1.5"/>
+    <path d="M22 37a29 29 0 0 1 24-17" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round" opacity=".3"/>
+  </svg>`;
+  return s;
+}
+
+/* ---------- peças: chips das etapas, balão-guia, palco ---------- */
+function chip(n, texto = ETAPAS[n]) {
+  return el("span", { class: "an-chip", "data-etapa": n, style: `--i:${n}` }, el("b", { text: `${n}.` }), ` ${texto}`);
+}
+function balao(texto, classe = "") {
+  return el("p", { class: `an-balao ${classe}`.trim() }, el("span", { text: texto }));
+}
+const palco = (...filhos) => el("div", { class: "an-palco" }, ...filhos);
+
+// Alternativas em blocos 3D (rádio ou múltipla escolha).
 function cartoes({ nome, opcoes, valor, multi = false, classe = "", onMudar, desabilitado = false }) {
   const grupo = el("div", { class: `an-cards ${classe}`.trim() });
-  for (const o of opcoes) {
+  opcoes.forEach((o, i) => {
     const input = el("input", { type: multi ? "checkbox" : "radio", name: nome, value: o.v });
     input.checked = multi ? (valor || []).includes(o.v) : valor === o.v;
     input.disabled = desabilitado;
     input.addEventListener("change", () => {
-      tocar("toque");
-      if (multi) onMudar([...grupo.querySelectorAll("input:checked")].map((i) => i.value));
+      somOpcao(i);
+      if (multi) onMudar([...grupo.querySelectorAll("input:checked")].map((x) => x.value));
       else onMudar(o.v);
     });
-    grupo.append(el("label", { class: `an-card${multi ? " multi" : ""}` }, input, el("span", { text: o.t })));
-  }
+    grupo.append(el("label", { class: `an-card${multi ? " multi" : ""}` }, input, el("span", {}, ...o.t.split("/").flatMap((parte, k) => (k ? ["/", el("wbr"), parte] : [parte])))));
+  });
   return grupo;
 }
 
@@ -88,144 +121,88 @@ function pergunta(texto, conteudo, dica = "") {
 
 function pilulas({ nome, escala, valor, onMudar, rotulo }) {
   const g = el("div", { class: `an-pilulas${escala.length === 5 ? " cinco" : ""}`, role: "radiogroup", "aria-label": rotulo });
-  for (const n of escala) {
+  escala.forEach((n, i) => {
     const input = el("input", { type: "radio", name: nome, value: String(n), "aria-label": `${n}` });
     input.checked = Number(valor) === n;
-    input.addEventListener("change", () => (tocar("toque"), onMudar(n)));
+    input.addEventListener("change", () => (somOpcao(i), onMudar(n)));
     g.append(el("label", { class: "an-pilula" }, input, el("span", { text: String(n), "aria-hidden": "true" })));
-  }
+  });
   return g;
 }
+const polos = (a, b) => el("div", { class: "an-polos", "aria-hidden": "true" }, el("span", { text: a }), el("span", { text: b }));
 
-/* ---------- barra de progresso + micro-feedback ---------- */
-let barra, feedback, rotuloEtapa, corpo, timerFeedback;
-function montarCasca() {
-  document.body.classList.add("anamnese-viva");
-  if (!document.querySelector(".an-aura")) document.body.prepend(el("div", { class: "an-aura", "aria-hidden": "true" }, el("i"), el("i"), el("i")));
-  rotuloEtapa = el("span", { text: "" });
-  const pct = el("b", { text: "" });
-  barra = el("i");
-  feedback = el("p", { class: "an-feedback", role: "status", "aria-live": "polite" });
-  const prog = el(
-    "div",
-    { class: "an-progresso" },
-    el("div", { class: "an-progresso-topo" }, rotuloEtapa, el("span", { class: "an-progresso-dir" }, pct, botaoSom())),
-    el("div", { class: "an-trilha", role: "progressbar", "aria-label": "Progresso da anamnese", "aria-valuemin": "0", "aria-valuemax": "100" }, barra),
-    feedback
-  );
-  prog.pct = pct;
-  corpo = el("div");
-  raiz.replaceChildren(prog, corpo);
-  return prog;
-}
-let casca;
-function atualizarProgresso() {
-  if (!casca) return;
-  // Contínua: avança dentro da etapa conforme os itens obrigatórios são respondidos.
-  const parcial = etapa >= 1 && etapa <= ETAPAS ? fracaoEtapa(etapa) : 0;
-  const total = etapa === 0 ? 0 : Math.min(100, ((etapa - 1 + parcial) / ETAPAS) * 100);
-  barra.style.width = `${total.toFixed(1)}%`;
-  barra.parentElement.setAttribute("aria-valuenow", String(Math.round(total)));
-  rotuloEtapa.textContent = etapa === 0 ? "Seu dossiê de estudo" : `Etapa ${etapa} de ${ETAPAS}`;
-  casca.pct.textContent = etapa === 0 ? "~3 min" : `${Math.round(total)}%`;
-}
-function mostrarFeedback(texto) {
-  clearTimeout(timerFeedback);
-  feedback.textContent = texto;
-  feedback.classList.add("on");
-  timerFeedback = setTimeout(() => feedback.classList.remove("on"), 3200);
-}
-
-function fracaoEtapa(n) {
-  const itens = {
-    1: [r.tempo, r.objetivo],
-    2: BLOCO_B.map((i) => r.b[i.k]),
-    3: [...FRASES_13.map((f) => r.alcance[f.k]), ...CCMET.map((c) => r.ccmet[c.k]), true],
-    4: [r.habilidade],
-  }[n];
-  return itens.filter(Boolean).length / itens.length;
-}
-const etapaCompleta = (n) => fracaoEtapa(n) >= 1;
-
-/* ---------- clima de cada etapa ---------- */
-const CLIMAS = ["Convite", "Acolhimento", "Espelho", "Desafio", "Compromisso"];
-function numeral(n) {
-  return el("span", { class: "an-numeral", "aria-hidden": "true", text: `0${n}` });
-}
-function clima(n) {
-  return el("span", { class: "an-clima", text: CLIMAS[n] });
-}
-
-/* ---------- etapas ---------- */
-function navegacao({ podeVoltar = true, textoAvancar = "Continuar", onAvancar, extra = null }) {
-  const erro = el("p", { class: "an-erro", role: "alert" });
-  const avancar = el("button", { type: "button", class: "an-btn", text: textoAvancar });
-  const sincronizar = () => {
-    avancar.disabled = etapa >= 1 && !etapaCompleta(etapa);
-    atualizarProgresso();
-  };
-  avancar.addEventListener("click", () => {
-    if (etapa >= 1 && !etapaCompleta(etapa)) {
-      erro.textContent = "Responda os itens desta etapa para continuar.";
-      tocar("erro");
-      return;
-    }
-    erro.textContent = "";
-    onAvancar(avancar, erro);
+function campoConsentimento(nome, aoMudar) {
+  const consent = el("input", { type: "checkbox", name: nome });
+  consent.checked = r.consentimento;
+  consent.addEventListener("change", () => {
+    somTravaPrivada();
+    r.consentimento = consent.checked;
+    if (!r.consentimento) limparSensiveis();
+    aoMudar();
   });
-  const nav = el(
-    "div",
-    { class: "an-nav" },
-    podeVoltar ? el("button", { type: "button", class: "an-link", text: "Voltar", onClick: () => (tocar("voltar"), ir(etapa - 1, true)) }) : el("span"),
-    extra,
-    avancar
-  );
-  return { nav, erro, sincronizar };
+  return el("label", { class: "an-consent" }, consent, el("span", { text: TEXTO_CONSENTIMENTO }));
 }
 
+function limparSensiveis() {
+  r.posicao = "";
+  r.infancia = "";
+  r.influencias = [];
+  r.conviccao = "";
+}
+
+/* ---------- telas ---------- */
 function abertura() {
   const nome = getDisplayName(usuario, getState().profile).split(/\s+/)[0];
-  return el(
-    "section",
-    { class: "an-etapa", "aria-labelledby": "an-t0" },
-    el(
-      "div",
-      { class: "an-cabeca" },
-      clima(0),
-      el("p", { class: "dossie-kicker", text: cicloNovo ? `Ciclo ${cicloNovo} · Reavaliação${nome ? ` de ${nome}` : ""}` : `Ciclo 1 · Anamnese${nome ? ` de ${nome}` : ""}` }),
-      el("h1", { id: "an-t0", text: cicloNovo ? "Hora de medir o caminho do seu ciclo." : "Vamos montar o seu dossiê de estudo." }),
-      el("p", { class: "dossie-lead" }, "Não medimos fé nem inteligência, e ninguém aqui é ranqueado contra ninguém — ", el("em", { text: "a única régua é a sua própria evolução." }))
+  const deQuem = `${cicloNovo ? "Reavaliação" : "Anamnese"}${nome ? ` de ${nome}` : ""}`;
+  const chips = el("div", { class: "an-chips" }, chip(1), chip(2), chip(3), chip(4, "Compromisso 90d"));
+  return [
+    balao("Dá para voltar e mudar qualquer resposta.", "an-balao-convite"),
+    palco(
+      el("div", { class: "an-convite" },
+        emblema(),
+        el("p", { class: "an-selo", text: `Convite · Ciclo ${cicloNovo || 1}` }),
+        el("p", { class: "dossie-kicker", text: deQuem }),
+        el("h1", { "data-foco": true, text: cicloNovo ? "Hora de medir o caminho do seu ciclo." : "Vamos montar o seu dossiê de estudo." }),
+        el("p", { class: "dossie-lead" }, "Não medimos fé nem inteligência, e ninguém aqui é ranqueado contra ninguém — ", el("em", { text: "a única régua é a sua própria evolução." }))
+      ),
+      el("div", { class: "an-como" },
+        el("p", { class: "an-como-rotulo", text: "Como funciona" }),
+        chips,
+        ...(cicloNovo
+          ? [
+              el("p", { text: "As mesmas 4 etapas curtas da entrada. Responda pensando em hoje, não no que respondeu antes." }),
+              el("p", { text: `Sua entrada do Ciclo 1 fica guardada como está. As respostas de agora viram o retrato do Ciclo ${cicloNovo}, lado a lado com ela no seu perfil.` }),
+            ]
+          : [
+              el("p", { text: "São 4 etapas curtas, uns 3 minutos: seu ritmo, seus hábitos de raciocínio, um desafio prático de calibração e o seu compromisso para os próximos 90 dias." }),
+              el("div", { class: "an-sigilo" }, cadeado(), el("p", { text: "O que for pessoal (religião, trajetória, a convicção que você quiser examinar) é opcional, privado e só fica salvo se você autorizar." })),
+            ])
+      )
     ),
-    cicloNovo
-      ? el(
-          "div",
-          { class: "pf-card" },
-          el("p", { class: "pf-rotulo", text: "Como funciona" }),
-          el("p", { text: "As mesmas 4 etapas curtas da entrada. Responda pensando em hoje, não no que respondeu antes." }),
-          el("p", { text: `Sua entrada do Ciclo 1 fica guardada como está. As respostas de agora viram o retrato do Ciclo ${cicloNovo}, lado a lado com ela no seu perfil.` })
-        )
-      : el(
-          "div",
-          { class: "pf-card" },
-          el("p", { class: "pf-rotulo", text: "Como funciona" }),
-          el("p", { text: "São 4 etapas curtas, uns 3 minutos: seu ritmo, seus hábitos de raciocínio, um desafio prático de calibração e o seu compromisso para os próximos 90 dias." }),
-          el("p", { text: "O que for pessoal (religião, trajetória, a convicção que você quiser examinar) é opcional, privado e só fica salvo se você autorizar." })
-        ),
-    el(
-      "div",
-      { class: "an-nav" },
-      el("button", { type: "button", class: "an-link", text: "Fazer depois", onClick: cicloNovo ? () => location.replace("meu-perfil.html#conta") : adiar }),
-      el("button", { type: "button", class: "an-btn", text: "Começar", onClick: () => ir(1) })
-    )
-  );
+  ];
 }
 
-function etapa1() {
-  const { nav, erro, sincronizar } = navegacao({ podeVoltar: true, onAvancar: () => (mostrarFeedback(FEEDBACK[0]), ir(2)) });
+const telaTempo = () => [
+  palco(pergunta("Quanto tempo real por semana você consegue dedicar sem se frustrar?", cartoes({ nome: "tempo", opcoes: TEMPOS, valor: r.tempo, classe: "duas", onMudar: (v) => ((r.tempo = v), sincronizar()) }))),
+];
+const telaObjetivo = () => [
+  palco(pergunta("O que você mais busca aqui dentro?", cartoes({ nome: "objetivo", opcoes: OBJETIVOS, valor: r.objetivo, onMudar: (v) => ((r.objetivo = v), sincronizar()) }))),
+];
 
-  // Bloco opcional e trancado (LGPD).
-  const trancado = el("div", { class: "an-trancado an-privado-itens", "aria-disabled": String(!r.consentimento) });
-  const desenharSensiveis = () => {
+// Bloco opcional e trancado (LGPD).
+function telaTrajetoria() {
+  const trancado = el("div", { class: "an-trancado" });
+  const pular = el("button", {
+    type: "button",
+    class: "an-btn-2 an-pular",
+    text: "Pular bloco opcional e continuar",
+    onClick: () => {
+      r.consentimento = false;
+      limparSensiveis();
+      avancar();
+    },
+  });
+  const desenhar = () => {
     const off = !r.consentimento;
     trancado.setAttribute("aria-disabled", String(off));
     trancado.replaceChildren(
@@ -238,281 +215,326 @@ function etapa1() {
       )
     );
   };
-  const consent = el("input", { type: "checkbox", name: "consentimento" });
-  consent.checked = r.consentimento;
-  consent.addEventListener("change", () => {
-    tocar("trava");
-    r.consentimento = consent.checked;
-    if (!r.consentimento) limparSensiveis();
-    desenharSensiveis();
-  });
-  desenharSensiveis();
-
+  desenhar();
   const detalhes = el(
     "details",
-    { class: "an-privado" },
-    el("summary", {}, cadeado(), el("span", { text: "Trajetória pessoal (100% opcional e privado)" })),
-    el(
-      "div",
-      { class: "an-privado-corpo" },
-      el("label", { class: "an-consent" }, consent, el("span", { text: "Autorizo salvar minhas respostas abaixo apenas para personalizar meu percurso privado (LGPD). Posso apagar com 1 clique quando quiser." })),
-      trancado
-    )
+    { class: "an-privado", open: r.consentimento },
+    el("summary", { "data-foco": true }, cadeado(), el("span", { text: "Trajetória pessoal (100% opcional e privado)" })),
+    el("div", { class: "an-privado-corpo" }, campoConsentimento("consentimento", desenhar), trancado)
   );
-  if (r.consentimento) detalhes.open = true;
-
-  const pular = el("button", {
-    type: "button",
-    class: "an-btn-2",
-    text: "Pular bloco opcional e continuar",
-    onClick: () => {
-      r.consentimento = false;
-      limparSensiveis();
-      nav.querySelector(".an-btn").click();
-    },
-  });
-
-  const sec = el(
-    "section",
-    { class: "an-etapa", "aria-labelledby": "an-t1" },
-    el("div", { class: "an-cabeca" }, numeral(1), clima(1), el("p", { class: "dossie-kicker", text: "Etapa 1 · Bloco A" }), el("h2", { id: "an-t1", text: "Seu Ritmo e Contexto" })),
-    pergunta("Quanto tempo real por semana você consegue dedicar sem se frustrar?", cartoes({ nome: "tempo", opcoes: TEMPOS, valor: r.tempo, classe: "duas", onMudar: (v) => ((r.tempo = v), sincronizar()) })),
-    pergunta("O que você mais busca aqui dentro?", cartoes({ nome: "objetivo", opcoes: OBJETIVOS, valor: r.objetivo, onMudar: (v) => ((r.objetivo = v), sincronizar()) })),
-    cicloNovo ? null : detalhes,
-    cicloNovo ? null : pular,
-    erro,
-    nav
-  );
-  sincronizar();
-  return sec;
+  return [palco(detalhes, pular)];
 }
 
-function limparSensiveis() {
-  r.posicao = "";
-  r.infancia = "";
-  r.influencias = [];
-  r.conviccao = "";
-}
+const telaHabito = (it) => () => [
+  palco(
+    el("p", { class: "an-frase", "data-foco": true }, el("b", { text: `${it.n}.` }), ` ${it.t}`),
+    pilulas({ nome: it.k, escala: ESCALA_B, valor: r.b[it.k], rotulo: `Item ${it.n}: de 1 (discordo totalmente) a 6 (concordo totalmente)`, onMudar: (n) => ((r.b[it.k] = n), sincronizar()) }),
+    polos("Discordo totalmente", "Concordo totalmente")
+  ),
+];
 
-function etapa2() {
-  const { nav, erro, sincronizar } = navegacao({ onAvancar: () => (mostrarFeedback(FEEDBACK[1]), ir(3)) });
-  const itens = BLOCO_B.map((it) =>
-    el(
-      "div",
-      { class: "an-escala" },
-      el("p", { class: "an-escala-frase" }, el("b", { text: `${it.n}.` }), it.t),
-      pilulas({ nome: it.k, escala: ESCALA_B, valor: r.b[it.k], rotulo: `Item ${it.n}: de 1 (discordo totalmente) a 6 (concordo totalmente)`, onMudar: (n) => ((r.b[it.k] = n), sincronizar()) }),
-      el("div", { class: "an-polos", "aria-hidden": "true" }, el("span", { text: "Discordo totalmente" }), el("span", { text: "Concordo totalmente" }))
-    )
-  );
-  const sec = el(
-    "section",
-    { class: "an-etapa", "aria-labelledby": "an-t2" },
-    el(
-      "div",
-      { class: "an-cabeca" },
-      numeral(2), clima(2), el("p", { class: "dossie-kicker", text: "Etapa 2 · Bloco B" }),
-      el("h2", { id: "an-t2", text: "Seus Hábitos de Raciocínio" }),
-      el("p", { class: "dossie-lead", text: "De 1 (discordo totalmente) a 6 (concordo totalmente). Não existe meio-termo de propósito: escolha o lado para onde você pende." })
-    ),
-    ...itens,
-    erro,
-    nav
-  );
-  sincronizar();
-  return sec;
-}
-
-function etapa3() {
-  const { nav, erro, sincronizar } = navegacao({ onAvancar: () => (mostrarFeedback(FEEDBACK[2]), ir(4)) });
-
+function telaAlcance() {
   const frases = FRASES_13.map((f) => {
     const seg = el("div", { class: "an-seg", role: "radiogroup", "aria-label": `Frase ${f.rotulo}` });
-    for (const a of ALCANCES) {
+    ALCANCES.forEach((a, i) => {
       const input = el("input", { type: "radio", name: `alc-${f.k}`, value: a.v });
       input.checked = r.alcance[f.k] === a.v;
-      input.addEventListener("change", () => (tocar("toque"), (r.alcance[f.k] = a.v), sincronizar()));
+      input.addEventListener("change", () => (somOpcao(i), (r.alcance[f.k] = a.v), sincronizar()));
       seg.append(el("label", {}, input, el("span", { text: a.t })));
-    }
-    return el("div", { class: "an-escala" }, el("p", { class: "an-escala-frase" }, el("b", { text: `${f.rotulo})` }), f.t), seg);
+    });
+    return el("div", { class: "an-escala" }, el("p", { class: "an-escala-frase" }, el("b", { text: `${f.rotulo})` }), ` ${f.t}`), seg);
   });
   const just = el("input", { type: "text", maxlength: "200", autocomplete: "off", value: r.alcanceJust });
   just.addEventListener("input", () => (r.alcanceJust = just.value));
-
-  const criterios = CCMET.map((c) =>
-    el(
-      "div",
-      { class: "an-escala" },
-      el("p", { class: "an-escala-frase" }, el("b", { text: c.t }), el("span", { class: "an-dica", text: ` · ${c.avalia}` })),
-      pilulas({ nome: `cc-${c.k}`, escala: ESCALA_CCMET, valor: r.ccmet[c.k], rotulo: `${c.t}: de 1 (fraco) a 5 (forte)`, onMudar: (n) => ((r.ccmet[c.k] = n), sincronizar()) }),
-      el("div", { class: "an-polos", "aria-hidden": "true" }, el("span", { text: "1 · fraco" }), el("span", { text: "5 · forte" }))
-    )
-  );
-
-  const out = el("output", { text: `${r.confianca}%` });
-  const range = el("input", { type: "range", min: "50", max: "100", step: "5", value: String(r.confianca), "aria-label": "Confiança de 50% a 100%" });
-  range.addEventListener("input", () => {
-    if (Number(range.value) !== r.confianca) tocar("toque");
-    r.confianca = Number(range.value);
-    out.textContent = `${r.confianca}%`;
-  });
-
-  const sec = el(
-    "section",
-    { class: "an-etapa", "aria-labelledby": "an-t3" },
-    el(
-      "div",
-      { class: "an-cabeca" },
-      numeral(3), clima(3), el("p", { class: "dossie-kicker", text: "Etapa 3 · Bloco C" }),
-      el("h2", { id: "an-t3", text: "Desafio Prático de Calibração" }),
-      el("p", { class: "dossie-lead", text: "Aqui não é opinião: é prática. Leia com calma." })
+  return [
+    palco(
+      el("p", { class: "an-rotulo", "data-foco": true, text: "13. Leia o cenário e diga o alcance de cada frase." }),
+      el("blockquote", { class: "an-cenario", text: CENARIO_13 }),
+      ...frases,
+      el("label", { class: "an-campo an-escala" }, el("span", { text: "Em uma frase, onde a opção C passa do ponto? (opcional)" }), just)
     ),
-    el("p", { class: "an-rotulo", text: "13. Leia o cenário e diga o alcance de cada frase." }),
-    el("blockquote", { class: "an-cenario", text: CENARIO_13 }),
-    ...frases,
-    el("label", { class: "an-campo" }, el("span", { text: "Em uma frase, onde a opção C passa do ponto? (opcional)" }), just),
-    el("p", { class: "an-rotulo", text: "14. Calibre este argumento na Régua CC-MET, critério por critério (sem somar):" }),
-    el("blockquote", { class: "an-cenario", text: ARGUMENTO_14 }),
-    ...criterios,
-    el(
-      "div",
-      { class: "an-confianca" },
-      el("p", { class: "an-rotulo", text: "15. De 50% (chute) a 100% (certeza absoluta), qual sua confiança de que suas calibrações nos itens 13 e 14 acertaram o alvo?" }),
-      out,
-      range,
-      el("div", { class: "an-polos", "aria-hidden": "true" }, el("span", { text: "50% · chute" }), el("span", { text: "100% · certeza" }))
-    ),
-    erro,
-    nav
-  );
-  sincronizar();
-  return sec;
+  ];
 }
 
-function etapa4() {
-  const { nav, erro, sincronizar } = navegacao({ textoAvancar: "Gerar meu perfil", onAvancar: gerar });
+const telaRegua = () => [
+  palco(
+    el("p", { class: "an-rotulo", "data-foco": true, text: "14. Calibre este argumento na Régua CC-MET, critério por critério (sem somar):" }),
+    el("blockquote", { class: "an-cenario", text: ARGUMENTO_14 }),
+    ...CCMET.map((c) =>
+      el(
+        "div",
+        { class: "an-escala" },
+        el("p", { class: "an-escala-frase" }, el("b", { text: c.t }), el("span", { class: "an-dica", text: ` · ${c.avalia}` })),
+        pilulas({ nome: `cc-${c.k}`, escala: ESCALA_CCMET, valor: r.ccmet[c.k], rotulo: `${c.t}: de 1 (fraco) a 5 (forte)`, onMudar: (n) => ((r.ccmet[c.k] = n), sincronizar()) }),
+        polos("1 · fraco", "5 · forte")
+      )
+    )
+  ),
+];
 
-  const area = el("textarea", { rows: "3", maxlength: "600", name: "conviccao", placeholder: "Ex.: \"Toda crença herdada da família merece ser revista.\"" });
-  area.value = r.conviccao;
-  area.disabled = !r.consentimento;
-  area.addEventListener("input", () => (r.conviccao = area.value));
-
-  const consent = el("input", { type: "checkbox", name: "consentimento-cofre" });
-  consent.checked = r.consentimento;
-  consent.addEventListener("change", () => {
-    tocar("trava");
-    r.consentimento = consent.checked;
-    if (!r.consentimento) {
-      limparSensiveis();
-      area.value = "";
-    }
-    area.disabled = !r.consentimento;
+function telaConfianca() {
+  const out = el("output", { class: "an-valor" });
+  const range = el("input", { type: "range", min: "50", max: "100", step: "5", value: String(r.confianca), "aria-label": "Confiança de 50% a 100%" });
+  const caixa = el("div", { class: "an-deslize" }, out, range);
+  const pintar = () => {
+    out.textContent = `${r.confianca}%`;
+    range.setAttribute("aria-valuetext", `${r.confianca}%`);
+    caixa.style.setProperty("--p", String((r.confianca - 50) / 50));
+  };
+  range.addEventListener("input", () => {
+    if (Number(range.value) === r.confianca) return;
+    r.confianca = Number(range.value);
+    somEscala((r.confianca - 50) * 2);
+    pintar();
   });
-
-  const sec = el(
-    "section",
-    { class: "an-etapa", "aria-labelledby": "an-t4" },
-    el(
-      "div",
-      { class: "an-cabeca" },
-      numeral(4), clima(4), el("p", { class: "dossie-kicker", text: "Etapa 4 · Bloco D" }),
-      el("h2", { id: "an-t4", text: "Seu Compromisso de 90 Dias" })
+  pintar();
+  return [
+    palco(
+      el("p", { class: "an-rotulo", "data-foco": true, text: "15. De 50% (chute) a 100% (certeza absoluta), qual sua confiança de que suas calibrações nos itens 13 e 14 acertaram o alvo?" }),
+      caixa,
+      polos("50% · chute", "100% · certeza")
     ),
+  ];
+}
+
+const telaHabilidade = () => [
+  palco(
     pergunta(
       cicloNovo ? "16a. Qual habilidade você quer afiar neste novo ciclo de 90 dias?" : "16a. Qual habilidade você quer afiar neste primeiro ciclo de 90 dias?",
       cartoes({ nome: "habilidade", opcoes: HABILIDADES, valor: r.habilidade, onMudar: (v) => ((r.habilidade = v), sincronizar()) })
+    )
+  ),
+];
+
+function telaCofre() {
+  const area = el("textarea", { rows: "4", maxlength: "600", name: "conviccao", placeholder: "Ex.: \"Toda crença herdada da família merece ser revista.\"" });
+  area.value = r.conviccao;
+  area.disabled = !r.consentimento;
+  area.addEventListener("input", () => (r.conviccao = area.value));
+  area.addEventListener("change", () => area.value.trim() && somTravaPrivada());
+  return [
+    balao("Só você enxerga isso. Pode deixar em branco.", "an-balao-cofre"),
+    palco(
+      el("div", { class: "an-cofre-topo" }, cadeado(), el("span", { class: "an-selo an-selo-cofre", text: "Privado · Cofre" })),
+      el("p", { class: "an-rotulo", "data-foco": true, text: "16b. Cofre da Convicção (privado e opcional)" }),
+      campoConsentimento("consentimento-cofre", () => {
+        area.value = r.conviccao;
+        area.disabled = !r.consentimento;
+      }),
+      el("label", { class: "an-campo" }, el("span", { text: "Escolha 1 convicção sua que você aceita colocar na mesa nos próximos 90 dias (só você enxerga isso):" }), area),
+      el("p", { class: "an-dica", text: "Ela fica trancada no seu Cofre, aparece borrada por padrão e pode ser apagada quando você quiser. Pode deixar em branco." })
     ),
-    cicloNovo ? desfechoCofre() : el(
-      "div",
-      { class: "an-privado" },
-      el(
-        "div",
-        { class: "an-privado-corpo an-cofre-corpo" },
-        el("div", { class: "an-cofre-titulo" }, cadeado(), el("strong", { text: "16b. Cofre da Convicção (privado e opcional)" })),
-        el("label", { class: "an-consent an-consent-justo" }, consent, el("span", { text: "Autorizo salvar minhas respostas abaixo apenas para personalizar meu percurso privado (LGPD). Posso apagar com 1 clique quando quiser." })),
-        el(
-          "label",
-          { class: "an-campo" },
-          el("span", { text: "Escolha 1 convicção sua que você aceita colocar na mesa nos próximos 90 dias (só você enxerga isso):" }),
-          area
-        ),
-        el("p", { class: "an-dica", text: "Ela fica trancada no seu Cofre, aparece borrada por padrão e pode ser apagada quando você quiser. Pode deixar em branco." })
-      )
-    ),
-    erro,
-    nav
-  );
-  sincronizar();
-  return sec;
+  ];
 }
 
 // Reavaliação: desfecho da convicção do Cofre (opcional). As três saídas têm o mesmo peso visual.
 // Só grava a escolha (nunca o texto da convicção) no retrato do ciclo novo.
-function desfechoCofre() {
-  if (!temConviccao) return null;
-  return pergunta(
-    "16b. Depois destes 90 dias, a convicção que você trancou no Cofre:",
-    cartoes({ nome: "desfecho", opcoes: DESFECHOS, valor: r.desfecho, classe: "tres", onMudar: (v) => (r.desfecho = v) }),
-    "Opcional. As três saídas valem o mesmo. Fica só no seu histórico."
-  );
+const telaDesfecho = () => [
+  palco(
+    pergunta(
+      "16b. Depois destes 90 dias, a convicção que você trancou no Cofre:",
+      cartoes({ nome: "desfecho", opcoes: DESFECHOS, valor: r.desfecho, classe: "tres", onMudar: (v) => (r.desfecho = v) }),
+      "Opcional. As três saídas valem o mesmo. Fica só no seu histórico."
+    )
+  ),
+];
+
+// Título de cada etapa: aparece só na primeira tela dela.
+const CABECAS = {
+  1: { titulo: "Seu Ritmo e Contexto" },
+  2: { titulo: "Seus Hábitos de Raciocínio", lead: "De 1 (discordo totalmente) a 6 (concordo totalmente). Não existe meio-termo de propósito: escolha o lado para onde você pende." },
+  3: { titulo: "Desafio Prático de Calibração", balao: "Aqui não é opinião: é prática. Leia com calma." },
+  4: { titulo: "Seu Compromisso de 90 Dias" },
+};
+
+// A ordem das perguntas. `ok` = item obrigatório respondido; sem `ok`, a tela é opcional.
+let TELAS = [];
+function montarTelas() {
+  TELAS = [
+    { e: 0, fazer: abertura },
+    { e: 1, fazer: telaTempo, ok: () => r.tempo },
+    { e: 1, fazer: telaObjetivo, ok: () => r.objetivo },
+    !cicloNovo && { e: 1, fazer: telaTrajetoria },
+    ...BLOCO_B.map((it) => ({ e: 2, fazer: telaHabito(it), ok: () => r.b[it.k] })),
+    { e: 3, fazer: telaAlcance, ok: () => FRASES_13.every((f) => r.alcance[f.k]) },
+    { e: 3, fazer: telaRegua, ok: () => CCMET.every((c) => r.ccmet[c.k]) },
+    { e: 3, fazer: telaConfianca },
+    { e: 4, fazer: telaHabilidade, ok: () => r.habilidade },
+    cicloNovo ? temConviccao && { e: 4, fazer: telaDesfecho } : { e: 4, fazer: telaCofre },
+  ].filter(Boolean);
+}
+let pos = 0;
+const tela = () => TELAS[pos];
+const liberada = () => !tela().ok || Boolean(tela().ok());
+
+/* ---------- casca: cabeçalho fixo com stepper e som ---------- */
+let corpo, eyebrow, rotuloEtapa, barra, segmentos, botaoAvancar;
+
+function botaoSom() {
+  const b = el("button", { type: "button", class: "an-som" }, el("span", { class: "an-eq", "aria-hidden": "true" }, el("i"), el("i"), el("i")), el("span", { text: "Som" }));
+  const pintar = () => {
+    const on = somLigado();
+    b.setAttribute("aria-pressed", String(on));
+    b.setAttribute("aria-label", on ? "Som ligado. Toque para desligar" : "Som desligado. Toque para ligar");
+  };
+  b.addEventListener("click", () => (ligarSom(!somLigado()), pintar()));
+  pintar();
+  return b;
 }
 
-const RENDER = [abertura, etapa1, etapa2, etapa3, etapa4];
+function montarCasca() {
+  document.body.classList.add("anamnese-viva");
+  document.body.prepend(el("div", { class: "an-orbes", "aria-hidden": "true" }, el("i"), el("i"), el("i")));
+  eyebrow = el("span", { class: "an-topo-eyebrow", text: "Seu dossiê de estudo" });
+  rotuloEtapa = el("strong", {});
+  segmentos = [1, 2, 3, 4].map((n) =>
+    el(
+      "li",
+      { style: `--i:${n}` },
+      el("span", { class: "an-seg-trilha" }, el("i")),
+      el("span", { class: "an-seg-nome" }, `${n}. ${ETAPAS[n]}`),
+      el("span", { class: "an-seg-check" }),
+      el("span", { class: "an-faiscas" }, ...Array.from({ length: 6 }, () => el("i")))
+    )
+  );
+  barra = el("div", { class: "an-stepper", role: "progressbar", "aria-label": "Progresso da anamnese", "aria-valuemin": "0", "aria-valuemax": "100" }, el("ol", { "aria-hidden": "true" }, ...segmentos));
+  const topo = el(
+    "div",
+    { class: "an-topo" },
+    el("div", { class: "an-topo-linha" }, el("div", { class: "an-topo-txt" }, eyebrow, rotuloEtapa), el("span", { class: "an-tempo", text: "~3 min" }), botaoSom()),
+    barra
+  );
+  corpo = el("div", { class: "an-corpo" });
+  // A faixa "Modo membro novo" (só admin) sai do rodapé e entra no fluxo, logo abaixo do cabeçalho.
+  raiz.replaceChildren(topo, ...[document.querySelector(".modo-novo")].filter(Boolean), corpo);
+}
 
-// Transição direcional: a etapa atual sai para o lado do movimento antes de a próxima entrar.
-let trocaEtapa = 0;
+function fracaoEtapa(n) {
+  if (n !== tela().e) return n < tela().e ? 1 : 0;
+  const daEtapa = TELAS.filter((t) => t.e === n);
+  return (daEtapa.indexOf(tela()) + (tela().ok && liberada() ? 1 : 0)) / daEtapa.length;
+}
+
+// Liga o botão conforme a resposta e atualiza o stepper.
+function sincronizar() {
+  const { e } = tela();
+  if (botaoAvancar) botaoAvancar.disabled = !liberada();
+  rotuloEtapa.textContent = e ? `Etapa ${e} de 4 · ${ETAPAS[e]}` : ETAPAS[0];
+  let total = 0;
+  segmentos.forEach((s, i) => {
+    const f = fracaoEtapa(i + 1);
+    total += f / 4;
+    s.style.setProperty("--f", f.toFixed(3));
+    s.classList.toggle("atual", e === i + 1);
+    s.classList.toggle("feita", e > i + 1);
+  });
+  barra.setAttribute("aria-valuenow", String(Math.round(total * 100)));
+  barra.setAttribute("aria-valuetext", rotuloEtapa.textContent);
+}
+
+/* ---------- navegação ---------- */
+let aviso = ""; // frase curta da etapa que acabou de fechar
+
+function fecharEtapa(n) {
+  somEtapaConcluida(n);
+  aviso = FEEDBACK[n - 1] || "";
+  const s = segmentos[n - 1];
+  s.classList.remove("celebra");
+  void s.offsetWidth; // reinicia a animação se a pessoa voltou e fechou a etapa de novo
+  s.classList.add("celebra");
+}
+
+let trocando = false;
+function avancar() {
+  if (trocando || !liberada()) return;
+  const { e } = tela();
+  if (e === 0) somInicioRitual();
+  else if (TELAS[pos + 1].e !== e) fecharEtapa(e);
+  else somAvancar();
+  ir(pos + 1);
+}
+function voltar() {
+  if (trocando) return;
+  somVoltar();
+  aviso = "";
+  ir(pos - 1, true);
+}
+
+// Transição direcional: a tela atual sai para o lado do movimento antes de a próxima entrar.
 function ir(n, voltando = false) {
-  const atual = corpo?.firstElementChild;
-  if (!atual || calmo()) return irJa(n, voltando);
-  const vez = ++trocaEtapa;
+  const atual = corpo.firstElementChild;
+  if (!atual || calmo()) return desenhar(n, voltando);
+  trocando = true;
   atual.classList.add(voltando ? "sai-volta" : "sai");
   atual.inert = true;
-  setTimeout(() => vez === trocaEtapa && irJa(n, voltando), 170);
+  setTimeout(() => ((trocando = false), desenhar(n, voltando)), 150);
 }
-function irJa(n, voltando = false) {
-  if (!voltando && n > etapa) tocar("avancar");
-  etapa = Math.max(0, Math.min(ETAPAS, n));
-  if (etapa >= 1) iniciarFundo(etapa);
-  etapaFundo(etapa);
-  const sec = RENDER[etapa]();
-  if (voltando) sec.classList.add("volta");
-  [...sec.children].forEach((c, i) => c.style.setProperty("--n", String(Math.min(i, 12))));
-  document.body.dataset.fase = String(etapa);
+
+function desenhar(n, voltando) {
+  pos = n;
+  const { e, fazer } = tela();
+  const ultima = pos === TELAS.length - 1;
+  const primeiraDaEtapa = e > 0 && TELAS[pos - 1].e !== e;
+  const cab = CABECAS[e];
+
+  const erro = el("p", { class: "an-erro", role: "alert" });
+  botaoAvancar = el("button", { type: "button", class: "an-btn", text: e === 0 ? "Começar" : ultima ? "Gerar meu perfil" : "Continuar" });
+  botaoAvancar.addEventListener("click", () => (ultima ? gerar(botaoAvancar, erro) : avancar()));
+  const sair = e === 0
+    ? el("button", { type: "button", class: "an-link", text: "Fazer depois", onClick: adiar })
+    : el("button", { type: "button", class: "an-link", text: "Voltar", onClick: voltar });
+
+  const sec = el(
+    "section",
+    { class: `an-tela${voltando ? " volta" : ""}` },
+    primeiraDaEtapa &&
+      el(
+        "div",
+        { class: "an-cabeca" },
+        aviso && el("p", { class: "an-aviso", role: "status", text: aviso }),
+        chip(e),
+        el("h2", { "data-foco": true, text: cab.titulo }),
+        cab.lead && el("p", { class: "dossie-lead", text: cab.lead })
+      ),
+    primeiraDaEtapa && cab.balao && balao(cab.balao, "an-balao-foco"),
+    ...fazer(),
+    erro,
+    el("div", { class: `an-nav${e === 0 ? " an-nav-convite" : ""}` }, sair, botaoAvancar)
+  );
+  aviso = "";
+  document.body.dataset.fase = String(e);
   corpo.replaceChildren(sec);
-  atualizarProgresso();
-  scrollTo({ top: 0, behavior: calmo() ? "auto" : "smooth" });
-  const titulo = sec.querySelector("h1, h2");
-  if (titulo) {
-    titulo.setAttribute("tabindex", "-1");
-    titulo.focus({ preventScroll: true });
+  sincronizar();
+  etapaTrilha(e);
+  scrollTo({ top: 0, behavior: "instant" });
+  const foco = sec.querySelector("[data-foco], legend");
+  if (foco) {
+    if (foco.tagName !== "SUMMARY") foco.setAttribute("tabindex", "-1");
+    foco.focus({ preventScroll: true });
   }
 }
 
+// Sai depois do fade da trilha, para o som não cortar seco.
 function adiar() {
-  pararFundo(0.3);
-  try {
-    sessionStorage.setItem(CHAVE_ADIADA, "1");
-  } catch (_) {}
-  location.href = "conteudos.html#analises";
+  pararTrilha();
+  if (!cicloNovo) {
+    try {
+      sessionStorage.setItem(CHAVE_ADIADA, "1");
+    } catch (_) {}
+  }
+  setTimeout(() => (cicloNovo ? location.replace("meu-perfil.html#conta") : (location.href = "conteudos.html#analises")), somLigado() ? 400 : 0);
 }
 
-/* ---------- Labor Illusion + gravação ---------- */
-function montagem() {
-  const frases = ["Organizando seu ritmo de estudo…", "Calibrando sua régua CC-MET…", `Montando seu dossiê exclusivo do Ciclo ${cicloNovo || 1}…`].map((t) => el("p", { text: t }));
-  const tela = el(
-    "div",
-    { class: "an-montagem", role: "status", "aria-live": "polite" },
-    el("div", { class: "an-montagem-caixa" }, el("div", { class: "an-selo-anim", "aria-hidden": "true" }), el("div", { class: "an-frases" }, ...frases), el("div", { class: "an-montagem-trilha", "aria-hidden": "true" }, el("i")))
-  );
-  document.body.dataset.fase = "4";
-  document.body.append(tela);
+/* ---------- Cerimônia final + gravação ---------- */
+const PASSO_CERIMONIA = 500;
+function cerimonia() {
+  const frases = ["Calibrando sua Lente…", "Cruzando seu Espelho…", "Destravando Selo de Verificado…"].map((t) => el("p", { text: t }));
+  const selo = el("div", { class: "an-aro", "aria-hidden": "true" }, el("i"), el("span", { class: "an-aro-check" }), el("span", { class: "an-faiscas" }, ...Array.from({ length: 6 }, () => el("i"))));
+  const fundo = el("div", { class: "an-cerimonia", role: "status", "aria-live": "polite" }, el("div", { class: "an-cerimonia-caixa" }, selo, el("div", { class: "an-frases" }, ...frases)));
+  document.body.append(fundo);
   frases[0].classList.add("on");
-  pararFundo(1.6);
-  tocar("frase1");
-  const passo = 600;
-  setTimeout(() => (frases[0].classList.remove("on"), frases[1].classList.add("on"), tocar("frase2")), passo);
-  setTimeout(() => (frases[1].classList.remove("on"), frases[2].classList.add("on"), tocar("frase3")), passo * 2);
-  return { tela, minimo: new Promise((ok) => setTimeout(ok, 1800)) };
+  for (const i of [1, 2]) setTimeout(() => (frases[i - 1].classList.remove("on"), frases[i].classList.add("on")), PASSO_CERIMONIA * i);
+  return { fundo, minimo: new Promise((ok) => setTimeout(ok, PASSO_CERIMONIA * 3)) };
 }
 
 async function salvar() {
@@ -642,22 +664,27 @@ async function salvarCicloNovo() {
 }
 
 async function gerar(botao, erro) {
+  if (trocando) return;
   botao.disabled = true;
-  const { tela, minimo } = montagem();
+  erro.textContent = "";
+  fecharEtapa(4);
+  pararTrilha(1.4);
+  const { fundo, minimo } = cerimonia();
   try {
     await Promise.all([salvar(), minimo]);
     try {
       sessionStorage.setItem("cc-membros-perfil-novo", "1");
     } catch (_) {}
     // Dossiê pronto: o acorde toca aqui (a próxima página ainda não teve toque para liberar áudio).
-    tocar("revelar");
-    // Crossfade: a montagem escurece no mesmo fundo da revelação da Lente, que abre no Meu Perfil.
-    tela.classList.add("an-montagem-fim");
-    setTimeout(() => location.replace("meu-perfil.html"), calmo() ? 120 : 520);
+    fundo.classList.add("pronta");
+    somRevelacaoDossie();
+    // A tela escurece antes da revelação da Lente, que abre no Meu Perfil.
+    setTimeout(() => fundo.classList.add("fim"), 800);
+    setTimeout(() => location.replace("meu-perfil.html"), 1250);
   } catch (err) {
     tocar("erro");
-    iniciarFundo(etapa);
-    tela.remove();
+    iniciarTrilha(4);
+    fundo.remove();
     botao.disabled = false;
     const m = String(err?.message || "").toLowerCase();
     erro.textContent =
@@ -704,8 +731,10 @@ function estado(texto, tipo = "") {
     r.objetivo = perfilBase.objetivo_comunidade || "";
     r.habilidade = perfilBase.habilidade_foco || "";
   }
-  casca = montarCasca();
-  ir(0);
+  montarTelas();
+  montarCasca();
+  desenhar(0, false);
+  iniciarTrilha(0); // começa a soar no primeiro toque
 })();
 
 // Reavaliação liberada? Fim dos 90 dias do ciclo em curso (admin pode testar antes) e camada de banco da PR C ativa.

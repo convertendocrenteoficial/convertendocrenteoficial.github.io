@@ -2,6 +2,15 @@
 
 O que mudou em cada envio, do mais novo pro mais antigo.
 
+## 22/12/2026: Anamnese em ouro-âmbar, com som próprio (cache v65)
+
+- Visual novo só da Anamnese: obsidiana com ouro-âmbar (índigo no Desafio de Calibração), palco flutuante, blocos 3D, balões-guia e bússola na abertura. O carmesim saiu da página.
+- Uma pergunta por tela, na mesma ordem. Os itens 13 e 14 seguem inteiros, cada um na sua tela. Barra de 4 segmentos com check e faíscas quando a etapa fecha.
+- js/anamnese-sons.js: trilha ambiente que muda a cada etapa e efeitos próprios, sem arquivos de áudio. Segue o botão Som. O fundo antigo saiu de js/sons.js.
+- iPhone: "Começar" e "Fazer depois" sempre à vista, e a faixa "Modo membro novo" foi para baixo do cabeçalho (só nesta página).
+- Banco, respostas gravadas, cálculo da Lente e textos das perguntas não mudaram. O CSS da Anamnese saiu de perfil.css e foi para css/anamnese.css.
+- Arquivos: anamnese.html, css/anamnese.css, js/anamnese.js, js/anamnese-sons.js, js/sons.js, perfil.css, sw.js, README.md, docs/spec-anamnese-perfil.md, HISTORICO.md.
+
 ## 22/12/2026: Porcentagem da semana no quadrado Sementes (cache v64)
 
 - Meu Perfil: o quadrado Sementes ganhou a bolinha de % e o contorno, como Ciclo, Selos e Protocolo. A conta é o que a pessoa ganhou na semana sobre o teto de 10, e a bolinha aparece mesmo em 0%.
