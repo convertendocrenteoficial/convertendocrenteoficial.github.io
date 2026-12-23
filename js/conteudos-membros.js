@@ -1459,7 +1459,7 @@ async function faltaAnamnese(st) {
   }
 }
 
-// "Fazer depois" na anamnese (ou "Explorar primeiro" no tour) adia só nesta sessão do navegador.
+// "Fazer depois" na anamnese (ou "Explorar primeiro", no fim do tour) adia só nesta sessão do navegador.
 const CHAVE_ADIADA = "cc-membros-anamnese-adiada";
 function anamneseAdiada() {
   try {
@@ -1470,13 +1470,19 @@ function anamneseAdiada() {
 }
 
 // Ato 1 do tour guiado, por cima da Biblioteca. O botão final leva à Anamnese de verdade.
+// Pular o tour no meio também leva: só quem recusa no último passo fica na Biblioteca.
 function tourIntro(falta) {
   const destino = falta ? "anamnese.html" : getState().role === "admin" ? "anamnese.html?refazer=1" : "meu-perfil.html";
   const abriu = abrirTour("intro", {
     aoConcluir: () => setTimeout(() => (location.href = destino), 180), // o som do botão termina antes
-    aoSair: () => {
+    aoSair: (noFim) => {
+      if (!falta) return;
+      if (!noFim) {
+        location.replace("anamnese.html");
+        return;
+      }
       try {
-        if (falta) sessionStorage.setItem(CHAVE_ADIADA, "1");
+        sessionStorage.setItem(CHAVE_ADIADA, "1");
       } catch (_) {}
     },
   });
