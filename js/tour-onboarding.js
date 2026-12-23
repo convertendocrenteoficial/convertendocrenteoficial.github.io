@@ -168,7 +168,7 @@ let aberto = false;
  * @param {"intro"|"perfil"} ato
  * @param {object} o
  * @param {Function} [o.aoConcluir] CTA do último passo
- * @param {Function} [o.aoSair]     Pular, ×, ESC ou "Explorar primeiro"
+ * @param {Function} [o.aoSair]     Pular, ×, ESC ou "Explorar primeiro"; recebe true se a saída foi no último passo
  * @returns {boolean} false se não deu para abrir (navegador antigo ou outro tour já na tela)
  */
 export function abrirTour(ato, { aoConcluir, aoSair } = {}) {
@@ -427,7 +427,8 @@ export function abrirTour(ato, { aoConcluir, aoSair } = {}) {
     if (tela.open) tela.close(); // devolve cliques e foco à página já, sem esperar animação
     tela.remove();
     if (!concluiu && Math.abs(scrollY - rolagemInicial) > 2) scrollTo({ top: rolagemInicial, behavior: calmo() ? "auto" : "smooth" });
-    (concluiu ? aoConcluir : aoSair)?.();
+    if (concluiu) aoConcluir?.();
+    else aoSair?.(n === passos.length - 1);
   }
 
   $(".tour-seguir").addEventListener("click", avancar);

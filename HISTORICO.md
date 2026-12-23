@@ -2,6 +2,13 @@
 
 O que mudou em cada envio, do mais novo pro mais antigo.
 
+## 23/12/2026: Pular o tour leva à Anamnese (cache v72)
+
+- No primeiro acesso (e em "Começar do zero", do admin), "Pular", × e Esc no meio do tour fechavam o guia e deixavam a pessoa na Biblioteca, sem abrir a Anamnese. Agora levam direto para ela.
+- No último passo, "Explorar primeiro" continua deixando a Anamnese para depois, como "Fazer depois" dentro dela.
+- Textos e banco não mudaram.
+- Arquivos: js/tour-onboarding.js, js/conteudos-membros.js, js/meu-perfil.js, sw.js, HISTORICO.md.
+
 ## 23/12/2026: Músicas do tour e da Anamnese, e passagem entre blocos (cache v68)
 
 - O tour do primeiro acesso (6 passos) ganha música de fundo em repetição, com botão de som ao lado do ×. É a mesma escolha do botão Som das outras páginas.

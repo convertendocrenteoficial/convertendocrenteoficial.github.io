@@ -1945,11 +1945,15 @@ function tourPerfil() {
     },
   });
 }
-// Quem ainda não fez a Anamnese vê o Ato 1 antes de ir para ela.
+// Quem ainda não fez a Anamnese vê o Ato 1 antes de ir para ela. Pular o tour no meio também leva à Anamnese.
 function tourAntesDaAnamnese() {
   const abriu = abrirTour("intro", {
     aoConcluir: () => setTimeout(() => location.replace("anamnese.html"), 180),
-    aoSair: () => {
+    aoSair: (noFim) => {
+      if (!noFim) {
+        location.replace("anamnese.html");
+        return;
+      }
       try {
         sessionStorage.setItem(CHAVE_ADIADA, "1"); // igual ao "Fazer depois" da Anamnese
       } catch (_) {}
