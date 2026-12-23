@@ -1,6 +1,7 @@
 // Exemplos da Ágora: mostram como o espaço fica quando a turma ativar os cards.
 // Vivem só aqui, no navegador: nada disto vai ao banco, entra em contagem ou aparece no Radar de verdade.
-// Pessoas fictícias, sempre com o selo "Exemplo". Em cada lente, somem assim que ela tiver um membro real.
+// Pessoas fictícias, sempre com o selo "Prévia". Só aparecem para quem ainda não ativou o próprio card,
+// e somem da lente assim que ela tiver um membro real.
 
 // Mesmos textos gravados por supabase/migrations/20261224120000_agora.sql. Valem enquanto o banco não responde
 // (antes da migration) e no modo "Ver como membro novo"; depois, quem manda é o banco.

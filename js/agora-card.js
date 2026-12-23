@@ -2,14 +2,14 @@
 
 import { calmo, lenteDe, nomeEstagio } from "./perfil-dados.js";
 import {
-  ABERTURAS, ANCORAS, AREAS, CANAIS, FRASES, MOTIVOS, NIVEIS, REFERENCIAS, TIPOS_INDICACAO, UFS,
+  ABERTURAS, ABERTURAS_CURTAS, ANCORAS, AREAS, CANAIS, FRASES, MOTIVOS, NIVEIS, REFERENCIAS, TIPOS_INDICACAO, UFS,
   api, avatar, avisar, ehAdmin, el, icone, local, mensagemErro, opcoes,
 } from "./agora-dados.js";
 import { caixaExemplo } from "./agora-exemplos.js";
 import { somEnvio, somMutuo, somRessoou } from "./agora-sons.js";
 
 const mudou = () => dispatchEvent(new CustomEvent("cc-agora-mudou")); // js/agora.js atualiza o mapa e a lista
-export const selo = () => el("span", { class: "ag-selo-ex", text: "Exemplo" });
+export const selo = () => el("span", { class: "ag-selo-ex", text: "Prévia" });
 const nota = (texto) => el("p", { class: "ag-nota", text: texto });
 
 /* ---------- Folha: um único <dialog> para tudo ---------- */
@@ -70,23 +70,28 @@ async function folhaCom(titulo, buscar, montar) {
   }
 }
 
-/* ---------- Frente do card ---------- */
-export function frenteDoCard(c, { previa = false } = {}) {
+/* ---------- Card na lista: tocar no corpo abre tudo; o rodapé vai direto à ação ---------- */
+const SETA = '<path d="m9 5 7 7-7 7"/>';
+export function frenteDoCard(c, { soFrente = false } = {}) {
   const l = lenteDe(c.lente);
-  const estagio = nomeEstagio(c.estagio);
-  const tags = [c.area && AREAS[c.area], ...(c.aberturas || []).map((a) => ABERTURAS[a])].filter(Boolean).slice(0, 3);
-  const trabalho = [c.profissao || (c.area && AREAS[c.area]), local(c)].filter(Boolean).join(" · ");
-  return el(
-    previa ? "div" : "button",
-    { class: "ag-card ag-tilt", type: previa ? null : "button", "aria-label": previa ? null : `Abrir o card de ${c.nome}${c.exemplo ? " (exemplo)" : ""}`, onClick: previa ? null : () => abrirCard(c.card_id) },
+  const tags = [c.area && AREAS[c.area], ...(c.aberturas || []).map((a) => ABERTURAS_CURTAS[a])].filter(Boolean).slice(0, 3);
+  const trabalho = [c.profissao || (c.area && AREAS[c.area]), local(c)].filter(Boolean).join(" • ");
+  const corpo = el(
+    soFrente ? "div" : "button",
+    { class: "ag-card-corpo", type: soFrente ? null : "button", "aria-label": soFrente ? null : `Abrir o card de ${c.nome}${c.exemplo ? " (prévia)" : ""}`, onClick: soFrente ? null : () => abrirCard(c.card_id) },
     c.mutuo ? el("span", { class: "ag-mutuo-mini", text: "Identificação mútua" }) : null,
     el("span", { class: "ag-card-topo" }, avatar(c.nome, c.avatar),
-      el("span", { class: "ag-card-quem" }, el("strong", { text: c.nome }), el("span", { class: "ag-card-lente", text: [l?.nome, estagio].filter(Boolean).join(" · ") })),
-      c.exemplo ? selo() : c.e_meu && !previa ? el("span", { class: "ag-selo-meu", text: "Você" }) : null),
+      el("span", { class: "ag-card-quem" }, el("strong", { text: c.nome }), el("span", { class: "ag-pilula", text: [l?.nome, nomeEstagio(c.estagio)].filter(Boolean).join(" • ") })),
+      c.exemplo ? selo() : c.e_meu && !soFrente ? el("span", { class: "ag-selo-meu", text: "Você" }) : null,
+      soFrente ? null : icone(SETA)),
     trabalho ? el("span", { class: "ag-card-trabalho", text: trabalho }) : null,
     c.frase ? el("span", { class: "ag-card-frase" }, el("small", { text: FRASES[c.frase_tipo] }), el("span", { text: c.frase })) : null,
     tags.length ? el("span", { class: "ag-tags" }, tags.map((t) => el("span", { text: t }))) : null
   );
+  const bt = (texto, fazer) => el("button", { type: "button", text: texto, onClick: fazer });
+  return el("article", { class: "ag-card ag-tilt" }, corpo,
+    soFrente ? null : el("div", { class: "ag-card-acoes" },
+      c.e_meu ? bt("Editar meu card", abrirMeuCard) : [bt("Ressoou", () => abrirAcao(c.card_id, "ressoou")), bt("Puxar fio", () => abrirAcao(c.card_id, "fio")), bt("Indicar", () => abrirAcao(c.card_id, "indicar"))]));
 }
 
 /* ---------- Card aberto ---------- */
@@ -109,7 +114,7 @@ function blocoContatos(c) {
     el("div", { class: "ag-contatos" },
       abertos.map((x) =>
         c.exemplo
-          ? el("span", { class: "ag-contato", text: `${CANAIS[x.canal].t} (exemplo)` })
+          ? el("span", { class: "ag-contato", text: `${CANAIS[x.canal].t} (prévia)` })
           : el("a", { class: "ag-contato", href: CANAIS[x.canal].link(x.valor), target: "_blank", rel: "noopener noreferrer", text: CANAIS[x.canal].t })),
       condicionais.map((k) => el("span", { class: "ag-contato fechado" }, icone('<rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>'), CANAIS[k].t))),
     condicionais.length ? nota("O que está com cadeado abre com identificação mútua ou com um fio aceito.") : null
@@ -183,11 +188,24 @@ const RESPOSTA_FIO = {
   limite: "Você chegou ao limite por agora. Tente de novo mais tarde.",
 };
 
+const NOMES_ACAO = { ressoou: "Ressoou", fio: "Puxar fio", indicar: "Deixar indicação" };
+
+// Atalho do rodapé do card: a folha abre só com aquela ação.
+function abrirAcao(cardId, qual) {
+  return folhaCom(NOMES_ACAO[qual], () => api.abrir(cardId, minhaLente), (c) => {
+    const status = el("p", { class: "ag-status", role: "status" });
+    abrirFolha(NOMES_ACAO[qual],
+      el("div", { class: "ag-pessoa" }, avatar(c.nome, c.avatar), el("p", { text: `Para ${c.nome}` }), c.exemplo ? selo() : null),
+      el("div", { class: "ag-painel" }, montarAcao(c, status)[qual]()), status,
+      el("button", { type: "button", class: "ag-link", text: "Ver o card completo", onClick: () => abrirCard(cardId) }));
+  });
+}
+
 function acoes(c, status) {
   const painel = el("div", { class: "ag-painel" });
   const abas = el("div", { class: "ag-acoes", role: "group", "aria-label": "Interagir" });
-  const abrir = (qual, montar) => {
-    const b = el("button", { type: "button", class: "ag-acao", "aria-expanded": "false" }, qual);
+  for (const [qual, montar] of Object.entries(montarAcao(c, status))) {
+    const b = el("button", { type: "button", class: "ag-acao", "aria-expanded": "false" }, qual === "ressoou" && c.meu_motivo ? "Ressoou ✓" : NOMES_ACAO[qual]);
     b.addEventListener("click", () => {
       const ja = b.getAttribute("aria-expanded") === "true";
       abas.querySelectorAll("button").forEach((x) => x.setAttribute("aria-expanded", "false"));
@@ -198,12 +216,17 @@ function acoes(c, status) {
       painel.append(...montar());
       painel.scrollIntoView({ block: "nearest", behavior: calmo() ? "auto" : "smooth" });
     });
-    return b;
-  };
-  const depois = c.exemplo ? " (exemplo: nada foi enviado)" : "";
+    abas.append(b);
+  }
+  return el("div", { class: "ag-interagir" }, abas, painel);
+}
 
-  abas.append(
-    abrir(c.meu_motivo ? "Ressoou ✓" : "Ressoou", () => [
+// O conteúdo de cada ação, usado pelo atalho e pelo card aberto.
+function montarAcao(c, status) {
+  const depois = c.exemplo ? " (prévia: nada foi enviado)" : "";
+
+  return {
+    ressoou: () => [
       el("div", { class: "ag-motivos" }, Object.entries(MOTIVOS).map(([k, t]) =>
         acao({ class: "ag-chip", "aria-pressed": String(c.meu_motivo === k), text: t }, status, async () => {
           const tirar = c.meu_motivo === k;
@@ -213,8 +236,8 @@ function acoes(c, status) {
           await abrirCard(c.card_id, tirar ? "Sinal desfeito." : `Sinal guardado${depois}. Só ${c.nome} vê.`);
         }))),
       nota("Silencioso: só esta pessoa vê. Se for recíproco, os contatos com cadeado dos dois se abrem."),
-    ]),
-    abrir("Puxar fio", () => {
+    ],
+    fio: () => {
       if (c.fio !== "nenhum") return [nota(RESPOSTA_FIO[c.fio])];
       const ancoras = Object.entries(ANCORAS).filter(([k]) => ({ trabalho: c.profissao || c.area, busca: c.buscando, referencia: c.referencia, momento: c.frase })[k]);
       if (!ancoras.length) return [nota("Este card ainda não tem um item para ancorar o fio.")];
@@ -230,8 +253,8 @@ function acoes(c, status) {
         }),
         nota("É uma nota só. Se for aceita, os contatos com cadeado dos dois se abrem."),
       ];
-    }),
-    abrir("Deixar indicação", () => {
+    },
+    indicar: () => {
       const tipo = el("select", {}, Object.entries(TIPOS_INDICACAO).map(([v, t]) => el("option", { value: v, text: t })));
       const titulo = el("input", { type: "text", maxlength: "120" });
       const porque = campoTexto(140, 2);
@@ -245,9 +268,8 @@ function acoes(c, status) {
           if (r.ok) titulo.value = porque.value = "";
         }),
       ];
-    })
-  );
-  return el("div", { class: "ag-interagir" }, abas, painel);
+    },
+  };
 }
 
 /* ---------- Campos ---------- */
@@ -340,7 +362,7 @@ function montarMeuCard({ perfil, card }) {
     aberturas: aberturas.map((a) => a.querySelector("input")).filter((i) => i.checked).map((i) => i.value),
   });
   const previa = el("div", { class: "ag-previa" });
-  const pintar = () => previa.replaceChildren(frenteDoCard({ ...perfil, ...ler(), e_meu: true }, { previa: true }));
+  const pintar = () => previa.replaceChildren(frenteDoCard({ ...perfil, ...ler(), e_meu: true }, { soFrente: true }));
 
   const salvar = acao({ class: "ag-bt" }, status, async () => {
     const dados = { ...ler(), is_visible: visivel.checked };
@@ -423,7 +445,7 @@ function montarCaixa(d, exemplo) {
   };
   abrirFolha(
     "Caixa de Sinais",
-    exemplo ? nota("A sua caixa está vazia. Estes sinais são exemplos de como ela fica, e tocar neles não envia nada.") : nota("Só você vê esta caixa."),
+    exemplo ? nota("A sua caixa está vazia. Estes sinais são uma prévia de como ela fica, e tocar neles não envia nada.") : nota("Só você vê esta caixa."),
     status,
     lista("Fios que chegaram", d.fios.map((x) =>
       item(x, ANCORAS[x.ancora], el("blockquote", { text: x.texto }),
