@@ -9,7 +9,7 @@
 import { calmo } from "./perfil-dados.js";
 import { seloVerificado } from "./icones-3d.js";
 import { botaoSom } from "./sons.js";
-import { tocarMusicaDoTour } from "./tour-musica.js";
+import { tocarMusicaDoTour } from "./musica-fundo.js";
 import { somBento, somAba, somAcao, somConquista } from "./ui-sons.js";
 
 const CHAVES = { intro: "fruto_tour_intro_v1", perfil: "fruto_tour_perfil_v1" };
@@ -423,7 +423,7 @@ export function abrirTour(ato, { aoConcluir, aoSair } = {}) {
     removeEventListener("resize", aoRedimensionar);
     marcarVisto(ato);
     limparPedido();
-    pararMusica?.(concluiu ? 0.18 : 0.8); // a Anamnese abre 180 ms depois do botão final
+    pararMusica?.(concluiu);
     if (tela.open) tela.close(); // devolve cliques e foco à página já, sem esperar animação
     tela.remove();
     if (!concluiu && Math.abs(scrollY - rolagemInicial) > 2) scrollTo({ top: rolagemInicial, behavior: calmo() ? "auto" : "smooth" });

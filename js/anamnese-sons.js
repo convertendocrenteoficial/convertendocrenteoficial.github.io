@@ -1,5 +1,5 @@
-// Motor sonoro da Anamnese: trilha acústica que evolui por etapa e efeitos próprios, tudo sintetizado
-// na hora (Web Audio, sem arquivos). Usa o mesmo contexto, volume geral e botão "Som" de js/sons.js.
+// Motor sonoro da Anamnese: música de fundo (js/musica-fundo.js) e efeitos próprios, sintetizados na hora.
+// Se o arquivo da música faltar, toca a trilha acústica sintetizada daqui, que evolui por etapa. Usa o mesmo contexto, volume geral e botão "Som" de js/sons.js.
 //
 // Regras de áudio:
 // - Nada soa antes de um toque real (exigência do Safari no iPhone). A trilha fica "pedida" e só começa
@@ -8,9 +8,11 @@
 // - A trilha é só corda, martelo e madeira: toda nota nasce de um toque e decai sozinha. Nada de som contínuo,
 //   vibrato ou filtro ressonante (lembram sopro e órgão), e nunca mais de VOZES notas ao mesmo tempo.
 // - Aba ou app em segundo plano: tudo cala e o contexto é suspenso; na volta, a trilha recomeça com fade.
-// Tudo está em Ré maior pentatônica (ré, mi, fá#, lá, si): qualquer efeito combina com qualquer acorde.
+// A trilha sintetizada está em Ré maior pentatônica. Os efeitos ficam em ré, mi, sol e lá, que servem a Ré maior e a
+// Ré menor: a música em arquivo gira em torno de ré.
 
 import { audio, somLigado } from "./sons.js";
+import { tocarMusicaDaAnamnese } from "./musica-fundo.js";
 
 const GANHO_TRILHA = 0.075; // teto do volume da trilha (nunca passar de 0.08)
 const ENTRADA = 1.2;
@@ -20,7 +22,7 @@ const PASSOS_POR_COMPASSO = 8;
 
 const N = {
   D2: 73.42, G2: 98, A2: 110, B2: 123.47, D3: 146.83, E3: 164.81, Fs3: 185, G3: 196, A3: 220, B3: 246.94, D4: 293.66, E4: 329.63, Fs4: 369.99,
-  G4: 392, A4: 440, B4: 493.88, D5: 587.33, E5: 659.25, Fs5: 739.99, A5: 880, B5: 987.77, D6: 1174.66, Fs6: 1479.98, A6: 1760,
+  G4: 392, A4: 440, B4: 493.88, D5: 587.33, E5: 659.25, Fs5: 739.99, G5: 783.99, A5: 880, B5: 987.77, D6: 1174.66, Fs6: 1479.98, A6: 1760,
 };
 
 // Clima de cada etapa: duração do passo (s) e 4 compassos de 8 passos. Cada nota é [passo, instrumento, nota, força];
@@ -145,13 +147,13 @@ function soar(fazer) {
 /** Abertura do ritual: acorde curto com brilho. */
 export function somInicioRitual() {
   soar((b) => {
-    [N.D4, N.A4, N.D5, N.Fs5].forEach((f, i) => marimba(b, f, { ini: i * 0.07, vol: 0.05, dur: 0.9 }));
+    [N.D4, N.A4, N.D5, N.A5].forEach((f, i) => marimba(b, f, { ini: i * 0.07, vol: 0.05, dur: 0.9 }));
     [N.D6, N.A6].forEach((freq, i) => nota(b, { freq, ini: 0.3 + i * 0.09, dur: 0.5, vol: 0.012, ataque: 0.01 }));
     brisa(b, { dur: 0.6, vol: 0.02, de: 500, ate: 2800 });
   });
 }
 
-const ESCADA = [N.D4, N.E4, N.Fs4, N.A4, N.B4, N.D5, N.E5];
+const ESCADA = [N.D4, N.E4, N.G4, N.A4, N.D5, N.E5, N.G5];
 /** Toque de marimba ao escolher; sobe um degrau a cada opção. */
 export function somOpcao(indice = 0) {
   soar((b) => marimba(b, ESCADA[Math.max(0, Math.min(ESCADA.length - 1, indice))], { vol: 0.08, dur: 0.34 }));
@@ -184,17 +186,29 @@ export function somVoltar() {
 }
 
 const MOTIVOS = [
-  [N.D4, N.Fs4, N.A4],
-  [N.Fs4, N.A4, N.D5],
-  [N.A4, N.D5, N.Fs5],
-  [N.D5, N.Fs5, N.A5],
+  [N.D4, N.G4, N.A4],
+  [N.G4, N.A4, N.D5],
+  [N.A4, N.D5, N.E5],
+  [N.D5, N.E5, N.A5],
 ];
 /** Três notas que sobem ao fechar uma etapa; mais agudas e brilhantes da 1 à 4. */
 export function somEtapaConcluida(numeroEtapa = 1) {
   const n = Math.max(1, Math.min(4, numeroEtapa));
   soar((b) => {
     MOTIVOS[n - 1].forEach((f, i) => marimba(b, f, { ini: i * 0.11, vol: 0.06, dur: 0.6 + i * 0.12 }));
-    for (let i = 0; i < n; i++) nota(b, { freq: [N.D6, N.Fs6, N.A6, N.D6 * 2][i], ini: 0.36 + i * 0.06, dur: 0.3, vol: 0.009, ataque: 0.005 });
+    for (let i = 0; i < n; i++) nota(b, { freq: [N.D6, N.A6, N.D6 * 2, N.A6 * 2][i], ini: 0.36 + i * 0.06, dur: 0.3, vol: 0.009, ataque: 0.005 });
+  });
+}
+
+/** Passagem de bloco: o ar sobe, e um ré grave com a quinta pousa quando o número do bloco aparece. */
+export function somPassagemDeBloco() {
+  if (!somLigado()) return;
+  musica?.abaixar(0.7);
+  soar((b) => {
+    brisa(b, { dur: 0.5, vol: 0.035, de: 260, ate: 2400 });
+    nota(b, { freq: N.D2 * 2, ate: N.D2, ini: 0.3, dur: 0.75, vol: 0.09, ataque: 0.02 });
+    [N.D3, N.A3, N.D4].forEach((freq, i) => marimba(b, freq, { ini: 0.32 + i * 0.03, vol: 0.05, dur: 1 }));
+    brisa(b, { ini: 0.75, dur: 0.45, vol: 0.018, de: 2600, ate: 500 });
   });
 }
 
@@ -292,6 +306,8 @@ function dedilhar(b, t, nome, freq, forca, quando) {
 
 /* ---------- trilha ambiente ---------- */
 let pedida = false; // a tela quer trilha
+let musica = null; // a música em arquivo
+let semArquivo = false; // ela não carregou: vale a trilha sintetizada
 let etapaAtual = 0;
 let trilha = null; // a que está tocando agora
 let relogio = 0;
@@ -325,7 +341,7 @@ function agendar() {
 }
 
 function tentarTrilha() {
-  if (trilha || !pedida || !houveToque || !somLigado() || document.hidden) return;
+  if (trilha || !semArquivo || !pedida || !houveToque || !somLigado() || document.hidden) return;
   const b = abrir();
   if (!b || b.ctx.state !== "running") return; // o "statechange" chama de novo quando destravar
   const saida = b.ctx.createGain();
@@ -366,6 +382,19 @@ function calarTrilha(segundos) {
 export function iniciarTrilha(etapa = 0) {
   pedida = true;
   etapaTrilha(etapa);
+  if (!semArquivo && !musica) {
+    try {
+      musica = tocarMusicaDaAnamnese(usarSintetizada);
+    } catch (_) {
+      semArquivo = true;
+    }
+  }
+  tentarTrilha();
+}
+
+function usarSintetizada() {
+  semArquivo = true;
+  musica = null;
   tentarTrilha();
 }
 
@@ -392,6 +421,8 @@ export function etapaTrilha(etapa) {
 /** Fim da trilha (saída da Anamnese ou cerimônia final). */
 export function pararTrilha(segundos = SAIDA) {
   pedida = false;
+  musica?.parar(segundos);
+  musica = null;
   calarTrilha(segundos);
 }
 

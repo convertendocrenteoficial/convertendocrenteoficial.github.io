@@ -16,7 +16,7 @@ import {
 import { tocar, somLigado, ligarSom } from "./sons.js";
 import {
   iniciarTrilha, pararTrilha, etapaTrilha,
-  somInicioRitual, somOpcao, somEscala, somAvancar, somVoltar, somEtapaConcluida, somTravaPrivada, somRevelacaoDossie,
+  somInicioRitual, somOpcao, somEscala, somAvancar, somVoltar, somEtapaConcluida, somPassagemDeBloco, somTravaPrivada, somRevelacaoDossie,
 } from "./anamnese-sons.js";
 import { registrarEvento } from "./telemetria.js";
 
@@ -463,11 +463,32 @@ function voltar() {
 // Transição direcional: a tela atual sai para o lado do movimento antes de a próxima entrar.
 function ir(n, voltando = false) {
   const atual = corpo.firstElementChild;
+  const novoBloco = !voltando && atual && TELAS[n].e !== tela().e;
+  if (novoBloco) somPassagemDeBloco();
   if (!atual || calmo()) return desenhar(n, voltando);
   trocando = true;
+  if (novoBloco) return passarDeBloco(n, atual);
   atual.classList.add(voltando ? "sai-volta" : "sai");
   atual.inert = true;
   setTimeout(() => ((trocando = false), desenhar(n, voltando)), 150);
+}
+
+// Entre blocos: a cortina sobe, o anel fecha em volta do número do bloco e ela se abre com a tela nova pronta.
+function passarDeBloco(n, atual) {
+  const { e } = TELAS[n];
+  const cortina = el(
+    "div",
+    { class: "an-passagem", "aria-hidden": "true" },
+    el("div", { class: "an-passagem-anel" }, el("i"), el("b", { text: String(e) }), el("span", { class: "an-faiscas" }, ...Array.from({ length: 6 }, () => el("i")))),
+    el("strong", { text: ETAPAS[e] })
+  );
+  cortina.dataset.fase = String(e);
+  atual.classList.add("sai");
+  atual.inert = true;
+  document.body.append(cortina);
+  setTimeout(() => desenhar(n, false), 420);
+  setTimeout(() => cortina.classList.add("abre"), 1050);
+  setTimeout(() => ((trocando = false), cortina.remove()), 1450);
 }
 
 function desenhar(n, voltando) {
