@@ -32,6 +32,10 @@
 .tour-topo{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:-6px -8px 4px 0}
 .tour-kicker{margin:0;color:var(--cor-clara);font:800 11px/1.3 var(--forte);letter-spacing:.08em;text-transform:uppercase}
 .tour-fechar{flex:none;display:grid;place-items:center;width:44px;height:44px;margin:-4px 0;padding:0;border:0;border-radius:12px;background:none;color:#E6EDF7;font:400 26px/1 var(--f-texto);cursor:pointer;-webkit-tap-highlight-color:transparent}
+.tour .botao-som{flex:none;display:grid;place-items:center;width:44px;min-width:0;height:44px;min-height:0;margin:-4px -8px -4px auto;padding:0;border:0;border-radius:12px;background:none;box-shadow:none;color:#E6EDF7;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.tour .botao-som svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.tour .botao-som span{display:none}
+.tour .botao-som:hover{background:rgba(255,255,255,.1);color:#fff}
 .tour-fechar:hover{background:rgba(255,255,255,.1);color:#fff}
 .tour .tour-titulo{margin:0;color:#fff;font:600 22px/1.2 var(--f-titulo);letter-spacing:0;text-wrap:balance}
 .tour-titulo:focus{outline:none}
@@ -52,7 +56,7 @@
 .tour-seguir.dourado{--labio:#B45309;border-color:#FFE27A;background:linear-gradient(180deg,#FFC800,#F59E0B);color:#111827;font:800 15px/1.15 var(--forte);letter-spacing:.03em;text-transform:uppercase}
 .tour-pular{min-height:46px;margin-left:auto;padding:0 6px;border:0;background:none;color:#E6EDF7;font:500 14.5px/1 var(--f-texto);text-decoration:underline;text-decoration-color:rgba(230,237,247,.45);text-underline-offset:4px;cursor:pointer;-webkit-tap-highlight-color:transparent}
 .tour :is(.tour-voltar,.tour-pular,.tour-chips)[hidden]{display:none}
-.tour :is(.tour-bt,.tour-pular,.tour-fechar):focus-visible{outline:2px solid #fff;outline-offset:3px}
+.tour :is(.tour-bt,.tour-pular,.tour-fechar,.botao-som):focus-visible{outline:2px solid #fff;outline-offset:3px}
 
 /* ---------- Clímax do Ato 1: card safira/índigo, o mesmo relevo do Próximo passo ---------- */
 .tour-balao.climax{width:min(410px,calc(100vw - 24px))}

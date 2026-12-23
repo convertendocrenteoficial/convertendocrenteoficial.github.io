@@ -2,6 +2,15 @@
 
 O que mudou em cada envio, do mais novo pro mais antigo.
 
+## 23/12/2026: Músicas do tour e da Anamnese, e passagem entre blocos (cache v68)
+
+- O tour do primeiro acesso (6 passos) ganha música de fundo em repetição, com botão de som ao lado do ×. É a mesma escolha do botão Som das outras páginas.
+- A Anamnese ganha a própria música. Vindo do tour, a música dele volta de onde parou e some em cerca de 4 segundos, enquanto a nova entra.
+- Entre os blocos da Anamnese, uma cortina mostra o número e o nome do próximo, com um som em ré; a música baixa nessa hora. Com "reduzir movimento" ligado no aparelho, fica só o som.
+- As notas dos botões da Anamnese agora são ré, mi, sol e lá, para combinar com a música.
+- Arquivos das músicas: assets/musicas/tour.mp3 e assets/musicas/anamnese.mp3. Sem eles, o tour fica em silêncio e a Anamnese toca a trilha acústica da v67.
+- Arquivos: js/musica-fundo.js, js/tour-onboarding.js, js/anamnese-sons.js, js/anamnese.js, css/tour-onboarding.css, css/anamnese.css, sw.js, HISTORICO.md.
+
 ## 22/12/2026: Trilha da Anamnese mais acústica (cache v67)
 
 - A trilha ambiente agora é de violão de nylon dedilhado, piano com feltro, contrabaixo pizzicato e kalimba, com no máximo 3 notas juntas e silêncio entre os motivos. Saíram os acordes contínuos e o filtro que lembravam sopro e sintetizador.
