@@ -16,6 +16,8 @@ export const AREAS = {
 export const ABERTURAS = {
   papo_profundo: "Papo profundo", troca_profissional: "Troca profissional", minha_cidade: "Conhecer gente da minha cidade", so_observando: "Só observando",
 };
+// No card da lista cabem três etiquetas em uma linha.
+export const ABERTURAS_CURTAS = { papo_profundo: "Papo profundo", troca_profissional: "Troca", minha_cidade: "Minha cidade", so_observando: "Observando" };
 export const UFS = ["AC", "AL", "AP", "AM", "BA", "CE", "DF", "ES", "GO", "MA", "MT", "MS", "MG", "PA", "PB", "PR", "PE", "PI", "RJ", "RN", "RS", "RO", "RR", "SC", "SP", "SE", "TO", "EX"];
 export const FRASES = { digerindo: "O que tô digerindo nessa fase", quase_nao_converso: "O que quase não converso fora daqui" };
 export const REFERENCIAS = { livro: "Livro", musica: "Música", filme: "Filme" };
@@ -72,7 +74,7 @@ const MENSAGENS = {
   card_inativo: "Ative o seu card antes: na Ágora, ninguém aborda escondido.",
   card_indisponivel: "Este card não está mais na Ágora.",
   outra_lente: "Esta pergunta é respondida por quem está nesta lente agora.",
-  sem_banco: "A Ágora ainda está sendo ligada. Por enquanto, só os exemplos funcionam.",
+  sem_banco: "A Ágora ainda está sendo ligada. Por enquanto, só as prévias funcionam.",
   sem_anamnese: "Conclua a Anamnese para destravar o seu card.",
 };
 export function mensagemErro(err) {
