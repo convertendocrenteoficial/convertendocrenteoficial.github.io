@@ -2,6 +2,14 @@
 
 O que mudou em cada envio, do mais novo pro mais antigo.
 
+## 23/12/2026: Música de fundo no tour antes da Anamnese (cache v68)
+
+- O tour do primeiro acesso (6 passos) ganha música de fundo em repetição. Ela começa no primeiro toque, some quando a pessoa sai do tour ou inicia a Anamnese e pausa em segundo plano.
+- Botão de som ao lado do × do tour. É a mesma escolha do botão Som das outras páginas.
+- O arquivo da música fica em assets/tour/musica-tour.mp3. Sem ele, o tour funciona igual, em silêncio.
+- O tour do Meu Perfil (depois da Anamnese) e a trilha da Anamnese não mudaram.
+- Arquivos: js/tour-musica.js, js/tour-onboarding.js, css/tour-onboarding.css, sw.js, HISTORICO.md.
+
 ## 22/12/2026: Trilha da Anamnese mais acústica (cache v67)
 
 - A trilha ambiente agora é de violão de nylon dedilhado, piano com feltro, contrabaixo pizzicato e kalimba, com no máximo 3 notas juntas e silêncio entre os motivos. Saíram os acordes contínuos e o filtro que lembravam sopro e sintetizador.

@@ -8,6 +8,8 @@
 
 import { calmo } from "./perfil-dados.js";
 import { seloVerificado } from "./icones-3d.js";
+import { botaoSom } from "./sons.js";
+import { tocarMusicaDoTour } from "./tour-musica.js";
 import { somBento, somAba, somAcao, somConquista } from "./ui-sons.js";
 
 const CHAVES = { intro: "fruto_tour_intro_v1", perfil: "fruto_tour_perfil_v1" };
@@ -179,6 +181,7 @@ export function abrirTour(ato, { aoConcluir, aoSair } = {}) {
   let quadro = 0;
   let medida = "";
   let conquistaPendente = false;
+  let pararMusica = null; // só o Ato 1 tem música
 
   const tela = el("dialog", "tour", { "aria-labelledby": "tour-titulo", "aria-describedby": "tour-texto" });
   tela.dataset.ato = ato;
@@ -202,6 +205,7 @@ export function abrirTour(ato, { aoConcluir, aoSair } = {}) {
   const $ = (s) => balao.querySelector(s);
   const corpo = $(".tour-corpo");
   const pontos = $(".tour-pontos");
+  if (ato === "intro") $(".tour-fechar").before(botaoSom()); // a página atrás está inerte: o Som precisa estar aqui
   passos.forEach(() => pontos.append(el("i")));
   tela.append(seguro, luz, balao);
 
@@ -419,6 +423,7 @@ export function abrirTour(ato, { aoConcluir, aoSair } = {}) {
     removeEventListener("resize", aoRedimensionar);
     marcarVisto(ato);
     limparPedido();
+    pararMusica?.(concluiu ? 0.18 : 0.8); // a Anamnese abre 180 ms depois do botão final
     if (tela.open) tela.close(); // devolve cliques e foco à página já, sem esperar animação
     tela.remove();
     if (!concluiu && Math.abs(scrollY - rolagemInicial) > 2) scrollTo({ top: rolagemInicial, behavior: calmo() ? "auto" : "smooth" });
@@ -454,7 +459,14 @@ export function abrirTour(ato, { aoConcluir, aoSair } = {}) {
     return false;
   }
   aberto = true;
-  if (ato === "intro" && audioLiberado()) somAba();
+  if (ato === "intro") {
+    if (audioLiberado()) somAba();
+    try {
+      pararMusica = tocarMusicaDoTour();
+    } catch (err) {
+      console.warn("[tour] música", err); // sem música, o tour segue
+    }
+  }
   vigiarErro(ir(0));
   vigiar();
   return true;
