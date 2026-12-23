@@ -30,7 +30,7 @@ Arquivos que implementam esta especificação:
   - "Cofre da Convicção": texto privado borrado (blur) por padrão, botão "Revelar" (ícone de olho).
 - Sons (`js/sons.js`, sintetizados com Web Audio, sem arquivos): "tic" ao escolher, virada de página ao avançar, sino em cada frase da montagem, acorde ao revelar o dossiê, deslize nas barras do CC-MET, check no Protocolo, trava no Cofre. Botão "Som / Sem som" nas duas páginas (padrão ligado, guardado em `cc-som`).
 - Anamnese (desde a v65): identidade própria em ouro-âmbar sobre obsidiana, com índigo/safira no Desafio de Calibração. Uma pergunta por tela, na ordem da seção 5; os itens 13 e 14 ficam inteiros, cada um numa tela. Três planos: orbes, palco e balões/blocos 3D. A regra "borda vermelha" e os climas por etapa acima são da versão antiga.
-- Som da Anamnese (`js/anamnese-sons.js`): trilha que muda por etapa (volume até 0,08) e efeitos em Ré maior pentatônica. Só começa depois de um toque, segue `cc-som` e cala em segundo plano.
+- Som da Anamnese (`js/anamnese-sons.js`): trilha acústica que muda por etapa (violão de nylon, piano com feltro, contrabaixo pizzicato e kalimba; no máximo 3 notas juntas, sem som contínuo, volume até 0,08) e efeitos em Ré maior pentatônica. Só começa depois de um toque, segue `cc-som` e cala em segundo plano.
 
 ## 2. Regras inegociáveis de método (CC-MET 1.2-RC2.1) e LGPD
 
