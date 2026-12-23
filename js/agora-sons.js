@@ -28,6 +28,13 @@ export function somEnvio() {
   });
 }
 
+/** Foto que entra (sobe) ou sai (desce): um toque curto de papel na mesa (~70 ms). */
+export function somFoto(entrou) {
+  sintetizar((tom) => {
+    tom({ freq: entrou ? 262 : 330, ate: entrou ? 330 : 233, tipo: "triangle", dur: 0.07, vol: 0.05, ataque: 0.002 });
+  });
+}
+
 /** Identificação mútua: acorde aberto e suave (~1,3 s). */
 export function somMutuo() {
   sintetizar((tom) => {
