@@ -2,12 +2,21 @@
 
 O que mudou em cada envio, do mais novo pro mais antigo.
 
-## 23/12/2026: Pular o tour leva à Anamnese (cache v68)
+## 23/12/2026: Pular o tour leva à Anamnese (cache v72)
 
 - No primeiro acesso (e em "Começar do zero", do admin), "Pular", × e Esc no meio do tour fechavam o guia e deixavam a pessoa na Biblioteca, sem abrir a Anamnese. Agora levam direto para ela.
 - No último passo, "Explorar primeiro" continua deixando a Anamnese para depois, como "Fazer depois" dentro dela.
 - Textos e banco não mudaram.
 - Arquivos: js/tour-onboarding.js, js/conteudos-membros.js, js/meu-perfil.js, sw.js, HISTORICO.md.
+
+## 23/12/2026: Músicas do tour e da Anamnese, e passagem entre blocos (cache v68)
+
+- O tour do primeiro acesso (6 passos) ganha música de fundo em repetição, com botão de som ao lado do ×. É a mesma escolha do botão Som das outras páginas.
+- A Anamnese ganha a própria música. Vindo do tour, a música dele volta de onde parou e some em cerca de 4 segundos, enquanto a nova entra.
+- Entre os blocos da Anamnese, uma cortina mostra o número e o nome do próximo, com um som em ré; a música baixa nessa hora. Com "reduzir movimento" ligado no aparelho, fica só o som.
+- As notas dos botões da Anamnese agora são ré, mi, sol e lá, para combinar com a música.
+- Arquivos das músicas: assets/musicas/tour.mp3 e assets/musicas/anamnese.mp3. Sem eles, o tour fica em silêncio e a Anamnese toca a trilha acústica da v67.
+- Arquivos: js/musica-fundo.js, js/tour-onboarding.js, js/anamnese-sons.js, js/anamnese.js, css/tour-onboarding.css, css/anamnese.css, sw.js, HISTORICO.md.
 
 ## 22/12/2026: Trilha da Anamnese mais acústica (cache v67)
 

@@ -416,8 +416,8 @@ function ccLerUsuario() {
 
 // Área de Membros em modo app (20/12/2026).
 // - anamnese.html: modo imersivo (body.app-imersivo), sem o menu público, para foco total na avaliação.
-// - conteudos.html e meu-perfil.html com a pessoa logada (body.app-membro): no celular, uma barra de abas
-//   fixa embaixo (Biblioteca, Régua, Cofre, Perfil: a mesma ordem das abas do Meu Perfil logo acima) no lugar do menu de ícones; no computador (>=900px),
+// - conteudos.html, agora.html e meu-perfil.html com a pessoa logada (body.app-membro): no celular, uma barra de abas
+//   fixa embaixo (Biblioteca, Ágora, Régua, Cofre, Perfil: a mesma ordem das abas do Meu Perfil logo acima) no lugar do menu de ícones; no computador (>=900px),
 //   a mesma barra vira um trilho lateral à esquerda e o cabeçalho fica enxuto.
 // O menu de ícones (.trilho) continua no HTML: só fica escondido, e o arraste lateral segue lendo a ordem dele.
 // Deslogado, Conteúdos continua com a vitrine e a navegação pública de sempre.
@@ -426,14 +426,17 @@ function ccLerUsuario() {
   const corpo = document.body;
   const noPerfil = /\/meu-perfil\.html$/.test(caminho);
   const nosConteudos = /\/conteudos\.html$/.test(caminho);
+  const naAgora = /\/agora\.html$/.test(caminho);
   if (/\/anamnese\.html$/.test(caminho)) corpo.classList.add("app-imersivo");
 
-  if (corpo && (noPerfil || nosConteudos)) {
+  if (corpo && (noPerfil || nosConteudos || naAgora)) {
     const calmo = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
     const svg = (d) => '<svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" focusable="false">' + d + "</svg>";
     const DESTINOS = [
       {id: "acervo", rotulo: "Biblioteca", href: "conteudos.html#analises",
         icone: svg('<path d="M5 4.5h4v15H5zM10 4.5h4v15h-4z"/><path d="m15.2 5.4 3.8-1 3 14.6-3.8 1z"/>')},
+      {id: "agora", rotulo: "Ágora", href: "agora.html", cor: "#D9A441",
+        icone: svg('<path d="M3 20h18M5 17h14M4 9h16L12 4z"/><path d="M7 9v8M12 9v8M17 9v8"/>')},
       {id: "regua", rotulo: "Régua", href: "meu-perfil.html#regua", alvo: () => document.querySelector(".pf-abas-ancora"),
         icone: svg('<rect x="2.5" y="8" width="19" height="8" rx="1.5"/><path d="M6.5 8v3.5M10.5 8v2.2M14.5 8v3.5M18.5 8v2.2"/>')},
       // O Caderno de Fricção (com impressão e exportação) fica dentro da aba Cofre do Meu Perfil.
@@ -443,7 +446,7 @@ function ccLerUsuario() {
         icone: svg('<circle cx="12" cy="8.5" r="3.6"/><path d="M5 20c.8-3.6 3.6-5.6 7-5.6s6.2 2 7 5.6"/>')}
     ];
     const DO_HASH = {"#cofre": "cofre", "#regua": "regua", "#lente": "perfil", "#conta": "perfil"};
-    const ativo = () => (nosConteudos ? "acervo" : DO_HASH[location.hash] || "perfil");
+    const ativo = () => (naAgora ? "agora" : nosConteudos ? "acervo" : DO_HASH[location.hash] || "perfil");
     let nav = null, titulo = null, observador = null;
 
     const marcar = () => {
@@ -478,7 +481,8 @@ function ccLerUsuario() {
       nav = document.createElement("nav");
       nav.className = "app-tabs";
       nav.setAttribute("aria-label", "Área de Membros");
-      nav.innerHTML = DESTINOS.map((d) => '<a href="' + d.href + '" data-destino="' + d.id + '">' + d.icone + "<span>" + d.rotulo + "</span></a>").join("");
+      nav.innerHTML = DESTINOS.map((d) => '<a href="' + d.href + '" data-destino="' + d.id + '"' + (d.cor ? ' style="--sala:' + d.cor + '"' : "") + ">" + d.icone + "<span>" + d.rotulo + "</span></a>").join("");
+      nav.style.gridTemplateColumns = "repeat(" + DESTINOS.length + ",minmax(0,1fr))"; // só vale no celular; no computador a barra é uma coluna
       nav.addEventListener("click", (e) => {
         const a = e.target.closest("a[data-destino]");
         if (!a) return;
@@ -502,7 +506,7 @@ function ccLerUsuario() {
       if (wrap) {
         titulo = document.createElement("p");
         titulo.className = "app-titulo";
-        titulo.textContent = nosConteudos ? "Biblioteca" : "Meu Perfil";
+        titulo.textContent = naAgora ? "Ágora" : nosConteudos ? "Biblioteca" : "Meu Perfil";
         const marca = wrap.querySelector(".marca");
         if (marca) marca.after(titulo); else wrap.prepend(titulo);
         import("/js/sons.js").then((m) => {

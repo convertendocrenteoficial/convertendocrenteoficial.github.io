@@ -1,0 +1,230 @@
+// Dados e peças comuns da Ágora. O banco só é alcançado pelas funções agora_* (supabase/migrations/20261224120000_agora.sql):
+// o contato de alguém só chega aqui quando já está liberado para quem pediu.
+// No modo "Ver como membro novo", tudo roda em memória nesta aba e nada é gravado (ver ENSAIO, no fim do arquivo).
+
+import { getClient, getState, traduzirErro } from "./auth.js";
+import { modoMembroNovo } from "./modo-membro-novo.js";
+import { iniciais, lenteDe, LENTES } from "./perfil-dados.js";
+import { apagarArquivos, apagarTodas, enderecoDaFoto } from "./agora-midia.js";
+import { TEXTOS_LENTE, ehExemplo, apiExemplo } from "./agora-exemplos.js";
+
+/* ---------- Listas (os códigos são os mesmos aceitos pelo banco) ---------- */
+export const AREAS = {
+  tecnologia: "Tecnologia", educacao: "Educação", direito: "Direito", saude: "Saúde", psicologia: "Psicologia", engenharia: "Engenharia",
+  negocios: "Negócios", comunicacao: "Comunicação", artes: "Artes", ciencias: "Ciências", humanas: "Humanas", servico_publico: "Serviço público",
+  oficios: "Ofícios e serviços", estudante: "Estudante", outra: "Outra área",
+};
+export const ABERTURAS = {
+  papo_profundo: "Papo profundo", troca_profissional: "Troca profissional", minha_cidade: "Conhecer gente da minha cidade", so_observando: "Só observando",
+};
+// No card da lista cabem três etiquetas em uma linha.
+export const ABERTURAS_CURTAS = { papo_profundo: "Papo profundo", troca_profissional: "Troca", minha_cidade: "Minha cidade", so_observando: "Observando" };
+export const UFS = ["AC", "AL", "AP", "AM", "BA", "CE", "DF", "ES", "GO", "MA", "MT", "MS", "MG", "PA", "PB", "PR", "PE", "PI", "RJ", "RN", "RS", "RO", "RR", "SC", "SP", "SE", "TO", "EX"];
+export const FRASES = { digerindo: "O que tô digerindo nessa fase", quase_nao_converso: "O que quase não converso fora daqui" };
+export const REFERENCIAS = { livro: "Livro", musica: "Música", filme: "Filme" };
+export const TIPOS_INDICACAO = { livro: "Livro", musica: "Música", filme: "Filme", texto: "Texto" };
+export const MOTIVOS = { visao: "Pela visão", trabalho: "Pelo trabalho", repertorio: "Pelo repertório", momento: "Pelo momento" };
+export const ANCORAS = { trabalho: "Sobre seu trabalho", busca: "Sobre o que busca", referencia: "Sobre essa referência", momento: "Sobre o momento", fotos: "Sobre suas fotos / recortes" };
+export const NIVEIS = { mutual_only: "Canal aberto", public: "Aberto no card", hidden: "Oculto" };
+export const CANAIS = {
+  whatsapp: { t: "WhatsApp", dica: "DDD e número", link: (v) => `https://wa.me/${v}` },
+  instagram: { t: "Instagram", dica: "@seu.perfil", link: (v) => `https://www.instagram.com/${v}/` },
+  linkedin: { t: "LinkedIn", dica: "linkedin.com/in/voce", link: (v) => `https://www.linkedin.com/in/${v}/` },
+};
+
+export const local = (c) => [c?.cidade, c?.uf === "EX" ? "Exterior" : c?.uf].filter(Boolean).join("/");
+export const ehAdmin = () => getState().role === "admin";
+
+/* ---------- Peças de tela ---------- */
+export function el(tag, attrs = {}, ...filhos) {
+  const n = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs)) {
+    if (v == null || v === false) continue;
+    if (k === "text") n.textContent = v; // texto de membro entra sempre por aqui, nunca como HTML
+    else if (k.startsWith("on")) n.addEventListener(k.slice(2).toLowerCase(), v);
+    else n.setAttribute(k, v === true ? "" : v);
+  }
+  n.append(...filhos.flat().filter((f) => f != null && f !== false));
+  return n;
+}
+export function icone(d) {
+  const s = el("span", { class: "ag-ic", "aria-hidden": "true" });
+  s.innerHTML = `<svg viewBox="0 0 24 24" focusable="false">${d}</svg>`;
+  return s;
+}
+export function avatar(nome, url) {
+  const a = el("span", { class: "ag-avatar", "aria-hidden": "true", text: iniciais(nome) });
+  if (url) {
+    const img = new Image();
+    img.alt = "";
+    img.referrerPolicy = "no-referrer";
+    img.onload = () => a.replaceChildren(img);
+    enderecoDaFoto(url).then((u) => (img.src = u), () => {}); // sem foto, fica a inicial
+  }
+  return a;
+}
+export const opcoes = (lista, vazio) => [el("option", { value: "", text: vazio }), ...Object.entries(lista).map(([v, t]) => el("option", { value: v, text: t }))];
+
+/** Evento limpo para um futuro observador do app: só o tipo e, no máximo, o slug do filósofo. */
+export function avisar(tipo, lente = null) {
+  dispatchEvent(new CustomEvent("cc-agora", { detail: lenteDe(lente) ? { tipo, lente } : { tipo } }));
+}
+
+/* ---------- Banco ---------- */
+const MENSAGENS = {
+  card_inativo: "Ative o seu card antes: na Ágora, ninguém aborda escondido.",
+  card_indisponivel: "Este card não está mais na Ágora.",
+  outra_lente: "Esta pergunta é respondida por quem está nesta lente agora.",
+  sem_banco: "A Ágora ainda está sendo ligada. Por enquanto, só as prévias funcionam.",
+  foto_tipo: "Este arquivo não é uma foto. Escolha uma imagem JPG, PNG, WebP ou HEIC.",
+  foto_corrompida: "Não consegui abrir esta foto. O arquivo pode estar corrompido ou em um formato que o seu navegador não lê. Tente outra.",
+  foto_envio: "A foto não foi enviada. Confira a internet e tente de novo.",
+  foto_invalida: "Esta foto não está mais aqui. Feche e abra o Meu Card.",
+  foto_apagar: "Não consegui apagar as fotos agora, então nada foi apagado. Tente de novo.",
+  galeria_cheia: "A galeria vai até 6 fotos. Remova uma para colocar outra.",
+  sem_anamnese: "Conclua a Anamnese para destravar o seu card.",
+};
+export function mensagemErro(err) {
+  const m = String(err?.message || "");
+  if (MENSAGENS[m]) return MENSAGENS[m];
+  if (err?.code === "23514" || err?.code === "22P02") return "Algum campo está fora do formato. Confira e tente de novo.";
+  return traduzirErro(err);
+}
+export const semAcesso = (err) => err?.code === "42501";
+export const semBanco = (err) => ["PGRST202", "42883"].includes(String(err?.code || ""));
+
+// Antes de a migration rodar, a página abre mesmo assim, só com os exemplos, e nada pode ser salvo.
+let semMigration = false;
+const LEITURAS_SEM_BANCO = new Set(["agora_mapa", "agora_listar_cards", "agora_meu_card", "agora_respostas", "agora_caixa"]);
+
+async function rpc(nome, args = {}) {
+  if (modoMembroNovo()) return ENSAIO[nome](args);
+  if (!semMigration) {
+    const { data, error } = await getClient().rpc(nome, args);
+    if (!error) return data;
+    if (!semBanco(error)) throw error;
+    if (!LEITURAS_SEM_BANCO.has(nome)) throw new Error("sem_banco");
+    semMigration = true;
+  }
+  if (LEITURAS_SEM_BANCO.has(nome)) return ENSAIO[nome](args);
+  throw new Error("sem_banco");
+}
+const filtros = (f) => ({ p_area: f.area || null, p_uf: f.uf || null, p_cidade: f.cidade || null, p_abertura: f.abertura || null });
+
+export const api = {
+  mapa: (f) => rpc("agora_mapa", filtros(f)),
+  listar: (f, pular = 0) => rpc("agora_listar_cards", { ...filtros(f), p_lente: f.lente || null, p_pular: pular }),
+  abrir: async (card, minhaLente) => (ehExemplo(card) ? apiExemplo.abrir(card, minhaLente) : rpc("agora_abrir_card", { p_card: card })),
+  meuCard: () => rpc("agora_meu_card"),
+  salvar: (dados) => rpc("agora_salvar_card", { p_dados: dados }),
+  // As fotos saem primeiro: se o Storage falhar, o card fica e a pessoa pode tentar de novo.
+  apagar: async (comFotos) => {
+    if (comFotos) await apagarTodas();
+    return rpc("agora_apagar_card");
+  },
+  salvarAvatar: (path, oculto) => rpc("agora_salvar_avatar", { p_path: path, p_oculto: oculto }),
+  galeria: (acao, path, { legenda = null, posicao = null } = {}) => rpc("agora_galeria", { p_acao: acao, p_path: path, p_legenda: legenda, p_posicao: posicao }),
+  respostas: (lente) => rpc("agora_respostas", { p_lente: lente }),
+  responder: (lente, texto) => rpc("agora_responder_lente", { p_lente: lente, p_texto: texto }),
+  caixa: () => rpc("agora_caixa"),
+  marcarLidos: () => rpc("agora_marcar_lidos"),
+  ressoar: async (card, motivo) => (ehExemplo(card) ? apiExemplo.ressoar(card, motivo) : rpc("agora_ressoar", { p_card: card, p_motivo: motivo })),
+  puxarFio: async (card, ancora, texto) => (ehExemplo(card) ? apiExemplo.puxarFio(card) : rpc("agora_puxar_fio", { p_card: card, p_ancora: ancora, p_texto: texto })),
+  responderFio: async (fio, aceitar) => (ehExemplo(fio) ? apiExemplo.responderFio(fio, aceitar) : rpc("agora_responder_fio", { p_fio: fio, p_aceitar: aceitar })),
+  indicar: async (card, tipo, titulo, nota) => (ehExemplo(card) ? { ok: true } : rpc("agora_indicar", { p_card: card, p_tipo: tipo, p_titulo: titulo, p_nota: nota })),
+  moderar: (tipo, id, ocultar) => rpc("agora_moderar", { p_tipo: tipo, p_id: id, p_ocultar: ocultar }),
+  radar: () => rpc("agora_radar"),
+  fotosAdmin: () => rpc("agora_fotos_admin"),
+  removerFoto: async (card, path) => {
+    await rpc("agora_remover_foto", { p_card: card, p_path: path }); // já some para todo mundo
+    await apagarArquivos([path]);
+  },
+};
+
+/* ---------- ENSAIO: modo "Ver como membro novo" ----------
+   Mostra a Ágora como ela nasce: sem outros membros, e só com o que a pessoa criar no ensaio.
+   A chave começa com "cc-membros-ensaio", então some ao recomeçar, sair do modo ou sair da conta. */
+const CHAVE_ENSAIO = "cc-membros-ensaio:agora";
+const lerEnsaio = () => {
+  try {
+    return JSON.parse(sessionStorage.getItem(CHAVE_ENSAIO)) || { card: null, respostas: {} };
+  } catch (_) {
+    return { card: null, respostas: {} };
+  }
+};
+const gravarEnsaio = (e) => sessionStorage.setItem(CHAVE_ENSAIO, JSON.stringify(e));
+async function perfilEnsaio() {
+  const { data: p } = await getClient().from("perfis_membros").select("*").eq("user_id", getState().user.id).maybeSingle();
+  return { nome: p?.nome || "Membro", avatar: p?.avatar_url || null, lente: p?.lente_atual || null, estagio: p?.estagio || "semente", anamnese: p?.anamnese_ciclo_atual >= 1 && Boolean(p?.lente_atual) };
+}
+// Fotos do ensaio: só na memória, somem ao recarregar. O endereço é local, então nem caberia no sessionStorage.
+let fotosEnsaio = { avatar_path: null, avatar_oculto: false, gallery_photos: [] };
+async function meuVisivel() {
+  const { card } = lerEnsaio();
+  if (!card?.is_visible) return null;
+  const { anamnese: _, ...p } = await perfilEnsaio();
+  const f = fotosEnsaio;
+  return { ...card, ...p, avatar: f.avatar_path || (f.avatar_oculto ? null : p.avatar), fotos: f.gallery_photos, e_meu: true, mutuo: false };
+}
+const passa = (c, a) =>
+  (!a.p_lente || c.lente === a.p_lente) && (!a.p_area || c.area === a.p_area) && (!a.p_uf || c.uf === a.p_uf) && (!a.p_cidade || c.cidade === a.p_cidade) && (!a.p_abertura || c.aberturas.includes(a.p_abertura));
+
+const ENSAIO = {
+  async agora_mapa(a) {
+    const p = await perfilEnsaio();
+    const eu = await meuVisivel();
+    return {
+      eu: { lente: p.lente, anamnese: p.anamnese, visivel: Boolean(eu) },
+      nao_lidos: 0,
+      lentes: LENTES.map((l) => ({ slug: l.slug, sintese: TEXTOS_LENTE[l.slug]?.[0] || l.treina, pergunta: TEXTOS_LENTE[l.slug]?.[1] || l.pergunta_contraponto, membros: eu && passa(eu, { ...a, p_lente: l.slug }) ? 1 : 0, censo: eu?.lente === l.slug && eu.area ? [eu.area] : [] })),
+      locais: eu?.uf ? [{ uf: eu.uf, cidade: eu.cidade }] : [],
+    };
+  },
+  async agora_listar_cards(a) {
+    const eu = await meuVisivel();
+    return eu && passa(eu, a) ? [eu] : [];
+  },
+  async agora_abrir_card() {
+    const eu = await meuVisivel();
+    if (!eu) throw new Error("card_indisponivel");
+    const abertos = Object.keys(CANAIS).filter((c) => eu[c]).map((c) => ({ canal: c, valor: eu[c], nivel: eu[`${c}_nivel`] }));
+    return { ...eu, minha_lente: eu.lente, meu_motivo: null, fio: "nenhum", contatos: { abertos, condicionais: [] } };
+  },
+  agora_meu_card: async () => ({ perfil: await perfilEnsaio(), card: { ...lerEnsaio().card, ...fotosEnsaio }, midia: { orfaos: [] } }),
+  async agora_salvar_card({ p_dados }) {
+    const e = lerEnsaio();
+    e.card = { ...p_dados, card_id: e.card?.card_id || crypto.randomUUID() };
+    gravarEnsaio(e);
+    return ENSAIO.agora_meu_card();
+  },
+  async agora_apagar_card() {
+    gravarEnsaio({ card: null, respostas: {} });
+    fotosEnsaio = { avatar_path: null, avatar_oculto: false, gallery_photos: [] };
+  },
+  async agora_salvar_avatar({ p_path, p_oculto }) {
+    fotosEnsaio = { ...fotosEnsaio, avatar_path: p_path, avatar_oculto: !p_path && p_oculto };
+    return { antigo: null };
+  },
+  async agora_galeria({ p_acao, p_path, p_legenda, p_posicao }) {
+    let g = fotosEnsaio.gallery_photos.map((f) => ({ ...f }));
+    const f = g.find((x) => x.path === p_path);
+    if (p_acao === "adicionar") g.push({ id: p_path, path: p_path, caption: null });
+    if (p_acao === "legenda") f.caption = p_legenda.trim() || null;
+    if (p_acao === "remover" || p_acao === "mover") g = g.filter((x) => x !== f);
+    if (p_acao === "mover") g.splice(p_posicao, 0, f);
+    fotosEnsaio = { ...fotosEnsaio, gallery_photos: g };
+    return g;
+  },
+  async agora_respostas({ p_lente }) {
+    const eu = await meuVisivel();
+    const texto = lerEnsaio().respostas[p_lente];
+    return eu && texto ? [{ id: "ensaio", texto, nome: eu.nome, avatar: eu.avatar, card_id: eu.card_id, e_meu: true, oculto: false }] : [];
+  },
+  async agora_responder_lente({ p_lente, p_texto }) {
+    const e = lerEnsaio();
+    e.respostas[p_lente] = p_texto.trim();
+    gravarEnsaio(e);
+  },
+  agora_caixa: async () => ({ ressonancias: [], fios: [], enviados: [], indicacoes: [] }),
+  agora_marcar_lidos: async () => {},
+};
