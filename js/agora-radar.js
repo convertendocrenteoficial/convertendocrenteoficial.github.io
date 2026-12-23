@@ -1,0 +1,94 @@
+// Radar Estratégico da Ágora. Só é baixado quando a conta é admin, e o banco confere de novo (agora_radar).
+// Não traz contatos, texto de fio nem quem marcou quem.
+
+import { LENTES, lenteDe } from "./perfil-dados.js";
+import { AREAS, api, el, local, mensagemErro, opcoes } from "./agora-dados.js";
+import { abrirCard, abrirFolha } from "./agora-card.js";
+import { radarExemplo } from "./agora-exemplos.js";
+
+const nomeArea = (a) => AREAS[a] || "Sem área";
+const pct = (a, b) => (b ? `${Math.round((a / b) * 100)}%` : "–");
+
+export async function abrirRadar() {
+  const corpo = abrirFolha("Radar", el("p", { class: "ag-estado", role: "status", text: "Abrindo…" }));
+  try {
+    const d = await api.radar();
+    if (corpo.isConnected) desenhar(d, false);
+  } catch (err) {
+    if (corpo.isConnected) corpo.replaceChildren(el("p", { class: "ag-estado", text: mensagemErro(err) }), verExemplo());
+  }
+}
+const verExemplo = () => el("button", { type: "button", class: "ag-bt-2", text: "Ver com dados de exemplo", onClick: () => desenhar(radarExemplo(), true) });
+
+function desenhar(d, exemplo) {
+  const k = d.kpis;
+  const kpi = (valor, texto) => el("div", { class: "ag-kpi" }, el("strong", { text: String(valor) }), el("span", { text: texto }));
+  const areas = [...new Set(d.matriz.map((m) => m.area))].sort((a, b) => nomeArea(a).localeCompare(nomeArea(b), "pt-BR"));
+  const celula = (l, a) => d.matriz.find((m) => m.lente === l && m.area === a)?.n || 0;
+
+  const lista = el("ul", { class: "ag-demandas" });
+  const busca = el("input", { type: "search", placeholder: "Buscar palavra", "aria-label": "Buscar nas demandas" });
+  const tipo = el("select", { "aria-label": "Tipo" }, opcoes({ buscando: "Buscando", posso_ajudar: "Posso ajudar" }, "Tudo"));
+  const area = el("select", { "aria-label": "Área" }, opcoes(AREAS, "Área"));
+  const limpo = (s) => String(s || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+  const pintar = () => {
+    const q = limpo(busca.value);
+    const linhas = d.demandas.flatMap((x) => ["buscando", "posso_ajudar"].filter((t) => x[t] && (!tipo.value || tipo.value === t) && (!area.value || area.value === x.area) && (!q || limpo(x[t]).includes(q))).map((t) => ({ x, t })));
+    lista.replaceChildren(...(linhas.length
+      ? linhas.map(({ x, t }) => el("li", {}, el("small", { text: t === "buscando" ? "Buscando" : "Posso ajudar" }), el("p", { text: x[t] }),
+          el("button", { type: "button", class: "ag-link", text: [x.nome, lenteDe(x.lente)?.nome, x.area && nomeArea(x.area), local(x)].filter(Boolean).join(" · "), onClick: () => abrirCard(x.card_id) })))
+      : [el("li", { class: "ag-nota", text: "Nada com esse filtro." })]));
+  };
+  for (const c of [busca, tipo, area]) c.addEventListener("input", pintar);
+  pintar();
+
+  const secao = (titulo, ...f) => el("section", { class: "ag-bloco" }, el("h3", { text: titulo }), ...f);
+  const status = el("p", { class: "ag-status", role: "status" });
+  abrirFolha(
+    "Radar",
+    exemplo ? el("p", { class: "ag-mutuo", text: "Dados de exemplo. Nada aqui é real." }) : null,
+    el("div", { class: "ag-kpis" }, kpi(k.cards_ativos, "cards ativos"), kpi(pct(k.cards_ativos, k.aptos), `ativaram, de ${k.aptos} aptos`), kpi(k.ressonancias, "ressonâncias"),
+      kpi(`${k.fios_aceitos}/${k.fios_enviados}`, "fios aceitos"), kpi(k.indicacoes, "indicações")),
+    secao("Filósofo × Área", areas.length
+      ? el("div", { class: "ag-rola", tabindex: "0", role: "region", "aria-label": "Tabela de filósofos por área" }, el("table", { class: "ag-matriz" },
+          el("thead", {}, el("tr", {}, el("th", { scope: "col", text: "Lente" }), areas.map((a) => el("th", { scope: "col", text: nomeArea(a) })))),
+          el("tbody", {}, LENTES.map((l) => el("tr", {}, el("th", { scope: "row", text: l.nome }), areas.map((a) => (celula(l.slug, a) ? el("td", { class: "tem", text: String(celula(l.slug, a)) }) : el("td", { text: "·" }))))))))
+      : el("p", { class: "ag-nota", text: "A tabela aparece quando houver cards ativos." })),
+    secao("Mapa de Demandas", el("div", { class: "ag-selects" }, busca, tipo, area), lista),
+    secao("Cidades abertas a encontro", d.cidades.length ? el("ol", { class: "ag-cidades" }, d.cidades.map((c) => el("li", {}, el("span", { text: local(c) }), el("strong", { text: String(c.n) })))) : el("p", { class: "ag-nota", text: "Ninguém marcou “Conhecer gente da minha cidade” ainda." })),
+    d.ocultos.length
+      ? secao("Ocultos pela moderação", el("ul", { class: "ag-demandas" }, d.ocultos.map((o) => el("li", {}, el("p", { text: o.nome }), el("button", {
+          type: "button", class: "ag-link", text: "Reexibir",
+          onClick: () => api.moderar("card", o.card_id, false).then(() => (dispatchEvent(new CustomEvent("cc-agora-mudou")), abrirRadar()), (e) => (status.textContent = mensagemErro(e))),
+        })))))
+      : null,
+    status,
+    exemplo
+      ? el("button", { type: "button", class: "ag-bt-2", text: "Voltar aos dados reais", onClick: abrirRadar })
+      : el("div", { class: "ag-dupla-bt" }, el("button", { type: "button", class: "ag-bt", text: "Baixar CSV", onClick: () => baixar(csv(d), "csv", "text/csv") }), el("button", { type: "button", class: "ag-bt-2", text: "Baixar JSON", onClick: () => baixar(JSON.stringify(resumo(d), null, 2), "json", "application/json") }), verExemplo())
+  );
+}
+
+/* ---------- Exportação ---------- */
+const resumo = (d) => ({ gerado_em: new Date().toISOString(), kpis: d.kpis, matriz: d.matriz, demandas: d.demandas.map(({ card_id: _, ...x }) => x), cidades: d.cidades });
+// Texto que começa com = + - @ viraria fórmula na planilha: o apóstrofo impede.
+const cel = (v) => {
+  const s = String(v ?? "");
+  return `"${(/^[=+\-@\t\r]/.test(s) ? `'${s}` : s).replace(/"/g, '""')}"`;
+};
+export function csv(d) {
+  const linhas = [["secao", "item", "lente", "area", "cidade", "uf", "valor"]];
+  for (const [k, v] of Object.entries(d.kpis)) linhas.push(["kpi", k, "", "", "", "", v]);
+  for (const m of d.matriz) linhas.push(["matriz", "", lenteDe(m.lente)?.nome, nomeArea(m.area), "", "", m.n]);
+  for (const x of d.demandas) for (const t of ["buscando", "posso_ajudar"]) if (x[t]) linhas.push([t, x.nome, lenteDe(x.lente)?.nome, x.area && nomeArea(x.area), x.cidade, x.uf, x[t]]);
+  for (const c of d.cidades) linhas.push(["cidade", "", "", "", c.cidade, c.uf, c.n]);
+  return "\ufeff" + linhas.map((l) => l.map(cel).join(";")).join("\r\n"); // BOM e ";": abre certo no Excel em português
+}
+function baixar(texto, ext, tipo) {
+  const url = URL.createObjectURL(new Blob([texto], { type: `${tipo};charset=utf-8` }));
+  const a = el("a", { href: url, download: `agora-radar-${new Date().toISOString().slice(0, 10)}.${ext}` });
+  document.body.append(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 10000);
+}
