@@ -36,11 +36,24 @@ const LINHAS = [
   ["peirce", "Cléo", "tronco", "servico_publico", "Servidora pública", "Ciências Sociais", "Belém", "PA", "digerindo", "Minhas ideias melhoram quando alguém aponta o furo.", "Mediação de conversa difícil", "Um grupo para testar hipóteses", "musica", "Um samba antigo sobre o tempo", ["papo_profundo", "troca_profissional"], "A de que consenso é sinal de acerto.", false],
 ];
 
+// Desenhos no lugar de fotos, para mostrar o mosaico com 1 a 6 imagens sem usar a foto de ninguém.
+const cena = (tracos) => `data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="900" height="675" viewBox="0 0 120 90"><defs><linearGradient id="g" x2="0" y2="1"><stop stop-color="#2A3450"/><stop offset="1" stop-color="#121A2C"/></linearGradient></defs><path fill="url(#g)" d="M0 0h120v90H0z"/><g fill="none" stroke="#D9A441" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">${tracos}</g></svg>`)}`;
+const CENAS = [
+  ["Minha estante", '<path d="M22 18h76v54H22zM22 45h76M30 45V26h7v19M37 45V23h6v22M43 45V28h8v17M60 45l7-18 6 2-6 16M30 72V53h6v19M36 72V56h8v16M44 72V51h6v21M76 72V54h7v18M83 72V57h6v15"/>'],
+  ["Mesa de trabalho", '<path d="M14 66h92M22 66v14M98 66v14M44 60h34M48 60V38h26v22M88 66V44l-8-9M76 38l8-7 5 5M24 66v-9h11v9"/>'],
+  ["Trilha de domingo", '<path d="M8 70l26-38 14 20 12-17 24 35M34 32l-6 16M60 35l5 13"/><circle cx="92" cy="24" r="8"/><path d="M8 78c20-7 40 5 58-1s28-3 46 0"/>'],
+  ["Disco da semana", '<circle cx="54" cy="45" r="26"/><circle cx="54" cy="45" r="17"/><circle cx="54" cy="45" r="7"/><circle cx="54" cy="45" r="1.4"/><path d="M94 20v26l-14 12"/><circle cx="94" cy="17" r="3"/>'],
+  ["Café e caderno", '<path d="M20 40h28v16a11 11 0 0 1-11 11h-6a11 11 0 0 1-11-11zM48 44h5a6 6 0 0 1 0 12h-5M28 32c-3-4 3-6 0-10M38 32c-3-4 3-6 0-10M66 30h34v38H66zM74 30v38M80 40h14M80 48h14M80 56h9"/>'],
+  ["Janela de casa", '<path d="M34 16h52v52H34zM60 16v52M34 42h52M28 68h64M42 68v-7M39 61h7l-1-6c4-2 4-6 2-9-3 2-4 4-4 7-2-3-5-4-7-3 0 4 1 6 4 7z"/>'],
+].map(([caption, tracos]) => ({ path: cena(tracos), caption }));
+// A cada lente uma quantidade: 1, 2, 3, 4, 5, 6 e recomeça.
+const fotosExemplo = (i) => Array.from({ length: (i % 6) + 1 }, (_, k) => CENAS[(i + k) % CENAS.length]);
+
 const PREFIXO = "exemplo-";
 export const ehExemplo = (id) => String(id || "").startsWith(PREFIXO);
-export const EXEMPLOS = LINHAS.map((l) => {
+export const EXEMPLOS = LINHAS.map((l, i) => {
   const [lente, nome, estagio, area, profissao, formacao, cidade, uf, frase_tipo, frase, posso_ajudar, buscando, referencia_tipo, referencia, aberturas, resposta, retribui] = l;
-  return { card_id: PREFIXO + lente, exemplo: true, lente, nome, avatar: null, estagio, area, profissao, formacao, cidade, uf, frase_tipo, frase, posso_ajudar, buscando, referencia_tipo, referencia, aberturas, resposta, retribui, e_meu: false, mutuo: false };
+  return { card_id: PREFIXO + lente, exemplo: true, lente, nome, avatar: null, estagio, area, profissao, formacao, cidade, uf, frase_tipo, frase, posso_ajudar, buscando, referencia_tipo, referencia, aberturas, resposta, retribui, fotos: fotosExemplo(i), e_meu: false, mutuo: false };
 });
 const por = (id) => EXEMPLOS.find((e) => e.card_id === id);
 export const respostasExemplo = (lente) => EXEMPLOS.filter((e) => e.lente === lente).map((e) => ({ ...e, id: e.card_id, texto: e.resposta }));

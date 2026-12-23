@@ -4,6 +4,7 @@
 import { LENTES, lenteDe } from "./perfil-dados.js";
 import { AREAS, api, el, local, mensagemErro, opcoes } from "./agora-dados.js";
 import { abrirCard, abrirFolha } from "./agora-card.js";
+import { abrirLuz, foto } from "./agora-fotos.js";
 import { radarExemplo } from "./agora-exemplos.js";
 
 const nomeArea = (a) => AREAS[a] || "Sem área";
@@ -56,6 +57,7 @@ function desenhar(d, exemplo) {
       : el("p", { class: "ag-nota", text: "A tabela aparece quando houver cards ativos." })),
     secao("Mapa de Demandas", el("div", { class: "ag-selects" }, busca, tipo, area), lista),
     secao("Cidades abertas a encontro", d.cidades.length ? el("ol", { class: "ag-cidades" }, d.cidades.map((c) => el("li", {}, el("span", { text: local(c) }), el("strong", { text: String(c.n) })))) : el("p", { class: "ag-nota", text: "Ninguém marcou “Conhecer gente da minha cidade” ainda." })),
+    exemplo ? null : secao("Fotos dos cards", fotosDosCards()),
     d.ocultos.length
       ? secao("Ocultos pela moderação", el("ul", { class: "ag-demandas" }, d.ocultos.map((o) => el("li", {}, el("p", { text: o.nome }), el("button", {
           type: "button", class: "ag-link", text: "Reexibir",
@@ -67,6 +69,54 @@ function desenhar(d, exemplo) {
       ? el("button", { type: "button", class: "ag-bt-2", text: "Voltar aos dados reais", onClick: abrirRadar })
       : el("div", { class: "ag-dupla-bt" }, el("button", { type: "button", class: "ag-bt", text: "Baixar CSV", onClick: () => baixar(csv(d), "csv", "text/csv") }), el("button", { type: "button", class: "ag-bt-2", text: "Baixar JSON", onClick: () => baixar(JSON.stringify(resumo(d), null, 2), "json", "application/json") }), verExemplo())
   );
+}
+
+/* ---------- Fotos: só baixam quando a administração pede ---------- */
+function fotosDosCards() {
+  const caixa = el("div", { class: "ag-radar-fotos" });
+  const status = el("p", { class: "ag-status", role: "status" });
+  const abrir = async () => {
+    status.textContent = "Abrindo…";
+    try {
+      const cards = await api.fotosAdmin();
+      status.textContent = "";
+      caixa.replaceChildren(...(cards.length ? cards.map((c) => fotosDoCard(c, status)) : [el("p", { class: "ag-nota", text: "Nenhum card ligado tem foto enviada na Ágora." })]));
+    } catch (err) {
+      status.textContent = mensagemErro(err);
+    }
+  };
+  caixa.append(el("button", { type: "button", class: "ag-bt-2", text: "Ver as fotos", onClick: abrir }));
+  return el("div", {}, caixa, status);
+}
+function fotosDoCard(c, status) {
+  const todas = [...(c.avatar ? [{ path: c.avatar, caption: "Foto de perfil" }] : []), ...c.fotos];
+  const item = (f, i) => {
+    let certeza = false;
+    const li = el("li", {},
+      el("button", { type: "button", class: "ag-radar-foto", "aria-label": `Ampliar: ${f.caption || `foto ${i + 1}`} de ${c.nome}`, onClick: () => abrirLuz(todas, i, c.nome) }, foto(f.path, "")),
+      el("span", { class: "ag-nota", text: f.caption || "Sem legenda" }),
+      el("button", { type: "button", class: "ag-link", text: "Remover foto", onClick: async (e) => {
+        const b = e.currentTarget;
+        if (!certeza) {
+          certeza = true;
+          b.textContent = "Confirmar";
+          return;
+        }
+        b.disabled = true;
+        try {
+          await api.removerFoto(c.card_id, f.path);
+          status.textContent = `Foto removida do card de ${c.nome}.`;
+        } catch (err) {
+          // O card já pode ter ficado sem a foto e só o arquivo ter sobrado: a lista nova mostra a verdade.
+          status.textContent = err?.message === "foto_apagar" ? "A foto saiu do card. O arquivo será apagado quando a pessoa abrir o Meu Card." : mensagemErro(err);
+          if (err?.message !== "foto_apagar") return void (b.disabled = false);
+        }
+        li.remove();
+        dispatchEvent(new CustomEvent("cc-agora-mudou"));
+      } }));
+    return li;
+  };
+  return el("section", {}, el("h4", { text: c.oculto ? `${c.nome} (card oculto)` : c.nome }), el("ul", {}, todas.map(item)));
 }
 
 /* ---------- Exportação ---------- */

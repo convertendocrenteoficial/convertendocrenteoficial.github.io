@@ -6,6 +6,8 @@ import {
   api, avatar, avisar, ehAdmin, el, icone, local, mensagemErro, opcoes,
 } from "./agora-dados.js";
 import { caixaExemplo } from "./agora-exemplos.js";
+import { abrirAvatar, editorFotos, recortes } from "./agora-fotos.js";
+import { apagarArquivos } from "./agora-midia.js";
 import { somEnvio, somMutuo, somRessoou } from "./agora-sons.js";
 
 const mudou = () => dispatchEvent(new CustomEvent("cc-agora-mudou")); // js/agora.js atualiza o mapa e a lista
@@ -131,16 +133,22 @@ export const definirMinhaLente = (slug) => (minhaLente = slug);
 function montarCard(c, aviso) {
   const l = lenteDe(c.lente);
   const status = el("p", { class: "ag-status", role: "status", text: aviso });
+  const trabalho = [c.profissao || (c.area && AREAS[c.area]), local(c)].filter(Boolean).join(" • ");
   const pratica = [linha("Trabalho", [c.profissao, c.area && AREAS[c.area]].filter(Boolean).join(" · ")), linha("Formação e repertório", c.formacao),
     linha("Posso ajudar / trocar sobre", c.posso_ajudar), linha("Hoje tô buscando / aprendendo", c.buscando)].filter(Boolean);
   const humano = [linha("Onde", local(c)), linha(FRASES[c.frase_tipo], c.frase),
     linha("Um livro, música ou filme que diz muito sobre mim", c.referencia && [REFERENCIAS[c.referencia_tipo], c.referencia].filter(Boolean).join(": "))].filter(Boolean);
   const corpo = abrirFolha(
     c.nome,
-    el("div", { class: "ag-pessoa" }, avatar(c.nome, c.avatar), el("p", { text: [l?.nome, nomeEstagio(c.estagio)].filter(Boolean).join(" · ") }), c.exemplo ? selo() : null),
+    el("div", { class: "ag-pessoa aberta" },
+      c.avatar ? el("button", { type: "button", class: "ag-avatar-bt", "aria-label": `Ampliar a foto de ${c.nome}`, onClick: () => abrirAvatar(c.avatar, c.nome) }, avatar(c.nome, c.avatar)) : avatar(c.nome, c.avatar),
+      el("div", { class: "ag-card-quem" }, el("span", { class: "ag-pilula", text: [l?.nome, nomeEstagio(c.estagio)].filter(Boolean).join(" • ") }),
+        trabalho ? el("span", { class: "ag-card-trabalho", text: trabalho }) : null),
+      c.exemplo ? selo() : null),
     c.exemplo ? nota("Pessoa fictícia, para mostrar o modelo. Pode tocar em tudo: nada é enviado.") : null,
     c.mutuo ? el("p", { class: "ag-mutuo", text: "Identificação mútua — o canal tá aberto" }) : null,
     status,
+    recortes(c.fotos, c.nome),
     bloco("Mente", el("p", { class: "ag-mente" }, el("strong", { text: l?.nome || "" }), ` · ${l?.subtitulo || ""}`), el("p", { text: `O que essa lente treina: ${l?.treina || ""}` }),
       afinidade(c) ? el("p", { class: "ag-afinidade", text: afinidade(c) }) : null),
     pratica.length ? bloco("Prática", el("dl", {}, pratica)) : null,
@@ -239,7 +247,7 @@ function montarAcao(c, status) {
     ],
     fio: () => {
       if (c.fio !== "nenhum") return [nota(RESPOSTA_FIO[c.fio])];
-      const ancoras = Object.entries(ANCORAS).filter(([k]) => ({ trabalho: c.profissao || c.area, busca: c.buscando, referencia: c.referencia, momento: c.frase })[k]);
+      const ancoras = Object.entries(ANCORAS).filter(([k]) => ({ trabalho: c.profissao || c.area, busca: c.buscando, referencia: c.referencia, momento: c.frase, fotos: c.fotos?.length })[k]);
       if (!ancoras.length) return [nota("Este card ainda não tem um item para ancorar o fio.")];
       const sel = el("select", {}, ancoras.map(([v, t]) => el("option", { value: v, text: t })));
       const txt = campoTexto(280, 4);
@@ -311,7 +319,7 @@ const LIMPAR = {
 
 export const abrirMeuCard = () => folhaCom("Meu Card", api.meuCard, montarMeuCard);
 
-function montarMeuCard({ perfil, card }) {
+function montarMeuCard({ perfil, card, midia }) {
   if (!perfil?.anamnese) {
     abrirFolha("Meu Card",
       el("p", { class: "ag-texto", text: "O seu card nasce da sua lente, e a lente nasce da Anamnese. Enquanto isso, você pode passear pela Ágora à vontade." }),
@@ -362,7 +370,11 @@ function montarMeuCard({ perfil, card }) {
     aberturas: aberturas.map((a) => a.querySelector("input")).filter((i) => i.checked).map((i) => i.value),
   });
   const previa = el("div", { class: "ag-previa" });
-  const pintar = () => previa.replaceChildren(frenteDoCard({ ...perfil, ...ler(), e_meu: true }, { soFrente: true }));
+  let foto = perfil.avatar;
+  const pintar = () => previa.replaceChildren(frenteDoCard({ ...perfil, avatar: foto, ...ler(), e_meu: true }, { soFrente: true }));
+  // "midia" só vem depois da migration das fotos; sem ela, o editor fica como era.
+  const fotos = midia ? editorFotos({ perfil, card, aoMudarAvatar: (a) => ((foto = a), pintar()) }) : [];
+  if (midia?.orfaos.length) apagarArquivos(midia.orfaos).catch(() => {});
 
   const salvar = acao({ class: "ag-bt" }, status, async () => {
     const dados = { ...ler(), is_visible: visivel.checked };
@@ -390,10 +402,10 @@ function montarMeuCard({ perfil, card }) {
     if (!certeza) {
       certeza = true;
       b.textContent = "Confirmar: apagar de vez";
-      status.textContent = "Isso apaga o card, os contatos, as suas respostas e todos os sinais enviados e recebidos.";
+      status.textContent = "Isso apaga o card, as fotos, os contatos, as suas respostas e todos os sinais enviados e recebidos.";
       return;
     }
-    await api.apagar();
+    await api.apagar(Boolean(midia));
     fecharFolha();
     mudou();
   });
@@ -401,8 +413,9 @@ function montarMeuCard({ perfil, card }) {
   const grupo = (titulo, ...filhos) => el("fieldset", { class: "ag-grupo" }, el("legend", { text: titulo }), ...filhos);
   const corpo = abrirFolha(
     "Meu Card",
+    ...fotos,
     previa,
-    nota("Nome, foto, filósofo e estágio vêm do seu perfil. Todo o resto é opcional."),
+    nota(`Nome, ${midia ? "" : "foto, "}filósofo e estágio vêm do seu perfil. Todo o resto é opcional.`),
     grupo("Prática", rotulo("Área", f.area), rotulo("Trabalho ou ocupação", f.profissao), rotulo("Formação e repertório", f.formacao),
       rotulo("Posso ajudar / trocar sobre", f.posso_ajudar), rotulo("Hoje tô buscando / aprendendo", f.buscando)),
     grupo("Humano", el("div", { class: "ag-dupla" }, rotulo("Cidade", f.cidade), rotulo("UF", f.uf)), rotulo("Sua frase", f.frase_tipo), f.frase,

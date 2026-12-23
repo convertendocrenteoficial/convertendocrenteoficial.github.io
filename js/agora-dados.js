@@ -5,6 +5,7 @@
 import { getClient, getState, traduzirErro } from "./auth.js";
 import { modoMembroNovo } from "./modo-membro-novo.js";
 import { iniciais, lenteDe, LENTES } from "./perfil-dados.js";
+import { apagarArquivos, apagarTodas, enderecoDaFoto } from "./agora-midia.js";
 import { TEXTOS_LENTE, ehExemplo, apiExemplo } from "./agora-exemplos.js";
 
 /* ---------- Listas (os códigos são os mesmos aceitos pelo banco) ---------- */
@@ -23,7 +24,7 @@ export const FRASES = { digerindo: "O que tô digerindo nessa fase", quase_nao_c
 export const REFERENCIAS = { livro: "Livro", musica: "Música", filme: "Filme" };
 export const TIPOS_INDICACAO = { livro: "Livro", musica: "Música", filme: "Filme", texto: "Texto" };
 export const MOTIVOS = { visao: "Pela visão", trabalho: "Pelo trabalho", repertorio: "Pelo repertório", momento: "Pelo momento" };
-export const ANCORAS = { trabalho: "Sobre seu trabalho", busca: "Sobre o que busca", referencia: "Sobre essa referência", momento: "Sobre o momento" };
+export const ANCORAS = { trabalho: "Sobre seu trabalho", busca: "Sobre o que busca", referencia: "Sobre essa referência", momento: "Sobre o momento", fotos: "Sobre suas fotos / recortes" };
 export const NIVEIS = { mutual_only: "Canal aberto", public: "Aberto no card", hidden: "Oculto" };
 export const CANAIS = {
   whatsapp: { t: "WhatsApp", dica: "DDD e número", link: (v) => `https://wa.me/${v}` },
@@ -53,12 +54,12 @@ export function icone(d) {
 }
 export function avatar(nome, url) {
   const a = el("span", { class: "ag-avatar", "aria-hidden": "true", text: iniciais(nome) });
-  if (/^https:\/\//i.test(url || "")) {
+  if (url) {
     const img = new Image();
     img.alt = "";
     img.referrerPolicy = "no-referrer";
     img.onload = () => a.replaceChildren(img);
-    img.src = url;
+    enderecoDaFoto(url).then((u) => (img.src = u), () => {}); // sem foto, fica a inicial
   }
   return a;
 }
@@ -75,6 +76,12 @@ const MENSAGENS = {
   card_indisponivel: "Este card não está mais na Ágora.",
   outra_lente: "Esta pergunta é respondida por quem está nesta lente agora.",
   sem_banco: "A Ágora ainda está sendo ligada. Por enquanto, só as prévias funcionam.",
+  foto_tipo: "Este arquivo não é uma foto. Escolha uma imagem JPG, PNG, WebP ou HEIC.",
+  foto_corrompida: "Não consegui abrir esta foto. O arquivo pode estar corrompido ou em um formato que o seu navegador não lê. Tente outra.",
+  foto_envio: "A foto não foi enviada. Confira a internet e tente de novo.",
+  foto_invalida: "Esta foto não está mais aqui. Feche e abra o Meu Card.",
+  foto_apagar: "Não consegui apagar as fotos agora, então nada foi apagado. Tente de novo.",
+  galeria_cheia: "A galeria vai até 6 fotos. Remova uma para colocar outra.",
   sem_anamnese: "Conclua a Anamnese para destravar o seu card.",
 };
 export function mensagemErro(err) {
@@ -96,6 +103,7 @@ async function rpc(nome, args = {}) {
     const { data, error } = await getClient().rpc(nome, args);
     if (!error) return data;
     if (!semBanco(error)) throw error;
+    if (!LEITURAS_SEM_BANCO.has(nome)) throw new Error("sem_banco");
     semMigration = true;
   }
   if (LEITURAS_SEM_BANCO.has(nome)) return ENSAIO[nome](args);
@@ -109,7 +117,13 @@ export const api = {
   abrir: async (card, minhaLente) => (ehExemplo(card) ? apiExemplo.abrir(card, minhaLente) : rpc("agora_abrir_card", { p_card: card })),
   meuCard: () => rpc("agora_meu_card"),
   salvar: (dados) => rpc("agora_salvar_card", { p_dados: dados }),
-  apagar: () => rpc("agora_apagar_card"),
+  // As fotos saem primeiro: se o Storage falhar, o card fica e a pessoa pode tentar de novo.
+  apagar: async (comFotos) => {
+    if (comFotos) await apagarTodas();
+    return rpc("agora_apagar_card");
+  },
+  salvarAvatar: (path, oculto) => rpc("agora_salvar_avatar", { p_path: path, p_oculto: oculto }),
+  galeria: (acao, path, { legenda = null, posicao = null } = {}) => rpc("agora_galeria", { p_acao: acao, p_path: path, p_legenda: legenda, p_posicao: posicao }),
   respostas: (lente) => rpc("agora_respostas", { p_lente: lente }),
   responder: (lente, texto) => rpc("agora_responder_lente", { p_lente: lente, p_texto: texto }),
   caixa: () => rpc("agora_caixa"),
@@ -120,6 +134,11 @@ export const api = {
   indicar: async (card, tipo, titulo, nota) => (ehExemplo(card) ? { ok: true } : rpc("agora_indicar", { p_card: card, p_tipo: tipo, p_titulo: titulo, p_nota: nota })),
   moderar: (tipo, id, ocultar) => rpc("agora_moderar", { p_tipo: tipo, p_id: id, p_ocultar: ocultar }),
   radar: () => rpc("agora_radar"),
+  fotosAdmin: () => rpc("agora_fotos_admin"),
+  removerFoto: async (card, path) => {
+    await rpc("agora_remover_foto", { p_card: card, p_path: path }); // já some para todo mundo
+    await apagarArquivos([path]);
+  },
 };
 
 /* ---------- ENSAIO: modo "Ver como membro novo" ----------
@@ -138,11 +157,14 @@ async function perfilEnsaio() {
   const { data: p } = await getClient().from("perfis_membros").select("*").eq("user_id", getState().user.id).maybeSingle();
   return { nome: p?.nome || "Membro", avatar: p?.avatar_url || null, lente: p?.lente_atual || null, estagio: p?.estagio || "semente", anamnese: p?.anamnese_ciclo_atual >= 1 && Boolean(p?.lente_atual) };
 }
+// Fotos do ensaio: só na memória, somem ao recarregar. O endereço é local, então nem caberia no sessionStorage.
+let fotosEnsaio = { avatar_path: null, avatar_oculto: false, gallery_photos: [] };
 async function meuVisivel() {
   const { card } = lerEnsaio();
   if (!card?.is_visible) return null;
   const { anamnese: _, ...p } = await perfilEnsaio();
-  return { ...card, ...p, e_meu: true, mutuo: false };
+  const f = fotosEnsaio;
+  return { ...card, ...p, avatar: f.avatar_path || (f.avatar_oculto ? null : p.avatar), fotos: f.gallery_photos, e_meu: true, mutuo: false };
 }
 const passa = (c, a) =>
   (!a.p_lente || c.lente === a.p_lente) && (!a.p_area || c.area === a.p_area) && (!a.p_uf || c.uf === a.p_uf) && (!a.p_cidade || c.cidade === a.p_cidade) && (!a.p_abertura || c.aberturas.includes(a.p_abertura));
@@ -168,14 +190,31 @@ const ENSAIO = {
     const abertos = Object.keys(CANAIS).filter((c) => eu[c]).map((c) => ({ canal: c, valor: eu[c], nivel: eu[`${c}_nivel`] }));
     return { ...eu, minha_lente: eu.lente, meu_motivo: null, fio: "nenhum", contatos: { abertos, condicionais: [] } };
   },
-  agora_meu_card: async () => ({ perfil: await perfilEnsaio(), card: lerEnsaio().card }),
+  agora_meu_card: async () => ({ perfil: await perfilEnsaio(), card: { ...lerEnsaio().card, ...fotosEnsaio }, midia: { orfaos: [] } }),
   async agora_salvar_card({ p_dados }) {
     const e = lerEnsaio();
     e.card = { ...p_dados, card_id: e.card?.card_id || crypto.randomUUID() };
     gravarEnsaio(e);
     return ENSAIO.agora_meu_card();
   },
-  agora_apagar_card: async () => gravarEnsaio({ card: null, respostas: {} }),
+  async agora_apagar_card() {
+    gravarEnsaio({ card: null, respostas: {} });
+    fotosEnsaio = { avatar_path: null, avatar_oculto: false, gallery_photos: [] };
+  },
+  async agora_salvar_avatar({ p_path, p_oculto }) {
+    fotosEnsaio = { ...fotosEnsaio, avatar_path: p_path, avatar_oculto: !p_path && p_oculto };
+    return { antigo: null };
+  },
+  async agora_galeria({ p_acao, p_path, p_legenda, p_posicao }) {
+    let g = fotosEnsaio.gallery_photos.map((f) => ({ ...f }));
+    const f = g.find((x) => x.path === p_path);
+    if (p_acao === "adicionar") g.push({ id: p_path, path: p_path, caption: null });
+    if (p_acao === "legenda") f.caption = p_legenda.trim() || null;
+    if (p_acao === "remover" || p_acao === "mover") g = g.filter((x) => x !== f);
+    if (p_acao === "mover") g.splice(p_posicao, 0, f);
+    fotosEnsaio = { ...fotosEnsaio, gallery_photos: g };
+    return g;
+  },
   async agora_respostas({ p_lente }) {
     const eu = await meuVisivel();
     const texto = lerEnsaio().respostas[p_lente];
