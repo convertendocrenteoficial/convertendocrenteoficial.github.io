@@ -28,6 +28,7 @@ import { iniciarModoMembroNovo } from "./modo-membro-novo.js";
 import { abrirMapa, abrirTour, agendarTour, cancelarAgendado, linhaComo, tourPedido, tourVisto } from "./tour-onboarding.js";
 import { carregarAcesso, renderEstadoNaoAutorizado } from "./acesso-turma.js";
 import { montarVitrine } from "./vitrine-perfil.js";
+import { manterAcimaDoTeclado } from "./teclado-campo.js";
 import { registrarEvento, sincronizarJornada, TETO_SEMANAL } from "./telemetria.js";
 import {
   carregarJornada, desenharSementes, desenharExpedicoes, proximoPassoDinamico, temEvento, expedicaoDe,
@@ -99,7 +100,7 @@ let lentesCiclos = []; // lente_slug de cada ciclo do membro (contador de lentes
 let ciclosRows = []; // anamnese_ciclos do membro (ciclo 1 = linha de base, nunca regravada)
 let cicloAtual = null; // linha do ciclo em curso (igual a `ciclo` no Ciclo 1)
 let jornada = { disponivel: false, eventos: [], ledger: [], saldo: 0, semana: 0, recebidasSemana: 0, expedicoes: [], ciclos: [], destaquesMeus: [], pautasAbertas: 0 };
-let conteudosLista = []; // [{slug, titulo, tipo}] para o Próximo Passo
+let conteudosLista = []; // [{slug, titulo, tipo, criterios_alvo}] para o Próximo Passo
 let meusPosts = []; // minhas contribuições no Mural (mural_posts, só as minhas)
 let titulos = new Map(); // slug -> título do conteúdo
 let turmaNome = "";
@@ -694,7 +695,7 @@ function passoDinamico(dados) {
     return (jornada.eventos || []).some((e) => e.tipo === "cofre_revisitado" && Date.now() - new Date(e.criado_em).getTime() < 14 * DIA_MS);
   })();
   const slugCp = SLUG_CONTRAPONTO(dados?.cicloNum || 1);
-  const cpResp = dados?.cp ? caderno.some((r) => r.conteudo_slug === slugCp && r.caixa_id === dados.cp.pensador.slug && String(r.texto || "").trim()) : true;
+  const cpResp = dados?.cp ? caderno.some((r) => r.conteudo_slug === slugCp && r.caixa_id === dados.cp.caixa && String(r.texto || "").trim()) : true;
   return proximoPassoDinamico({
     prog: progressoDaConta(),
     calibrados: new Set(calibracoes.map((c) => c.conteudo_slug)),
@@ -705,6 +706,7 @@ function passoDinamico(dados) {
     cofreVistoRecente: cofreVisto,
     contraponto: dados?.cp && !dados.previa ? { nome: dados.cp.pensador.nome, respondido: cpResp } : null,
     jornada,
+    pontoTreino: dados?.cp?.pontoTreino,
   });
 }
 // Dias corridos desde uma data (sem o teto de 90 do contador do ciclo).
@@ -713,14 +715,19 @@ function diaDoCicloLivre(v) {
   return Number.isNaN(t) ? 0 : Math.floor((Date.now() - t) / DIA_MS);
 }
 
-function irParaAcao(acao) {
+function irParaAcao({ acao, expedicao }) {
   somAcao();
+  if (acao === "atrito") {
+    ativarAba("cofre");
+    abrirAtrito();
+    return;
+  }
   if (acao === "cofre") {
     ativarAba("cofre", { rolar: true });
     return;
   }
   if (acao === "expedicoes") {
-    irParaBloco("regua", '[data-slot="expedicoes-friccao"]');
+    irParaBloco("regua", expedicao ? `[data-expedicao="${expedicao}"]` : '[data-slot="expedicoes-friccao"]');
   }
 }
 
@@ -732,7 +739,7 @@ function cardProximoPasso() {
 }
 // O Contraponto do ciclo existe uma vez só na tela. Enquanto ele é o próximo passo, mora aqui (pergunta à vista
 // e campo que abre no botão); respondido, volta para o acordeão do card da Lente com a resposta salva.
-let cp = null; // { pensador, pergunta, resposta, area, casa, item }
+let cp = null; // { pensador, pergunta, resposta, area, ancora, casa, item }
 let cpAberto = false;
 let cpSeguraAte = 0; // depois de salvar, deixa a confirmação na tela antes de trocar o passo
 // Retrato do filósofo (arte de assets/filosofos/, a mesma das lentes). Sem imagem: medalhão com as iniciais.
@@ -794,8 +801,7 @@ function desenharProximoPasso(c) {
     cta.addEventListener("click", () => {
       somAcao();
       abrir();
-      cp.area.focus({ preventScroll: true }); // no mesmo toque: o iPhone só abre o teclado assim
-      setTimeout(() => cp.area.scrollIntoView({ behavior: calmo() ? "auto" : "smooth", block: "center" }), calmo() ? 0 : 260);
+      cp.area.focus({ preventScroll: true }); // no mesmo toque: o iPhone só abre o teclado assim (a rolagem é do teclado-campo.js)
     });
     cp.item.hidden = true;
     c.replaceChildren(...cabeca, cp.pergunta, cta, el("div", { class: "pf-passo-gaveta" }, gaveta));
@@ -808,19 +814,49 @@ function desenharProximoPasso(c) {
     cp.item.hidden = false;
   }
   const cta = dyn?.acao
-    ? el("button", { type: "button", class: "an-btn pf-cta", onClick: () => irParaAcao(dyn.acao) }, p.cta, seta())
+    ? el("button", { type: "button", class: "an-btn pf-cta", onClick: () => irParaAcao(dyn) }, p.cta, seta())
     : el("a", { class: "an-btn pf-cta", href: dyn?.href || "conteudos.html#analises", onClick: () => somAcao() }, p.cta, seta());
-  c.replaceChildren(...cabeca, el("p", { text: p.d }), cta);
+  c.replaceChildren(...cabeca, el("p", { text: p.d }), ...(p.motivo ? [el("p", { class: "pf-passo-motivo", text: p.motivo })] : []), cta);
+}
+
+// Ponto de treino do Contraponto: o critério com a definição oficial, ou o hábito do Bloco B.
+function blocoPonto(ponto) {
+  return el(
+    "div",
+    { class: "pf-ponto" },
+    el("small", { text: "Ponto de treino atual" }),
+    el("p", {}, el("strong", { text: ponto.definicao ? `${ponto.rotulo}: ` : ponto.rotulo }), ponto.definicao ? ponto.definicao.replace(/^./, (l) => l.toLowerCase()) : null)
+  );
+}
+
+// Âncora prática acima do campo: a convicção do Cofre (borrada, só com a autorização) ou uma linha de apoio.
+// É só apoio visual: não entra em cálculo nenhum e não sai desta tela.
+function pintarAncora() {
+  if (!cp) return;
+  const texto = sensiveis?.consentimento_lgpd ? sensiveis.conviccao_em_exame?.trim() : "";
+  if (!texto) {
+    cp.ancora.className = "pf-ancora-linha";
+    cp.ancora.replaceChildren(el("p", { text: "Use uma opinião forte que você defendeu nos últimos dias (ou um debate da Biblioteca) como base para responder." }));
+    return;
+  }
+  const { caixa, bt } = textoPrivado(texto);
+  cp.ancora.className = "pf-ancora";
+  cp.ancora.replaceChildren(
+    el("div", { class: "pf-ancora-topo" }, el("strong", { text: "Sua convicção no Cofre (privada)" }), bt),
+    caixa,
+    el("small", { text: "Apoio visual só para você testar aqui — não entra no cálculo da sua Lente." })
+  );
 }
 
 function cardLenteDetalhes(dados) {
-  const { lente, porque, cicloNum, cp: { pensador, pergunta, porque: porqueCp } } = dados;
+  const { lente, porque, cicloNum, cp: { pensador, pergunta, placeholder, classica, pontoTreino, caixa, porque: porqueCp } } = dados;
   const slugCad = SLUG_CONTRAPONTO(cicloNum);
-  const existente = caderno.find((r) => r.conteudo_slug === slugCad && r.caixa_id === pensador.slug);
-  const area = el("textarea", { rows: "4", maxlength: "4000", "aria-label": `Sua resposta à pergunta de ${pensador.nome}`, placeholder: "Escreva com calma. Fica só no seu Caderno." });
+  const existente = caderno.find((r) => r.conteudo_slug === slugCad && r.caixa_id === caixa);
+  const area = el("textarea", { rows: "4", maxlength: "4000", "aria-label": `Sua resposta à pergunta de ${pensador.nome}`, placeholder });
   area.value = existente?.texto || "";
   const aviso = el("p", { class: "pf-lente-msg", role: "status" });
   const salvar = el("button", { type: "button", class: "an-btn", text: "Salvar no Caderno" });
+  manterAcimaDoTeclado(area, salvar);
   salvar.addEventListener("click", async () => {
     const texto = area.value.trim();
     if (!texto) {
@@ -829,7 +865,7 @@ function cardLenteDetalhes(dados) {
     }
     salvar.disabled = true;
     aviso.textContent = "Salvando…";
-    const linha = { user_id: usuario.id, conteudo_slug: slugCad, caixa_id: pensador.slug, lente: `Contraponto de Treino · ${pensador.nome}`.slice(0, 160), texto };
+    const linha = { user_id: usuario.id, conteudo_slug: slugCad, caixa_id: caixa, lente: ["Contraponto de Treino", pensador.nome, classica ? "" : pontoTreino.rotulo].filter(Boolean).join(" · ").slice(0, 160), texto };
     const { data, error } = await getClient().from("caderno_friccao").upsert(linha, { onConflict: "user_id,conteudo_slug,caixa_id" }).select().maybeSingle();
     salvar.disabled = false;
     if (error) {
@@ -837,7 +873,7 @@ function cardLenteDetalhes(dados) {
       return;
     }
     const nova = data || { ...linha, updated_at: new Date().toISOString() };
-    caderno = [nova, ...caderno.filter((r) => !(r.conteudo_slug === slugCad && r.caixa_id === pensador.slug))];
+    caderno = [nova, ...caderno.filter((r) => !(r.conteudo_slug === slugCad && r.caixa_id === caixa))];
     if (cadernoCard) desenharCaderno(cadernoCard);
     aviso.textContent = "Salvo no seu Caderno de Fricção.";
     somConquista();
@@ -850,22 +886,31 @@ function cardLenteDetalhes(dados) {
     registrarEvento("contraponto_respondido", `ciclo-${cicloNum}`);
   });
 
-  const casa = el("div", { class: "pf-cp" }, identidadeContraponto(pensador), el("p", { class: "pf-lente-cp" }, el("strong", { text: `${pensador.nome} pergunta:` })));
+  const ancora = el("div");
+  const casa = el("div", { class: "pf-cp" }, identidadeContraponto(pensador));
   cp = {
     pensador,
     area,
     casa,
-    pergunta: el("blockquote", { class: "pf-lente-pergunta", text: pergunta }),
+    ancora,
+    pergunta: el(
+      "div",
+      { class: "pf-cp-pergunta" },
+      classica ? null : blocoPonto(pontoTreino),
+      el("p", { class: "pf-lente-cp" }, el("strong", { text: `${pensador.nome} pergunta:` })), // no próximo passo o nome já está no topo
+      el("blockquote", { class: "pf-lente-pergunta", text: pergunta })
+    ),
     resposta: el(
       "div",
       { class: "pf-cp-resposta" },
-      identidadeContraponto(pensador), // no acordeão ela fica escondida: a casa já tem a sua
       el("p", { class: "pf-lente-porque" }, el("strong", { text: "Por que este contraponto te desafia agora: " }), porqueCp),
+      ancora,
       el("div", { class: "pf-lente-resp" }, area, el("div", { class: "pf-lente-acoes" }, salvar), aviso)
     ),
     item: acordeao("Seu Contraponto de Treino", casa),
   };
   casa.append(cp.pergunta, cp.resposta);
+  pintarAncora();
 
   return card(
     "pf-lente-det-card",
@@ -1430,6 +1475,9 @@ function ctxExpedicoes() {
     get caderno() {
       return caderno;
     },
+    get pontoTreino() {
+      return dadosLente?.cp?.pontoTreino;
+    },
     aoMudar: (linhaCad) => {
       if (linhaCad) {
         caderno = [linhaCad, ...caderno.filter((r) => !(r.conteudo_slug === linhaCad.conteudo_slug && r.caixa_id === linhaCad.caixa_id))];
@@ -1451,32 +1499,39 @@ function cardCofre() {
   return c;
 }
 
+// Texto privado borrado por padrão, com o botão Revelar/Ocultar (Cofre e âncora do Contraponto).
+function textoPrivado(texto, aoRevelar) {
+  const quote = el("blockquote", { text: texto, "aria-hidden": "true" });
+  const caixa = el("div", { class: "pf-conviccao" }, quote);
+  const icone = el("span", { "aria-hidden": "true" });
+  const rot = el("span", { text: "Revelar" });
+  const bt = el("button", { type: "button", class: "an-btn-2 pf-revelar", "aria-pressed": "false" }, icone, rot);
+  const pintar = (aberta) => {
+    caixa.classList.toggle("revelada", aberta);
+    quote.setAttribute("aria-hidden", String(!aberta));
+    icone.innerHTML = aberta ? IC.olhoFechado : IC.olho;
+    rot.textContent = aberta ? "Ocultar" : "Revelar";
+    bt.setAttribute("aria-pressed", String(aberta));
+  };
+  pintar(false);
+  bt.addEventListener("click", () => {
+    const abrir = !caixa.classList.contains("revelada");
+    if (abrir) somConquista();
+    else somAba();
+    pintar(abrir);
+    if (abrir) aoRevelar?.();
+  });
+  return { caixa, bt };
+}
+
 function desenharCofre(c) {
+  pintarAncora(); // a convicção pode ter sido trocada ou apagada
   const texto = sensiveis?.conviccao_em_exame?.trim() || "";
   const topo = el("div", { class: "pf-cofre-topo" }, comIcone("cadeado", IC.cadeado), el("div", {}, el("p", { class: "pf-rotulo pf-rotulo-justo", text: "Privado · só você enxerga" }), el("h3", { text: "Cofre da Convicção em Exame" })));
 
   let bloco;
   if (texto) {
-    const quote = el("blockquote", { text: texto, "aria-hidden": "true" });
-    const caixa = el("div", { class: "pf-conviccao" }, quote);
-    const icone = el("span", { "aria-hidden": "true" });
-    const rot = el("span", { text: "Revelar" });
-    const bt = el("button", { type: "button", class: "an-btn-2 pf-revelar", "aria-pressed": "false" }, icone, rot);
-    const pintar = (aberta) => {
-      caixa.classList.toggle("revelada", aberta);
-      quote.setAttribute("aria-hidden", String(!aberta));
-      icone.innerHTML = aberta ? IC.olhoFechado : IC.olho;
-      rot.textContent = aberta ? "Ocultar" : "Revelar";
-      bt.setAttribute("aria-pressed", String(aberta));
-    };
-    pintar(false);
-    bt.addEventListener("click", () => {
-      const abrir = !caixa.classList.contains("revelada");
-      if (abrir) somConquista();
-      else somAba();
-      pintar(abrir);
-      if (abrir) marcarCofreVisto();
-    });
+    const { caixa, bt } = textoPrivado(texto, marcarCofreVisto);
     const trocar = el("button", { type: "button", class: "an-btn-2", text: "Examinar outra convicção", onClick: () => (somAba(), bloco.replaceWith(formConviccao(c, true))) });
     bloco = el("div", {}, caixa, el("div", { class: "pf-cofre-acoes" }, bt, trocar));
   } else {
@@ -1647,6 +1702,14 @@ function fecharAtrito() {
   cadernoCard.querySelector(".pf-atrito-novo")?.focus();
 }
 
+function abrirAtrito() {
+  atritoAberto ||= formAtrito();
+  desenharCaderno(cadernoCard);
+  const area = atritoAberto.querySelector("textarea");
+  atritoAberto.scrollIntoView({ block: "nearest", behavior: calmo() ? "auto" : "smooth" });
+  area.focus({ preventScroll: true });
+}
+
 function botaoAtrito() {
   return el("button", {
     type: "button",
@@ -1671,6 +1734,7 @@ function formAtrito() {
   const conta = el("small", { id: "pf-atrito-conta", class: "pf-atrito-conta" });
   const aviso = el("p", { class: "an-erro", role: "alert" });
   const salvar = el("button", { type: "submit", class: "an-btn", text: "Salvar no Caderno" });
+  manterAcimaDoTeclado(area, salvar);
   const contar = () => {
     const n = [...area.value.trim()].length;
     conta.textContent = `${n < ATRITO_MIN ? `mínimo ${ATRITO_MIN} · ` : ""}${n}/${ATRITO_MAX}`;
@@ -2458,7 +2522,8 @@ document.addEventListener("click", (e) => {
     client.from("anamnese_dados_sensiveis").select("*").eq("user_id", usuario.id).maybeSingle(),
     client.from("progresso_conteudos").select("*").eq("user_id", usuario.id),
     client.from("caderno_friccao").select("*").eq("user_id", usuario.id).order("updated_at", { ascending: false }),
-    client.from("conteudos").select("slug,titulo,tipo,ordem").order("ordem", { ascending: true }),
+    // Só a tag de critérios de conteudo_json, sem trazer o documento inteiro.
+    client.from("conteudos").select("slug,titulo,tipo,ordem,criterios_alvo:conteudo_json->criterios_alvo").order("ordem", { ascending: true }),
     client.from("calibracoes").select("*").eq("user_id", usuario.id).order("updated_at", { ascending: false }).limit(60),
     client.from("mural_posts").select("id,parent_id,conteudo_slug,tag,texto,destaque_pauta,oculto_moderacao,created_at").eq("user_id", usuario.id).order("created_at", { ascending: false }),
     client.from("anamnese_ciclos").select("ciclo_num,lente_slug,bloco_c,created_at").eq("user_id", usuario.id),

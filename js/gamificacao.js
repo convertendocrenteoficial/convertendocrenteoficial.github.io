@@ -9,7 +9,8 @@
 // - Sem a migration no banco, tudo aqui fica escondido e o app segue funcionando.
 
 import { getClient, getState, traduzirErro } from "./auth.js";
-import { calmo, lenteDe, microDe } from "./perfil-dados.js";
+import { calmo, criteriosDoConteudo, lenteDe, microDe, rotuloCriterio, treinaPonto } from "./perfil-dados.js";
+import { manterAcimaDoTeclado } from "./teclado-campo.js";
 import { tocar } from "./sons.js";
 import { somAba, somAcao, somConquista } from "./ui-sons.js";
 import { gamificacaoDisponivel, registrarEvento, creditarSemente, SEMENTES_EXPEDICAO, TETO_SEMANAL } from "./telemetria.js";
@@ -31,30 +32,39 @@ function el(tag, attrs = {}, ...filhos) {
 
 /* ===================== CATÁLOGOS ===================== */
 
+// criterios_alvo e habitos_alvo (itens do Bloco B): o que cada Expedição treina na Trilha Adaptativa.
 export const EXPEDICOES = [
   {
     slug: "advogado-objecao",
     t: "Advogado da Objeção",
     d: "Escreva a objeção mais forte contra uma posição que você defende, do jeito que o outro lado gostaria de ouvir.",
     pede: "A objeção, na voz de quem discorda de você:",
+    criterios_alvo: ["relevancia", "clareza"],
+    habitos_alvo: ["i7", "i6", "i8"],
   },
   {
     slug: "guardiao-fonte",
     t: "Guardião da Fonte Primária",
     d: "Escolha uma afirmação citada num debate e vá até a fonte original. Registre o que ela diz e o que ela não diz.",
     pede: "A fonte, o que ela diz e o que ela não diz:",
+    criterios_alvo: ["exatidao"],
+    habitos_alvo: ["i12"],
   },
   {
     slug: "luxo-ainda-nao-sei",
     t: "Luxo do “Ainda Não Sei”",
     d: "Escolha uma pergunta em que você suspende o juízo de propósito. Registre o que falta saber e o que mudaria a sua opinião.",
     pede: "A pergunta, o que falta saber e o que mudaria a sua opinião:",
+    criterios_alvo: ["suficiencia"],
+    habitos_alvo: ["i9", "i10"],
   },
   {
     slug: "possibilidade-garantia",
     t: "Da Possibilidade à Garantia",
     d: "Pegue uma afirmação que você acha possível e escreva o que precisaria aparecer para ela virar garantia.",
     pede: "A afirmação e o que faria dela uma garantia:",
+    criterios_alvo: ["alcance", "forca_inferencial"],
+    habitos_alvo: ["i11"],
   },
 ];
 export const expedicaoDe = (slug) => EXPEDICOES.find((x) => x.slug === slug) || null;
@@ -129,11 +139,13 @@ export const temEvento = (j, tipo, alvo = null) => (j?.eventos || []).some((e) =
 
 /* ===================== PRÓXIMO PASSO DINÂMICO (Zeigarnik) =====================
    Ordem: 1) debate ou microcalibração pela metade  2) Cofre parado há 14+ dias
-          3) Contraponto sem resposta ou Expedição ativa  4) próximo debate ou votação aberta.
+          3) Contraponto sem resposta ou Expedição ativa
+          4) Trilha Adaptativa: Expedição do ponto de treino, depois debate novo que treina esse ponto
+          5) outro debate novo  6) votação aberta  7) outra Expedição  8) Atrito do dia.
    Devolve null quando nada se aplica (o perfil mostra o passo fixo da anamnese). */
 export function proximoPassoDinamico(ctx) {
   const { prog = {}, calibrados = new Set(), debates = [], titulo = (s) => s, temCofre = false, diasDesdeAnamnese = 0,
-    cofreVistoRecente = false, contraponto = null, jornada = null } = ctx;
+    cofreVistoRecente = false, contraponto = null, jornada = null, pontoTreino = null } = ctx;
 
   // 1) Debate começado e não fechado (ou fechado sem a microcalibração).
   const iniciados = Object.entries(prog)
@@ -192,16 +204,27 @@ export function proximoPassoDinamico(ctx) {
       d: `Seu desafio está aberto. Termine com um registro no Caderno e ganhe +${SEMENTES_EXPEDICAO} Sementes.`,
       cta: "Continuar a expedição",
       acao: "expedicoes",
+      expedicao: ativa.slug,
     };
   }
 
-  // 4) Próximo debate ainda não aberto, ou votação de pauta aberta.
-  const novo = debates.find((d) => !prog[d.slug]);
+  // 4) Expedição ainda não feita que treina o ponto de treino atual.
+  const motivo = pontoTreino?.rotulo ? `Recomendado para o seu ponto de treino: ${pontoTreino.rotulo}` : "";
+  const livres = jornada?.disponivel ? EXPEDICOES.filter((x) => !(jornada.expedicoes || []).some((y) => y.slug === x.slug)) : [];
+  const sugerir = (x, porque) => ({ kicker: "Expedição sugerida", t: x.t, d: x.d, motivo: porque, cta: "Ver a expedição", acao: "expedicoes", expedicao: x.slug });
+  const alinhada = livres.find((x) => treinaPonto(x, pontoTreino));
+  if (alinhada) return sugerir(alinhada, motivo);
+
+  // 5) Debate ainda não aberto (primeiro o que treina o ponto de treino), ou votação de pauta aberta.
+  const novos = debates.filter((d) => !prog[d.slug]);
+  const novoAlinhado = novos.find((d) => treinaPonto({ criterios_alvo: criteriosDoConteudo(d) }, pontoTreino));
+  const novo = novoAlinhado || novos[0];
   if (novo) {
     return {
       kicker: "Próximo debate",
       t: novo.titulo || titulo(novo.slug),
       d: "Você ainda não abriu este debate. Comece pelo Bloco 1: dá para fazer em partes.",
+      motivo: novoAlinhado ? motivo : "",
       cta: "Abrir o debate",
       href: `conteudos.html#ler=${encodeURIComponent(novo.slug)}`,
     };
@@ -213,6 +236,18 @@ export function proximoPassoDinamico(ctx) {
       d: "Use suas Sementes para escolher o próximo debate temático.",
       cta: "Votar agora",
       href: "conteudos.html#pautas",
+    };
+  }
+
+  // 6) Tudo em dia: outra Expedição ou, no fim, o Atrito do dia (que nunca acaba).
+  if (livres.length) return sugerir(livres[0], "");
+  if (debates.length) {
+    return {
+      kicker: "Caderno de Fricção",
+      t: "Seu critério foi testado hoje?",
+      d: "Registre em poucas linhas um momento real do seu dia.",
+      cta: "Registrar um atrito do dia",
+      acao: "atrito",
     };
   }
   return null;
@@ -299,11 +334,11 @@ export function desenharSementes(slot, j) {
 
 /**
  * Catálogo funcional das 4 Expedições. Concluir = um registro real no Caderno (caderno_friccao)
- * + +3 Sementes. `ctx`: { jornada, caderno, aoMudar(linhaCaderno) }.
+ * + +3 Sementes. `ctx`: { jornada, caderno, pontoTreino, aoMudar(linhaCaderno) }.
  */
 export function desenharExpedicoes(caixa, ctx) {
   if (!caixa) return;
-  const { jornada, caderno = [] } = ctx;
+  const { jornada, caderno = [], pontoTreino = null } = ctx;
   if (!jornada?.disponivel) {
     caixa.replaceChildren(el("p", { class: "pf-rotulo", text: "Expedições de Fricção" }), el("p", { text: "Em breve." }));
     return;
@@ -315,11 +350,12 @@ export function desenharExpedicoes(caixa, ctx) {
   const itens = EXPEDICOES.map((x, i) => {
     const linha = estadoDe(x.slug);
     const status = linha?.status === "concluida" ? "concluida" : linha ? "ativa" : "livre";
+    const alinhada = status !== "concluida" && treinaPonto(x, pontoTreino);
     const msg = el("p", { class: "gm-msg", role: "status", text: MSG_EXP.get(x.slug) || "" });
     const corpo = el("div", { class: "gm-exp-corpo" });
     const art = el(
       "article",
-      { class: `gm-exp ${status}`, "data-expedicao": x.slug },
+      { class: `gm-exp ${status}${alinhada ? " alinhada" : ""}`, "data-expedicao": x.slug },
       el("span", { class: "gm-exp-num", text: `Expedição ${i + 1} de ${EXPEDICOES.length}` }),
       el(
         "div",
@@ -328,6 +364,13 @@ export function desenharExpedicoes(caixa, ctx) {
         el("span", { class: "gm-exp-estado", text: status === "concluida" ? "Concluída" : status === "ativa" ? "Em andamento" : `+${SEMENTES_EXPEDICAO} Sementes` })
       ),
       el("p", { text: x.d }),
+      el(
+        "div",
+        { class: "gm-exp-tags" },
+        el("span", { class: "vh", text: "Treina:" }),
+        ...x.criterios_alvo.map((k) => el("span", { class: "gm-exp-tag", text: rotuloCriterio(k) })),
+        alinhada ? el("span", { class: "gm-exp-alinhada", text: "Alinhada ao seu ponto de treino" }) : null
+      ),
       corpo,
       msg
     );
@@ -351,7 +394,7 @@ export function desenharExpedicoes(caixa, ctx) {
             jornada.expedicoes = [...jornada.expedicoes.filter((y) => y.slug !== x.slug), data || { slug: x.slug, status: "ativa" }];
             desenharExpedicoes(caixa, ctx);
             ctx.aoMudar?.();
-            caixa.querySelector(`[data-expedicao="${x.slug}"] textarea`)?.focus();
+            caixa.querySelector(`[data-expedicao="${x.slug}"] textarea`)?.focus({ preventScroll: true });
           },
         })
       );
@@ -361,6 +404,7 @@ export function desenharExpedicoes(caixa, ctx) {
       const area = el("textarea", { rows: "4", maxlength: "4000", "aria-label": x.pede, placeholder: "Escreva com calma. Fica só no seu Caderno." });
       area.value = existente?.texto || "";
       const concluir = el("button", { type: "button", class: "an-btn", text: "Concluir e guardar no Caderno" });
+      manterAcimaDoTeclado(area, concluir);
       const desistir = el("button", { type: "button", class: "pf-mini-bt", text: "Desistir por agora" });
       concluir.addEventListener("click", async () => {
         const texto = area.value.trim();

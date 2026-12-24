@@ -627,6 +627,89 @@ const LENTE_DA_HABILIDADE = {
 // Critério CC-MET -> lente que treina aquele critério
 const LENTE_DO_CRITERIO = { clareza: "aristoteles", relevancia: "nietzsche", suficiencia: "popper", forca_inferencial: "socrates", exatidao: "hipatia" };
 
+/* ---------- Contraponto didático: ponto de treino e provocações por gatilho ----------
+   Textos aprovados pelo dono da página em 24/12/2026. As 12 provocações clássicas (pergunta_contraponto,
+   em LENTES) valem quando quem pergunta é o contraponto clássico. A definição de cada critério vem de CCMET. */
+export const PONTO_ALCANCE = { k: "alcance", t: "Alcance", avalia: "Medir até onde um dado vai — possibilidade, frequência ou garantia." };
+const PLACEHOLDER_CLASSICO = "Em 2 a 4 linhas: responda pensando em uma ideia ou debate real que você está examinando agora.";
+const habitoTestado = (fim) => `Em 2 a 4 linhas: traga 1 situação real em que esse hábito foi testado ${fim}`;
+const PROVOCACOES = {
+  clareza: {
+    p: "Pegue uma tese forte que você defende. Qual palavra-chave dela pode significar duas coisas diferentes para quem te ouve — e como você a definiria em uma frase?",
+    campo: "Em 2 a 4 linhas: escreva a palavra e a definição precisa que você daria a ela.",
+  },
+  relevancia: {
+    p: "Olhe para uma convicção sua (ou do seu Cofre). Qual argumento você costuma usar porque soa bonito ou dá alívio — mas que, no fundo, não prova se a ideia é verdadeira?",
+    campo: "Em 2 a 4 linhas: diga qual razão é só conforto ou desvio, e o que sobra quando você corta isso.",
+  },
+  suficiencia: {
+    p: "Pensando em uma certeza que você sustenta hoje: as provas que você tem realmente fecham a conclusão — ou que evidência concreta ainda falta (e qual te faria recuar)?",
+    campo: "Em 2 a 4 linhas: aponte o que ainda falta provar e o que te faria rever essa posição.",
+  },
+  forca_inferencial: {
+    p: "Escolha um argumento que você aceita como óbvio. Entre o fato de que você parte e a conclusão a que você chega, qual passo invisível você pulou sem testar?",
+    campo: "Em 2 a 4 linhas: mostre o fato inicial, a conclusão e o salto que existe entre os dois.",
+  },
+  exatidao: {
+    p: "Lembre de um dado, história ou frase de autoridade que você já repetiu em conversa. Você viu na fonte original ou só de segunda mão — e o que precisaria checar?",
+    campo: "Em 2 a 4 linhas: cite a afirmação e diga qual fonte primária você checaria para confirmá-la.",
+  },
+  alcance: {
+    p: "Pense em uma generalização que você costuma fazer ('todo mundo...', 'sempre...'). Se você olhasse só para os casos que realmente conhece, até onde essa frase se sustenta?",
+    campo: "Em 2 a 4 linhas: reescreva a frase reduzindo o exagero ao que os casos realmente sustentam.",
+  },
+  i6: {
+    p: "Lembre da última vez em que criticaram uma ideia sua e você sentiu como ataque. Tirando o tom e a pessoa, o que a crítica dizia sobre a ideia?",
+    campo: habitoTestado("e reescreva a crítica sem o tom de ataque."),
+  },
+  i7: {
+    p: "Pense em alguém de quem você discorda. Como você explicaria a posição dessa pessoa a ponto de ela dizer: 'é isso mesmo que eu penso'?",
+    campo: habitoTestado("e escreva a melhor versão do argumento do outro."),
+  },
+  i8: {
+    p: "Lembre de uma notícia ou argumento que você aceitou rápido porque combinava com o seu lado. Que prova você teria exigido se viesse do lado oposto?",
+    campo: habitoTestado("e diga que prova você cobraria dos dois lados."),
+  },
+  i9: {
+    p: "Escolha uma convicção importante para você. Que fato ou argumento, se aparecesse amanhã, te faria revisar essa posição?",
+    campo: habitoTestado("e diga o que te faria revisar a posição."),
+  },
+  i10: {
+    p: "Pense em uma ideia que te traz paz. Se ela não trouxesse conforto nenhum, que razões ainda sobrariam para você aceitá-la?",
+    campo: habitoTestado("e separe o que conforta do que sustenta a ideia."),
+  },
+  i11: {
+    p: "Lembre de algo que você já disse sobre um grupo inteiro. Quantas pessoas desse grupo você conhece de verdade, e quem ficou de fora da sua frase?",
+    campo: habitoTestado("e diga que casos ficaram de fora."),
+  },
+  i12: {
+    p: "Pense na fonte em que você mais confia. Por que ela merece essa confiança, e em que assunto você não confiaria nela?",
+    campo: habitoTestado("e diga até onde a sua fonte vai."),
+  },
+};
+
+/** Ponto de treino em uso no Contraponto e na Trilha Adaptativa. Nunca usa dados de fé ou trajetória. */
+function pontoTreinoDe(tipo, chave, origem) {
+  if (tipo === "habito") return { tipo, chave, rotulo: BLOCO_B.find((b) => b.k === chave).habito, definicao: "", origem };
+  if (tipo === "classico") return { tipo, chave: "classico", rotulo: "", definicao: "", origem: "classico" };
+  const c = tipo === "alcance" ? PONTO_ALCANCE : CCMET.find((x) => x.k === chave);
+  return { tipo, chave: c.k, rotulo: c.t, definicao: c.avalia, origem };
+}
+
+/* ---------- Trilha Adaptativa: o que cada Expedição ou conteúdo treina ---------- */
+const CRITERIOS_TREINO = [...CCMET, PONTO_ALCANCE];
+export const rotuloCriterio = (k) => CRITERIOS_TREINO.find((c) => c.k === k)?.t || "";
+/** `criterios_alvo` de um conteúdo da Biblioteca. Sem a tag, um debate com microcalibração treina os cinco critérios e o alcance. */
+export function criteriosDoConteudo(c) {
+  const tags = Array.isArray(c?.criterios_alvo) ? c.criterios_alvo.filter(rotuloCriterio) : [];
+  return tags.length || !microDe(c?.slug) ? tags : CRITERIOS_TREINO.map((x) => x.k);
+}
+/** O item ({ criterios_alvo, habitos_alvo }) treina o ponto de treino atual? */
+export function treinaPonto(item, ponto) {
+  if (!ponto || ponto.tipo === "classico") return false;
+  return Boolean((ponto.tipo === "habito" ? item.habitos_alvo : item.criterios_alvo)?.includes(ponto.chave));
+}
+
 /**
  * Lente do Ciclo + Contraponto de Treino. Afinidade qualitativa: os pesos ficam só aqui dentro;
  * a tela mostra apenas frases ("por que apareceu" / "por que este contraponto te desafia").
@@ -694,33 +777,38 @@ export function calcularLenteDoCiclo(perfil, ciclo, calibracoes = []) {
 export function contrapontoDe(lente, ciclo, cal) {
   let alvo = null;
   let motivo = "";
+  let ponto = pontoTreinoDe("classico");
+  const apontar = (slug, texto, ...p) => {
+    alvo = slug;
+    motivo = texto;
+    ponto = pontoTreinoDe(...p);
+  };
   const blocoC = ciclo?.bloco_c || {};
 
-  // 1) Prática: a microcalibração mais recente pesa mais (é mais nova).
-  const micro = cal ? microDe(cal.conteudo_slug) : null;
+  // 1) Prática: a microcalibração mais recente pesa mais (é mais nova). A de um ciclo anterior não vale mais:
+  //    a Anamnese do ciclo em curso é mais recente do que ela.
+  const antiga = ciclo?.ciclo_num > 1 && new Date(cal?.updated_at || cal?.created_at) < new Date(ciclo.created_at);
+  const micro = cal && !antiga ? microDe(cal.conteudo_slug) : null;
   if (micro) {
     if (cal.acerto_alcance === false) {
-      alvo = "hume";
-      motivo = "Na microcalibração mais recente, o alcance da frase escapou: o treino agora é medir até onde um dado vai.";
+      apontar("hume", "Na microcalibração mais recente, o alcance da frase escapou: o treino agora é medir até onde um dado vai.", "alcance", "alcance", "microcalibracao");
     } else {
       const longe = CCMET.map((c) => ({ c, d: Math.abs(Number(cal[c.k]) - micro.ref[c.k]) })).filter((x) => x.d >= 2).sort((a, b) => b.d - a.d)[0];
       if (longe) {
-        alvo = LENTE_DO_CRITERIO[longe.c.k];
-        motivo = `Na microcalibração mais recente, o critério “${longe.c.t}” ficou longe da referência.`;
+        apontar(LENTE_DO_CRITERIO[longe.c.k], `Na microcalibração mais recente, o critério “${longe.c.t}” ficou longe da referência.`, "criterio", longe.c.k, "microcalibracao");
       }
     }
   }
   // 2) Anamnese: alcance da frase de garantia ou critério longe da referência.
-  if (!alvo) {
+  //    Quem já foi bem na microcalibração não volta a um ponto antigo da Anamnese.
+  if (!alvo && !micro) {
     if (blocoC.alcance && blocoC.alcance.c !== "garantia") {
-      alvo = "hume";
-      motivo = "No desafio da anamnese, a frase de garantia (“todo jovem…”) passou como outra coisa: o treino é medir o alcance.";
+      apontar("hume", "No desafio da anamnese, a frase de garantia (“todo jovem…”) passou como outra coisa: o treino é medir o alcance.", "alcance", "alcance", "anamnese");
     } else {
       const m = blocoC.ccmet || {};
       const longe = CCMET.map((c) => ({ c, d: Math.abs(Number(m[c.k]) - c.ref) })).filter((x) => x.d >= 2).sort((a, b) => b.d - a.d)[0];
       if (longe) {
-        alvo = LENTE_DO_CRITERIO[longe.c.k];
-        motivo = `No desafio da anamnese, o critério “${longe.c.t}” ficou longe da referência.`;
+        apontar(LENTE_DO_CRITERIO[longe.c.k], `No desafio da anamnese, o critério “${longe.c.t}” ficou longe da referência.`, "criterio", longe.c.k, "anamnese");
       }
     }
   }
@@ -728,17 +816,23 @@ export function contrapontoDe(lente, ciclo, cal) {
   if (!alvo) {
     const fracos = BLOCO_B.map((it) => ({ it, v: habitoAjustado(it, ciclo?.bloco_b?.[it.k]) })).filter((h) => h.v !== null && h.v <= 3).sort((a, b) => a.v - b.v);
     if (fracos.length) {
-      alvo = LENTE_DO_HABITO[fracos[0].it.k];
-      motivo = `O hábito que você marcou como menos firme: “${fracos[0].it.habito}”.`;
+      apontar(LENTE_DO_HABITO[fracos[0].it.k], `O hábito que você marcou como menos firme: “${fracos[0].it.habito}”.`, "habito", fracos[0].it.k, "bloco_b");
     }
   }
 
   const padrao = lenteDe(lente.contraponto_slug);
   const pensador = alvo && alvo !== lente.slug ? lenteDe(alvo) : padrao;
   const dinamico = pensador.slug !== padrao.slug;
+  // Sem ponto de treino, ou quando ele é o da própria lente, quem pergunta é o par clássico, com a provocação clássica.
+  const especifica = alvo && alvo !== lente.slug ? PROVOCACOES[ponto.chave] : null;
   return {
     pensador,
-    pergunta: perguntaNaVozDe(pensador.slug),
+    pergunta: especifica?.p || perguntaNaVozDe(pensador.slug),
+    placeholder: especifica?.campo || PLACEHOLDER_CLASSICO,
+    classica: !especifica,
+    pontoTreino: ponto,
+    // Uma resposta por ponto de treino no Caderno (a da provocação clássica continua só com o slug do pensador).
+    caixa: especifica ? `${pensador.slug}-${ponto.chave}` : pensador.slug,
     dinamico,
     porque: dinamico
       ? `${motivo} ${pensador.nome} puxa exatamente para esse ponto.`
