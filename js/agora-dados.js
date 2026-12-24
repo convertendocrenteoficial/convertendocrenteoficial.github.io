@@ -6,6 +6,7 @@ import { getClient, getState, traduzirErro } from "./auth.js";
 import { modoMembroNovo } from "./modo-membro-novo.js";
 import { iniciais, lenteDe, LENTES } from "./perfil-dados.js";
 import { apagarArquivos, apagarTodas, enderecoDaFoto } from "./agora-midia.js";
+import { buscarApple } from "./agora-itunes.js";
 import { TEXTOS_LENTE, ehExemplo, apiExemplo } from "./agora-exemplos.js";
 
 /* ---------- Listas (os códigos são os mesmos aceitos pelo banco) ---------- */
@@ -111,9 +112,11 @@ async function rpc(nome, args = {}) {
   if (LEITURAS_SEM_BANCO.has(nome)) return ENSAIO[nome](args);
   throw new Error("sem_banco");
 }
-// Busca externa (Edge Function). Qualquer falha vira lista vazia: a pessoa preenche à mão.
+// Música e podcast saem direto do aparelho; livro passa pela Edge Function (a chave do Google fica lá).
+// Qualquer falha vira lista vazia: a pessoa preenche à mão.
 async function buscarMidia(kind, q) {
   try {
+    if (kind !== "book") return { items: await buscarApple(kind, q) };
     const { data, error } = await getClient().functions.invoke(`agora-media-search?${new URLSearchParams({ kind, q })}`, { method: "GET" });
     if (error) throw error;
     return { items: data?.items || [], aviso: data?.aviso };

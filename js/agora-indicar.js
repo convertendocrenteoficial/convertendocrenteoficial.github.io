@@ -13,18 +13,19 @@ const ICONES = {
   artigo_video: '<path d="M6 3h9l4 4v14H6zM9 11h7M9 15h7"/>',
 };
 const BUSCA = { musica: "music", podcast: "podcast", livro: "book" };
-const ONDE = { livro: "Busque por título ou autor", musica: "Música, artista ou link", podcast: "Episódio, programa ou link" };
+const ONDE = { livro: "Título ou autor", musica: "Música ou artista", podcast: "Episódio ou programa" };
 
 const campo = (rotulo, entrada) => el("label", { class: "ag-campo" }, el("span", { text: rotulo }), entrada);
 const texto = (max, extra = {}) => el("input", { type: "text", maxlength: String(max), autocomplete: "off", ...extra });
 const campoLink = () => el("input", { type: "url", maxlength: "600", inputmode: "url", autocapitalize: "off", autocomplete: "off", spellcheck: "false", placeholder: "https://" });
 
 /**
- * Campo único: digitar busca, colar link reconhece na hora. aoEscolher(meta | null).
+ * Campo único. Livro busca enquanto digita; música e podcast, no botão ou no Enter (a Apple limita as buscas).
+ * Um link colado também é reconhecido, sem precisar. aoEscolher(meta | null).
  * Devolve o nó; meta.title pode vir vazio quando é link colado.
  */
 export function seletorMidia(tipo, aoEscolher) {
-  const entrada = el("input", { type: "search", maxlength: "600", autocomplete: "off", autocapitalize: "off", placeholder: ONDE[tipo], "aria-label": ONDE[tipo] });
+  const entrada = el("input", { type: "search", enterkeyhint: "search", maxlength: "600", autocomplete: "off", autocapitalize: "off", placeholder: ONDE[tipo], "aria-label": ONDE[tipo] });
   const lista = el("ul", { class: "ag-resultados" });
   const aviso = el("p", { class: "ag-nota", role: "status" });
   let espera = 0;
@@ -76,10 +77,18 @@ export function seletorMidia(tipo, aoEscolher) {
       return;
     }
     if (q.length < 2) return limpar();
-    espera = setTimeout(() => buscar(q), 400);
+    if (tipo === "livro") espera = setTimeout(() => buscar(q), 400);
   });
-  entrada.addEventListener("keydown", (e) => e.key === "Enter" && e.preventDefault());
-  return el("div", { class: "ag-busca" }, entrada, aviso, lista);
+  const agora = () => {
+    const q = entrada.value.trim();
+    if (q.length < 2 || pareceLink(q)) return entrada.focus();
+    clearTimeout(espera);
+    entrada.blur(); // recolhe o teclado para os resultados aparecerem
+    buscar(q);
+  };
+  entrada.addEventListener("keydown", (e) => e.key === "Enter" && (e.preventDefault(), agora()));
+  return el("div", { class: "ag-busca" },
+    el("div", { class: "ag-busca-linha" }, entrada, el("button", { type: "button", class: "ag-bt-2", text: "Buscar", onClick: agora })), aviso, lista);
 }
 
 function miniatura(meta) {
@@ -138,7 +147,7 @@ export function formIndicar(enviar, status) {
     if (semBusca) {
       partes.push(campo("Título", titulo));
       if (tipo !== "artigo_video") partes.push(campo(tipo === "livro" ? "Autor (opcional)" : tipo === "musica" ? "Artista (opcional)" : tipo === "podcast" ? "Programa (opcional)" : "Direção ou ano (opcional)", autor));
-      partes.push(campo(tipo === "artigo_video" ? "Link" : "Link (opcional)", link));
+      partes.push(campo("Link (opcional)", link));
       if (BUSCA[tipo]) partes.push(el("button", { type: "button", class: "ag-link", text: "Voltar à busca", onClick: () => ((manual = false), campos()) }));
     }
     corpo.replaceChildren(...partes, previa, campo("Por que lembrou desta pessoa (opcional)", nota), botao);
@@ -163,7 +172,6 @@ export function formIndicar(enviar, status) {
     status.textContent = "";
     if (!titulo.value.trim()) return titulo.isConnected ? titulo.focus() : (status.textContent = "Escolha um item da lista ou digite manualmente.");
     if (link.isConnected && link.value.trim() && !doLink()) return void (status.textContent = "O link precisa começar com https://");
-    if (tipo === "artigo_video" && !link.value.trim()) return link.focus();
     botao.disabled = true;
     try {
       if (await enviar(tipo, titulo.value.trim(), nota.value, montarMeta())) {

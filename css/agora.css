@@ -428,3 +428,6 @@ body.ag-travado{position:fixed;left:0;right:0;width:100%;overflow:hidden}
 .ag-midia-link{justify-self:end;color:var(--agora-accent-soft);font-size:12.5px}
 .ag-musica-t{margin:0 0 6px;color:var(--texto-2);font-size:14px}
 .ag-tem-musica{flex:none;color:var(--agora-accent);font-size:17px}
+.ag-busca-linha{display:flex;gap:8px}
+.ag-busca-linha input[type=search]{flex:1;min-width:0}
+.ag-busca-linha .ag-bt-2{flex:none;width:auto}

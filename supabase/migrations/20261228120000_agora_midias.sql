@@ -7,8 +7,8 @@ alter table public.agora_indicacoes add constraint agora_indicacoes_tipo_check
 alter table public.agora_indicacoes add column if not exists media_meta jsonb default null;
 alter table public.agora_profiles add column if not exists featured_track jsonb default null;
 
--- Nada que vem do navegador é guardado como chegou: só chaves conhecidas, textos curtos e endereços https
--- conhecidos (capa, áudio e player). O link "externo" é livre, mas também só https.
+-- Nada que vem do navegador é guardado como chegou: só chaves conhecidas, textos curtos e endereços https.
+-- O que carrega dentro do app (capa, áudio, player) vem de lista conhecida; o link que abre em nova aba é livre.
 create or replace function public.agora_limpar_midia(p jsonb)
 returns jsonb language plpgsql immutable set search_path = public, pg_temp as $$
 declare
@@ -31,6 +31,8 @@ begin
       continue when v !~ '^[a-z0-9][a-z0-9_-]{0,119}$';
     elsif k in ('title', 'subtitle', 'description_snippet') then
       v := left(v, 200);
+    elsif k = 'external_url' then
+      continue when length(v) > 2000 or v !~ '^https://[^/?#@[:space:]]+([/?#][^[:space:]]*)?$';
     else
       continue when length(v) > 600 or v !~ '^https://[A-Za-z0-9.-]+(:443)?([/?#][^[:space:]"''<>\\]*)?$';
       host := lower(substring(v from '^https://([A-Za-z0-9.-]+)'));

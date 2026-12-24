@@ -17,7 +17,8 @@ export function pararMidia() {
   parar = null;
 }
 
-const tempo = (s) => (Number.isFinite(s) ? `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, "0")}` : "–:––");
+const dois = (n) => String(Math.floor(n)).padStart(2, "0");
+const tempo = (s) => (!Number.isFinite(s) ? "–:––" : s < 3600 ? `${Math.floor(s / 60)}:${dois(s % 60)}` : `${Math.floor(s / 3600)}:${dois((s % 3600) / 60)}:${dois(s % 60)}`);
 const fora = (url, texto, classe = "ag-midia-link") => el("a", { class: classe, href: url, target: "_blank", rel: "noopener noreferrer", text: texto });
 
 function capa(meta, titulo) {
@@ -45,7 +46,9 @@ function audio(meta, url) {
     botao.setAttribute("aria-label", tocando ? "Pausar" : "Tocar");
   };
   const criar = () => {
-    som = new Audio(url);
+    som = new Audio();
+    som.preload = "none"; // um episódio inteiro não pode baixar no 4G antes do toque
+    som.src = url;
     som.addEventListener("timeupdate", () => {
       barra.value = String(Math.round((som.currentTime / (som.duration || 1)) * 1000) || 0);
       marca.textContent = `${tempo(som.currentTime)} / ${tempo(som.duration)}`;
