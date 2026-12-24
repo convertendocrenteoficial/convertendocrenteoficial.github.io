@@ -1,5 +1,7 @@
 // Busca de música e podcast na Apple, direto do aparelho (não usa chave). O limite de ~20 buscas
-// por minuto vale por pessoa. Se o navegador barrar o pedido comum, tenta por JSONP.
+// por minuto vale por pessoa.
+// No iPhone a Apple responde /search mandando abrir o app Música. Por isso ali o pedido vai em //search
+// (caminho não documentado) e, se falhar, quem chama usa a Edge Function, que não é um iPhone.
 
 const guardado = new Map();
 const https = (u) => (typeof u === "string" && u ? u.replace(/^http:\/\//i, "https://") : undefined);
@@ -21,12 +23,14 @@ function jsonp(url) {
   });
 }
 async function pedir(params) {
-  const url = `https://itunes.apple.com/search?${new URLSearchParams(params)}`;
+  const iphone = /iPhone|iPod/.test(navigator.userAgent);
+  const url = `https://itunes.apple.com${iphone ? "//search" : "/search"}?${new URLSearchParams(params)}`;
   try {
     const r = await fetch(url, { signal: AbortSignal.timeout?.(8000), referrerPolicy: "no-referrer" });
     if (!r.ok) throw new Error(`apple ${r.status}`);
     return (await r.json()).results || [];
-  } catch (_) {
+  } catch (erro) {
+    if (iphone) throw erro;
     return (await jsonp(url)).results || [];
   }
 }

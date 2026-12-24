@@ -404,6 +404,9 @@ function montarMeuCard({ perfil, card, midia }, recado = "") {
   const musica = campoMusica(c.featured_track);
   const porEmail = chave(c.email_notifications !== false);
   const mostrarLeitura = chave(Boolean(c.compartilhar_leitura));
+  const meuLivro = texto(120, c.lendo_livro, { placeholder: "Título (e autor, se quiser)" });
+  // Quem escreve um livro quer mostrá-lo: a chave liga junto, à vista.
+  meuLivro.addEventListener("input", () => meuLivro.value.trim() && (mostrarLeitura.checked = true));
   const linhaChave = (i, titulo, texto) => el("label", { class: "ag-chave" }, i, el("span", {}, el("strong", { text: titulo }), el("small", { text: texto })));
   const status = el("p", { class: "ag-status", role: "status", text: recado });
 
@@ -432,6 +435,10 @@ function montarMeuCard({ perfil, card, midia }, recado = "") {
     }
     await api.salvar(dados);
     await api.preferencias({ email: porEmail.checked, leitura: mostrarLeitura.checked });
+    if (meuLivro.value.trim() !== (c.lendo_livro || "")) {
+      await api.lendo(meuLivro.value.trim());
+      c.lendo_livro = meuLivro.value.trim();
+    }
     if (musica.mudou()) await api.musicaTema(musica.valor());
     somEnvio();
     mudou();
@@ -468,7 +475,8 @@ function montarMeuCard({ perfil, card, midia }, recado = "") {
       contatos.map((x) => el("div", { class: "ag-dupla contato" }, rotulo(x.t, x.valor), el("div", { class: "ag-campo" }, x.nivel)))),
     el("label", { class: "ag-chave" }, visivel, el("span", {}, el("strong", { text: "Aparecer na Ágora" }), el("small", { text: "Os membros com acesso aprovado passam a ver o seu card. Você pode desligar quando quiser." }))),
     linhaChave(porEmail, "Receber avisos por e-mail", "Quando puxarem um fio com você, houver Afinidade mútua ou saírem os Pares da Semana."),
-    linhaChave(mostrarLeitura, "Mostrar o que estou lendo", "Só o título da sua leitura mais recente na Biblioteca. Nunca as suas anotações."),
+    rotulo("Um livro que estou lendo (opcional)", meuLivro),
+    linhaChave(mostrarLeitura, "Mostrar o que estou lendo", "Aparece o livro que você escreveu acima. Em branco, o título da sua leitura mais recente na Biblioteca. Nunca as suas anotações."),
     el("p", { class: "ag-nota" }, "A administração também vê o seu card e os contatos que não estiverem ocultos. ", el("a", { href: "privacidade.html#t-agora", text: "Privacidade" })),
     status, salvar, card ? apagar : null
   );
