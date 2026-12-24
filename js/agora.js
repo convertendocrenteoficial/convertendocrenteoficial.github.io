@@ -13,6 +13,8 @@ import { abrirCaixa, abrirCard, abrirFolha, abrirMeuCard, campoTexto, contador, 
 import { EXEMPLOS, respostasExemplo } from "./agora-exemplos.js";
 import { somEnvio, somFiltro } from "./agora-sons.js";
 import { parear } from "./agora-pares.js";
+import { criarMesa } from "./agora-mesa.js";
+import { criarExtras } from "./agora-extras.js";
 
 const raiz = document.querySelector("[data-agora]");
 const POR_PAGINA = 24;
@@ -66,12 +68,31 @@ const listaTodas = el("div", { class: "ag-todas", hidden: true });
 const aviso = el("div", { class: "ag-aviso", hidden: true });
 let paineis = []; // um por lente, na mesma ordem do carrossel
 
+/* ---------- Sub-abas: Lentes | Mesa Aberta ---------- */
+const extras = criarExtras();
+const badgeMesa = el("span", { class: "ag-seg-badge", hidden: true });
+const mesa = criarMesa((n) => ((badgeMesa.hidden = !n), (badgeMesa.textContent = String(n))));
+const aba = (id, texto, ...extra) => el("button", { type: "button", role: "tab", "data-aba": id, "aria-selected": String(id === "lentes"), onClick: () => trocarAba(id) }, el("span", { text: texto }), ...extra);
+const abas = el("div", { class: "ag-seg", role: "tablist", "aria-label": "Seções da Ágora" }, aba("lentes", "Lentes"), aba("mesa", "Mesa Aberta", badgeMesa));
+const vistaLentes = el("div", {}, extras.pares, extras.quorum, extras.lendo, palco, cabeca, pager, listaTodas, extras.recentes);
+function trocarAba(id, som = true) {
+  const naMesa = id === "mesa";
+  if (naMesa === vistaLentes.hidden) return;
+  for (const b of abas.children) b.setAttribute("aria-selected", String(b.dataset.aba === id));
+  vistaLentes.hidden = naMesa;
+  mesa.no.hidden = !naMesa;
+  btFiltro.hidden = naMesa;
+  if (som) somFiltro();
+  if (naMesa) mesa.carregar();
+  else if (!todas && par) requestAnimationFrame(() => par.ir(par.indice, false)); // o trilho escondido perde a posição
+}
+
 function montar() {
   raiz.replaceChildren(
     el("header", { class: "ag-topo" }, el("div", { class: "ag-topo-nome" }, el("h1", { text: "Ágora" }), el("p", { class: "ag-sub", text: "Mapa das Lentes & Conexões" })),
       el("div", { class: "ag-topo-acoes" }, btFiltro,
         ehAdmin() ? ferramenta("Radar", '<circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="4"/><path d="M12 12l6-6"/>', () => import("./agora-radar.js").then((m) => m.abrirRadar())) : null, btCaixa, btCard)),
-    palco, cabeca, pager, listaTodas, aviso
+    abas, vistaLentes, mesa.no, aviso
   );
 }
 
@@ -123,6 +144,7 @@ async function carregar() {
     mapa = m;
     reais = Object.fromEntries((geral || m).lentes.map((l) => [l.slug, l.membros]));
     definirMinhaLente(m.eu?.lente);
+    mesa.carregar();
     if (primeira) montarTrilhos();
     desenharTopo();
     for (const [i, l] of lentes.entries()) desenharLente(trilho.children[i], l);
@@ -136,6 +158,15 @@ async function carregar() {
       mostrar(par.indice);
       prepararVizinhos(par.indice);
     }
+    extras.carregar(m.eu).then((mudouLeitura) => {
+      if (!mudouLeitura || minha !== vez) return;
+      for (const p of paineis) p.velho = true;
+      if (todas) carregarTodas();
+      else {
+        preparar(paineis[par.indice]);
+        prepararVizinhos(par.indice);
+      }
+    });
   } catch (err) {
     if (minha !== vez) return;
     if (semAcesso(err)) estado("A Ágora abre quando o seu acesso à turma for aprovado.", el("a", { class: "ag-bt", href: "conteudos.html", text: "Ir para a Biblioteca" }));
@@ -164,7 +195,9 @@ function desenharTopo() {
 
 /* ---------- Carrossel e pager ---------- */
 function montarTrilhos() {
-  lentes = LENTES.filter((l) => info(l.slug));
+  // Sua lente primeiro; depois quem tem gente, do maior para o menor; as abertas por último.
+  const minha = mapa.eu?.lente;
+  lentes = LENTES.filter((l) => info(l.slug)).sort((a, b) => (b.slug === minha) - (a.slug === minha) || (reais[b.slug] || 0) - (reais[a.slug] || 0));
   trilho.replaceChildren(...lentes.map((l, i) => el("button", { type: "button", class: "ag-lente ag-tilt", onClick: () => i !== par.indice && par.ir(i) })));
   bolinhas.replaceChildren(...lentes.map(() => el("i")));
   paineis = lentes.map((l) => {
@@ -192,12 +225,12 @@ function montarTrilhos() {
 function desenharLente(b, l) {
   const x = info(l.slug);
   const minha = mapa.eu?.lente === l.slug;
-  const selos = [minha && "Sua lente", x.membros && membros(x.membros)].filter(Boolean).join(" • ");
+  const selos = minha ? `Sua lente • ${membros(x.membros)}` : x.membros ? membros(x.membros) : "";
   if (!b.querySelector("img")) b.append(el("img", { src: imagemLente(l.slug), alt: "", decoding: "async", draggable: "false" }), el("span", { class: "ag-lente-txt" }));
   b.classList.toggle("minha", minha);
   b.querySelector(".ag-lente-selo")?.remove();
   if (selos) b.append(el("span", { class: "ag-lente-selo", text: selos }));
-  b.querySelector(".ag-lente-txt").replaceChildren(el("strong", { text: l.nome }), el("span", { class: "ag-sintese", text: x.sintese }), el("small", { text: x.censo.length ? `Mais comuns: ${lista(x.censo)}` : l.subtitulo }));
+  b.querySelector(".ag-lente-txt").replaceChildren(el("strong", { text: l.nome }), el("span", { class: "ag-sintese", text: x.sintese }), el("small", { text: x.censo.length ? `Mais comuns: ${lista(x.censo)}` : !reais[l.slug] ? "Lente aberta — seja o primeiro" : l.subtitulo }));
 }
 
 let encaixada = -1; // última posição que já tocou o clique
@@ -314,7 +347,7 @@ function vazio(slug) {
     return el("div", { class: "ag-vazio" }, el("p", { class: "ag-vazio-t", text: "Ninguém com esse recorte por aqui." }), el("p", { text: "Deslize para outra lente ou abra o filtro." }), el("button", { type: "button", class: "ag-bt-2", text: "Limpar filtros", onClick: limpar }));
   const meu = !eu?.visivel && (!l || eu?.lente === slug);
   return el("div", { class: "ag-vazio" },
-    el("p", { class: "ag-vazio-t", text: l ? `A roda com ${l.nome} ainda vai começar.` : "A praça ainda vai encher." }),
+    el("p", { class: "ag-vazio-t", text: l ? "Lente aberta — seja o primeiro" : "A praça ainda vai encher." }),
     el("p", { text: meu ? "Alguém precisa chegar primeiro. Pode ser você." : "Quem tirar esta lente e ativar o card aparece aqui." }),
     meu ? el("button", { type: "button", class: "ag-bt", text: "Ativar meu card", onClick: abrirMeuCard }) : null);
 }
@@ -389,6 +422,7 @@ function trocarModo(ligar, comHistorico = true) {
   todas = ligar;
   if (comHistorico) history.pushState(null, "", ligar ? "#todas" : `#lente=${lentes[par.indice].slug}`);
   palco.hidden = pager.hidden = ligar;
+  extras.pares.classList.toggle("fora", ligar);
   listaTodas.hidden = !ligar;
   if (ligar) {
     somFiltro();

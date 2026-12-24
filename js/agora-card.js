@@ -8,7 +8,8 @@ import {
 import { caixaExemplo } from "./agora-exemplos.js";
 import { abrirAvatar, editorFotos, recortes } from "./agora-fotos.js";
 import { apagarArquivos } from "./agora-midia.js";
-import { somEnvio, somMutuo, somRessoou } from "./agora-sons.js";
+import { comNivel2, entradaRapida } from "./agora-entrada.js";
+import { somAfinidade, somEnvio, somMutuo } from "./agora-sons.js";
 
 const mudou = () => dispatchEvent(new CustomEvent("cc-agora-mudou")); // js/agora.js atualiza o mapa e a lista
 export const selo = () => el("span", { class: "ag-selo-ex", text: "Prévia" });
@@ -74,6 +75,14 @@ async function folhaCom(titulo, buscar, montar) {
 
 /* ---------- Card na lista: tocar no corpo abre tudo; o rodapé vai direto à ação ---------- */
 const SETA = '<path d="m9 5 7 7-7 7"/>';
+// card -> título que a pessoa escolheu mostrar. Devolve true quando muda.
+let leituras = {};
+export function definirLeituras(lista) {
+  const novo = Object.fromEntries(lista.map((x) => [x.card_id, x.titulo]));
+  const mudouAlgo = JSON.stringify(novo) !== JSON.stringify(leituras);
+  leituras = novo;
+  return mudouAlgo;
+}
 export function frenteDoCard(c, { soFrente = false } = {}) {
   const l = lenteDe(c.lente);
   const tags = [c.area && AREAS[c.area], ...(c.aberturas || []).map((a) => ABERTURAS_CURTAS[a])].filter(Boolean).slice(0, 3);
@@ -81,19 +90,20 @@ export function frenteDoCard(c, { soFrente = false } = {}) {
   const corpo = el(
     soFrente ? "div" : "button",
     { class: "ag-card-corpo", type: soFrente ? null : "button", "aria-label": soFrente ? null : `Abrir o card de ${c.nome}${c.exemplo ? " (prévia)" : ""}`, onClick: soFrente ? null : () => abrirCard(c.card_id) },
-    c.mutuo ? el("span", { class: "ag-mutuo-mini", text: "Identificação mútua" }) : null,
+    c.mutuo ? el("span", { class: "ag-mutuo-mini", text: "Afinidade mútua" }) : null,
     el("span", { class: "ag-card-topo" }, avatar(c.nome, c.avatar),
       el("span", { class: "ag-card-quem" }, el("strong", { text: c.nome }), el("span", { class: "ag-pilula", text: [l?.nome, nomeEstagio(c.estagio)].filter(Boolean).join(" • ") })),
       c.exemplo ? selo() : c.e_meu && !soFrente ? el("span", { class: "ag-selo-meu", text: "Você" }) : null,
       soFrente ? null : icone(SETA)),
     trabalho ? el("span", { class: "ag-card-trabalho", text: trabalho }) : null,
     c.frase ? el("span", { class: "ag-card-frase" }, el("small", { text: FRASES[c.frase_tipo] }), el("span", { text: c.frase })) : null,
+    leituras[c.card_id] ? el("span", { class: "ag-leitura", text: `📖 Lendo: ${leituras[c.card_id]}` }) : null,
     tags.length ? el("span", { class: "ag-tags" }, tags.map((t) => el("span", { text: t }))) : null
   );
   const bt = (texto, fazer) => el("button", { type: "button", text: texto, onClick: fazer });
   return el("article", { class: "ag-card ag-tilt" }, corpo,
     soFrente ? null : el("div", { class: "ag-card-acoes" },
-      c.e_meu ? bt("Editar meu card", abrirMeuCard) : [bt("Ressoou", () => abrirAcao(c.card_id, "ressoou")), bt("Puxar fio", () => abrirAcao(c.card_id, "fio")), bt("Indicar", () => abrirAcao(c.card_id, "indicar"))]));
+      c.e_meu ? bt("Editar meu card", abrirMeuCard) : [bt("Afinidade", () => abrirAcao(c.card_id, "afinidade")), bt("Puxar fio", () => (c.exemplo ? abrirAcao(c.card_id, "fio") : comNivel2(() => abrirAcao(c.card_id, "fio")))), bt("Indicar", () => abrirAcao(c.card_id, "indicar"))]));
 }
 
 /* ---------- Card aberto ---------- */
@@ -119,7 +129,7 @@ function blocoContatos(c) {
           ? el("span", { class: "ag-contato", text: `${CANAIS[x.canal].t} (prévia)` })
           : el("a", { class: "ag-contato", href: CANAIS[x.canal].link(x.valor), target: "_blank", rel: "noopener noreferrer", text: CANAIS[x.canal].t })),
       condicionais.map((k) => el("span", { class: "ag-contato fechado" }, icone('<rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>'), CANAIS[k].t))),
-    condicionais.length ? nota("O que está com cadeado abre com identificação mútua ou com um fio aceito.") : null
+    condicionais.length ? nota("O que está com cadeado abre com Afinidade mútua ou com um fio aceito.") : null
   );
 }
 
@@ -146,7 +156,8 @@ function montarCard(c, aviso) {
         trabalho ? el("span", { class: "ag-card-trabalho", text: trabalho }) : null),
       c.exemplo ? selo() : null),
     c.exemplo ? nota("Pessoa fictícia, para mostrar o modelo. Pode tocar em tudo: nada é enviado.") : null,
-    c.mutuo ? el("p", { class: "ag-mutuo", text: "Identificação mútua — o canal tá aberto" }) : null,
+    c.mutuo ? el("p", { class: "ag-mutuo", text: "Afinidade mútua — contato liberado" }) : null,
+    leituras[c.card_id] ? el("p", { class: "ag-leitura", text: `📖 Lendo: ${leituras[c.card_id]}` }) : null,
     status,
     recortes(c.fotos, c.nome),
     bloco("Mente", el("p", { class: "ag-mente" }, el("strong", { text: l?.nome || "" }), ` · ${l?.subtitulo || ""}`), el("p", { text: `O que essa lente treina: ${l?.treina || ""}` }),
@@ -196,7 +207,7 @@ const RESPOSTA_FIO = {
   limite: "Você chegou ao limite por agora. Tente de novo mais tarde.",
 };
 
-const NOMES_ACAO = { ressoou: "Ressoou", fio: "Puxar fio", indicar: "Deixar indicação" };
+const NOMES_ACAO = { afinidade: "Afinidade", fio: "Puxar fio", indicar: "Deixar indicação" };
 
 // Atalho do rodapé do card: a folha abre só com aquela ação.
 function abrirAcao(cardId, qual) {
@@ -213,13 +224,15 @@ function acoes(c, status) {
   const painel = el("div", { class: "ag-painel" });
   const abas = el("div", { class: "ag-acoes", role: "group", "aria-label": "Interagir" });
   for (const [qual, montar] of Object.entries(montarAcao(c, status))) {
-    const b = el("button", { type: "button", class: "ag-acao", "aria-expanded": "false" }, qual === "ressoou" && c.meu_motivo ? "Ressoou ✓" : NOMES_ACAO[qual]);
+    const b = el("button", { type: "button", class: "ag-acao", "aria-expanded": "false" }, qual === "afinidade" && c.meu_motivo ? "Afinidade ✓" : NOMES_ACAO[qual]);
     b.addEventListener("click", () => {
       const ja = b.getAttribute("aria-expanded") === "true";
       abas.querySelectorAll("button").forEach((x) => x.setAttribute("aria-expanded", "false"));
       painel.replaceChildren();
       status.textContent = "";
       if (ja) return;
+      // Puxar fio pede o card completo; o resto não.
+      if (qual === "fio" && !c.exemplo) return comNivel2(() => abrirAcao(c.card_id, "fio"));
       b.setAttribute("aria-expanded", "true");
       painel.append(...montar());
       painel.scrollIntoView({ block: "nearest", behavior: calmo() ? "auto" : "smooth" });
@@ -234,12 +247,12 @@ function montarAcao(c, status) {
   const depois = c.exemplo ? " (prévia: nada foi enviado)" : "";
 
   return {
-    ressoou: () => [
+    afinidade: () => [
       el("div", { class: "ag-motivos" }, Object.entries(MOTIVOS).map(([k, t]) =>
         acao({ class: "ag-chip", "aria-pressed": String(c.meu_motivo === k), text: t }, status, async () => {
           const tirar = c.meu_motivo === k;
           const r = await api.ressoar(c.card_id, tirar ? null : k);
-          if (!tirar) (r.mutuo && !c.mutuo ? somMutuo : somRessoou)();
+          if (!tirar) (r.mutuo && !c.mutuo ? somMutuo : somAfinidade)();
           mudou();
           await abrirCard(c.card_id, tirar ? "Sinal desfeito." : `Sinal guardado${depois}. Só ${c.nome} vê.`);
         }))),
@@ -280,6 +293,24 @@ function montarAcao(c, status) {
   };
 }
 
+/* ---------- Fio a partir de um aviso da Mesa ---------- */
+export function abrirFio(cardId, post) {
+  return folhaCom("Puxar fio", () => api.abrir(cardId, minhaLente), (c) => {
+    const status = el("p", { class: "ag-status", role: "status" });
+    const cabeca = el("div", { class: "ag-pessoa" }, avatar(c.nome, c.avatar), el("p", { text: `Para ${c.nome}` }));
+    if (c.fio !== "nenhum") return void abrirFolha("Puxar fio", cabeca, nota(RESPOSTA_FIO[c.fio]));
+    const txt = campoTexto(280, 4);
+    abrirFolha("Puxar fio", cabeca, el("blockquote", { class: "ag-citado", text: post.content }), rotulo("Sua nota", txt), contador(txt),
+      acao({ class: "ag-bt", text: "Enviar fio" }, status, async () => {
+        if (!txt.value.trim()) return txt.focus();
+        const r = await api.puxarFio(cardId, "mesa", txt.value);
+        if (r.ok) somEnvio();
+        await abrirCard(cardId, r.ok ? "Fio enviado." : RESPOSTA_FIO[r.motivo]);
+      }),
+      status);
+  });
+}
+
 /* ---------- Campos ---------- */
 export const rotulo = (texto, campo, dica) => el("label", { class: "ag-campo" }, el("span", { text: texto }), campo, dica ? el("small", { text: dica }) : null);
 export const campoTexto = (max, linhas, valor = "") => {
@@ -317,9 +348,12 @@ const LIMPAR = {
   },
 };
 
-export const abrirMeuCard = () => folhaCom("Meu Card", api.meuCard, montarMeuCard);
+export const limparContato = (canal, valor) => LIMPAR[canal](valor);
+// Sem card ainda: três campos. Com card: o editor completo.
+export const abrirMeuCard = () => folhaCom("Meu Card", api.meuCard, (d) => (d.perfil?.anamnese && !d.card?.card_id ? entradaRapida() : montarMeuCard(d)));
+export const abrirEditorCompleto = (recado = "") => folhaCom("Meu Card", api.meuCard, (d) => montarMeuCard(d, recado));
 
-function montarMeuCard({ perfil, card, midia }) {
+function montarMeuCard({ perfil, card, midia }, recado = "") {
   if (!perfil?.anamnese) {
     abrirFolha("Meu Card",
       el("p", { class: "ag-texto", text: "O seu card nasce da sua lente, e a lente nasce da Anamnese. Enquanto isso, você pode passear pela Ágora à vontade." }),
@@ -363,7 +397,15 @@ function montarMeuCard({ perfil, card, midia }) {
   });
   const visivel = el("input", { type: "checkbox", role: "switch" });
   visivel.checked = Boolean(c.is_visible);
-  const status = el("p", { class: "ag-status", role: "status" });
+  const chave = (marcada) => {
+    const i = el("input", { type: "checkbox", role: "switch" });
+    i.checked = marcada;
+    return i;
+  };
+  const porEmail = chave(c.email_notifications !== false);
+  const mostrarLeitura = chave(Boolean(c.compartilhar_leitura));
+  const linhaChave = (i, titulo, texto) => el("label", { class: "ag-chave" }, i, el("span", {}, el("strong", { text: titulo }), el("small", { text: texto })));
+  const status = el("p", { class: "ag-status", role: "status", text: recado });
 
   const ler = () => ({
     ...Object.fromEntries(Object.entries(f).map(([k, i]) => [k, i.value.trim() || null])),
@@ -389,6 +431,7 @@ function montarMeuCard({ perfil, card, midia }) {
       }
     }
     await api.salvar(dados);
+    await api.preferencias({ email: porEmail.checked, leitura: mostrarLeitura.checked });
     somEnvio();
     mudou();
     status.textContent = visivel.checked ? "Salvo. O seu card está na Ágora." : "Salvo. O seu card está guardado e ninguém vê.";
@@ -420,9 +463,11 @@ function montarMeuCard({ perfil, card, midia }) {
       rotulo("Posso ajudar / trocar sobre", f.posso_ajudar), rotulo("Hoje tô buscando / aprendendo", f.buscando)),
     grupo("Humano", el("div", { class: "ag-dupla" }, rotulo("Cidade", f.cidade), rotulo("UF", f.uf)), rotulo("Sua frase", f.frase_tipo), f.frase,
       el("div", { class: "ag-dupla inversa" }, rotulo("Referência", f.referencia_tipo), rotulo("Diz muito sobre mim", f.referencia)), el("div", { class: "ag-checks", role: "group", "aria-label": "Abertura" }, aberturas)),
-    grupo("Contato", nota("“Canal aberto” libera depois de identificação mútua ou de um fio aceito."),
+    grupo("Contato", nota("“Canal aberto” libera depois de Afinidade mútua ou de um fio aceito."),
       contatos.map((x) => el("div", { class: "ag-dupla contato" }, rotulo(x.t, x.valor), el("div", { class: "ag-campo" }, x.nivel)))),
     el("label", { class: "ag-chave" }, visivel, el("span", {}, el("strong", { text: "Aparecer na Ágora" }), el("small", { text: "Os membros com acesso aprovado passam a ver o seu card. Você pode desligar quando quiser." }))),
+    linhaChave(porEmail, "Receber avisos por e-mail", "Quando puxarem um fio com você, houver Afinidade mútua ou saírem os Pares da Semana."),
+    linhaChave(mostrarLeitura, "Mostrar o que estou lendo", "Só o título da sua leitura mais recente na Biblioteca. Nunca as suas anotações."),
     el("p", { class: "ag-nota" }, "A administração também vê o seu card e os contatos que não estiverem ocultos. ", el("a", { href: "privacidade.html#t-agora", text: "Privacidade" })),
     status, salvar, card ? apagar : null
   );
@@ -466,7 +511,7 @@ function montarCaixa(d, exemplo) {
           ? el("p", { class: "ag-mutuo", text: "Fio aceito — o canal tá aberto" })
           : el("div", { class: "ag-dupla-bt" }, acao({ class: "ag-bt", text: "Aceitar e liberar contato" }, status, responder(x, true)), acao({ class: "ag-bt-2", text: "Ignorar" }, status, responder(x, false))),
         x.status === "aceito" ? null : nota("Aceitar abre os contatos com cadeado dos dois. Ignorar é silencioso.")))),
-    lista("Ressoou", d.ressonancias.map((x) => item(x, MOTIVOS[x.motivo], x.mutuo ? el("p", { class: "ag-mutuo", text: "Identificação mútua — o canal tá aberto" }) : null))),
+    lista("Afinidade", d.ressonancias.map((x) => item(x, MOTIVOS[x.motivo], x.mutuo ? el("p", { class: "ag-mutuo", text: "Afinidade mútua — contato liberado" }) : null))),
     lista("Indicações para você", d.indicacoes.map((x) => item(x, `${TIPOS_INDICACAO[x.tipo]}: ${x.titulo}`, x.nota ? el("blockquote", { text: x.nota }) : null))),
     lista("Fios que você puxou", d.enviados.map((x) => item(x, `${ANCORAS[x.ancora]} · ${x.status === "aceito" ? "Aceito" : "Enviado"}`, el("blockquote", { text: x.texto }))))
   );
