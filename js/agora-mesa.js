@@ -1,7 +1,7 @@
 // Ágora · Mesa Aberta: pedidos e ofertas que valem 7 dias.
 
 import { lenteDe } from "./perfil-dados.js";
-import { api, avatar, el, mensagemErro } from "./agora-dados.js";
+import { api, avatar, el, local, mensagemErro } from "./agora-dados.js";
 import { abrirCard, abrirFio, abrirFolha, campoTexto, contador, fecharFolha, rotulo } from "./agora-card.js";
 import { comNivel2 } from "./agora-entrada.js";
 import { somEnvio, somFiltro } from "./agora-sons.js";
@@ -47,7 +47,7 @@ export function criarMesa(aoContar) {
         el("span", { class: "ag-pilula", text: lenteDe(p.lente)?.nome || "" }),
         el("span", { class: "ag-categoria", text: CATEGORIAS[p.category] })),
       el("p", { class: "ag-mesa-texto", text: p.content }),
-      el("footer", {}, el("small", { text: `Expira em ${dias}d${p.city_normalized && p.cidade ? ` · ${p.cidade}/${p.uf}` : ""}` }), acao));
+      el("footer", {}, el("small", { text: `Expira em ${dias}d${p.city_normalized && p.cidade ? ` · ${local(p)}` : ""}` }), acao));
   }
   function publicar() {
     const cat = el("select", {}, Object.entries(CATEGORIAS).map(([v, t]) => el("option", { value: v, text: t })));

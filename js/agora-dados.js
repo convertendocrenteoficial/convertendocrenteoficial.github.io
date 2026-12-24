@@ -21,13 +21,32 @@ export const ABERTURAS = {
 // No card da lista cabem três etiquetas em uma linha.
 export const ABERTURAS_CURTAS = { papo_profundo: "Papo profundo", troca_profissional: "Troca", minha_cidade: "Minha cidade", so_observando: "Observando" };
 export const UFS = ["AC", "AL", "AP", "AM", "BA", "CE", "DF", "ES", "GO", "MA", "MT", "MS", "MG", "PA", "PB", "PR", "PE", "PI", "RJ", "RN", "RS", "RO", "RR", "SC", "SP", "SE", "TO", "EX"];
-export const FRASES = { digerindo: "O que tô digerindo nessa fase", quase_nao_converso: "O que quase não converso fora daqui" };
+// As perguntas que a pessoa escolhe, na ordem do seletor: [pergunta, exemplo do campo]. A primeira é a padrão.
+export const PERGUNTAS = {
+  horas_conversando: ["Fico horas conversando sobre...", "Ex.: livros de história, música, psicologia, cinema, viagem..."],
+  mudar_opiniao: ["Tente mudar minha opinião sobre...", "Ex.: trabalho remoto, livros físicos vs. Kindle, cinema..."],
+  pedem_conselho: ["As pessoas costumam me pedir conselho sobre...", "Ex.: carreira, educação, finanças, treino, indicação de livros..."],
+  quero_aprender: ["Algo que eu quero aprender ou explorar agora", "Ex.: outro idioma, investir melhor, filosofia, cozinhar..."],
+  quase_nao_converso: ["O que quase não converso fora daqui", "Ex.: dúvidas sobre sentido, política sem torcida, livros difíceis..."],
+};
+// Rótulos no card. "digerindo" é a pergunta antiga: não é mais oferecida, mas quem já respondeu continua com ela.
+export const FRASES = { digerindo: "O que tô digerindo nessa fase", ...Object.fromEntries(Object.entries(PERGUNTAS).map(([k, [t]]) => [k, t])) };
 export const REFERENCIAS = { livro: "Livro", musica: "Música", filme: "Filme" };
 export const TIPOS_INDICACAO = { livro: "Livro", musica: "Música", filme: "Filme", documentario: "Documentário", podcast: "Podcast", artigo_video: "Artigo / Vídeo" };
 export const nomeTipo = (t) => TIPOS_INDICACAO[t] || TIPOS_INDICACAO.artigo_video; // "texto" e "video" são os antigos
 export const MOTIVOS = { visao: "Pela visão", trabalho: "Pelo trabalho", repertorio: "Pelo repertório", momento: "Pelo momento" };
 export const ANCORAS = { trabalho: "Sobre seu trabalho", busca: "Sobre o que busca", referencia: "Sobre essa referência", momento: "Sobre o momento", fotos: "Sobre suas fotos / recortes", mesa: "Sobre o seu aviso na Mesa" };
-export const NIVEIS = { mutual_only: "Canal aberto", public: "Aberto no card", hidden: "Oculto" };
+export const NIVEIS = { mutual_only: "🔒 Só após conexão", public: "Visível para todos", hidden: "Oculto" };
+export const NIVEIS_EXPLICA = {
+  mutual_only: "aparece trancado com cadeado e só abre após Afinidade mútua ou Fio aceito.",
+  public: "qualquer membro da Ágora vê e pode clicar direto no seu card.",
+  hidden: "não aparece para ninguém.",
+};
+export const NIVEIS_RETORNO = {
+  mutual_only: "No seu card: trancado com cadeado até haver conexão",
+  public: "No seu card: visível para qualquer membro",
+  hidden: "Não aparece no seu card",
+};
 export const CANAIS = {
   whatsapp: { t: "WhatsApp", dica: "DDD e número", link: (v) => `https://wa.me/${v}` },
   instagram: { t: "Instagram", dica: "@seu.perfil", link: (v) => `https://www.instagram.com/${v}/` },
@@ -35,6 +54,8 @@ export const CANAIS = {
 };
 
 export const local = (c) => [c?.cidade, c?.uf === "EX" ? "Exterior" : c?.uf].filter(Boolean).join("/");
+// O banco devolve "Lisboa, Portugal/EX" no quórum.
+export const lugarDoBanco = (t) => String(t || "").replace(/\/EX$/, "/Exterior");
 export const ehAdmin = () => getState().role === "admin";
 
 /* ---------- Peças de tela ---------- */

@@ -2,7 +2,7 @@
 // Cada faixa se esconde sozinha se não houver o que mostrar; nenhuma delas trava a página.
 
 import { lenteDe } from "./perfil-dados.js";
-import { AREAS, api, avatar, el, local } from "./agora-dados.js";
+import { AREAS, api, avatar, el, local, lugarDoBanco } from "./agora-dados.js";
 import { abrirCard, abrirFolha, definirLeituras } from "./agora-card.js";
 import { comNivel2, nivel } from "./agora-entrada.js";
 import { somEnvio } from "./agora-sons.js";
@@ -67,8 +67,8 @@ export function criarExtras() {
     if (quorum.hidden) return;
     quorum.classList.toggle("aceso", q.quorum_reached);
     const texto = q.quorum_reached
-      ? `✦ Quórum atingido em ${q.city_display} (${q.count_opt_in} membros) · Encontro em radar`
-      : `📍 ${q.city_display} · ${q.count_opt_in} de ${q.quorum_target} topam encontro presencial`;
+      ? `✦ Quórum atingido em ${lugarDoBanco(q.city_display)} (${q.count_opt_in} membros) · Encontro em radar`
+      : `📍 ${lugarDoBanco(q.city_display)} · ${q.count_opt_in} de ${q.quorum_target} topam encontro presencial`;
     const bt = el("button", { type: "button", class: "ag-topo-quorum", "aria-pressed": String(q.user_opted_in), text: q.user_opted_in ? "Tô dentro ✓" : "Topo", onClick: async () => {
       bt.disabled = true;
       try {
