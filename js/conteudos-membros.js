@@ -13,15 +13,11 @@ import {
   onAuthChange,
   getClient,
   getState,
-  getDisplayName,
-  refreshProfile,
   openAuthModal,
-  signOut,
   traduzirErro,
-  listarTurmas,
-  preencherSelectTurmas,
   temSessaoLocal,
 } from "./auth.js";
+import { botaoSair, cardTrava, carregarAcesso, ehTabelaAusente, nomeDaTurma, renderEstadoNaoAutorizado } from "./acesso-turma.js";
 import { montarMidia } from "./molde-midia.js";
 import { CCMET, ALCANCES, ESCALA_CCMET, LEITURAS_MICRO, microDe, semanaIso, comparaCriterio, direcaoCalibracao } from "./perfil-dados.js";
 import { tocar } from "./sons.js";
@@ -31,7 +27,7 @@ import { montarMural } from "./mural.js";
 import { SCRIPT_CHECKPOINTS, CHAVES_CHECKPOINT, metaDoLeitor, montarSync, progressoDe } from "./leitor-percurso.js";
 import { registrarEvento, marcoDeDebate, marcoMicro, sincronizarJornada, gamificacaoDisponivel, SEMENTES_DO_CHECKPOINT } from "./telemetria.js";
 import { montarDestaquesMesa, montarPautas, montarPainelAdmin } from "./gamificacao.js";
-import { abrirTour, agendarTour, tourPedido, tourVisto } from "./tour-onboarding.js";
+import { abrirMapa, abrirTour, agendarTour, ligarComo, tourPedido, tourVisto } from "./tour-onboarding.js";
 import { modoSoTour, sairDoModo } from "./modo-membro-novo.js";
 
 // As duas dinâmicas de debate das Análises, cada uma com a sua cor (css/biblioteca.css).
@@ -90,18 +86,6 @@ function el(tag, attrs = {}, ...children) {
   return node;
 }
 
-function iconeCadeado() {
-  const ns = "http://www.w3.org/2000/svg";
-  const svg = document.createElementNS(ns, "svg");
-  for (const [k, v] of Object.entries({ viewBox: "0 0 24 24", width: "26", height: "26", "aria-hidden": "true", focusable: "false", class: "trava-icone" })) svg.setAttribute(k, v);
-  const rect = document.createElementNS(ns, "rect");
-  for (const [k, v] of Object.entries({ x: "5", y: "11", width: "14", height: "10", rx: "2" })) rect.setAttribute(k, v);
-  const path = document.createElementNS(ns, "path");
-  path.setAttribute("d", "M8 11V8a4 4 0 0 1 8 0v3M12 15v2.4");
-  svg.append(rect, path);
-  return svg;
-}
-
 const setaTxt = (t) => el("span", { class: "bib-seta", "aria-hidden": "true", text: t });
 
 function vazio(texto) {
@@ -116,14 +100,8 @@ function formatarData(valor) {
   return d.toLocaleDateString("pt-BR", { day: "2-digit", month: "short", year: "numeric" });
 }
 
-function ehTabelaAusente(err) {
-  const m = String(err?.message || "").toLowerCase();
-  return err?.code === "42P01" || err?.code === "PGRST205" || m.includes("does not exist") || m.includes("could not find the table");
-}
-
 function nomeTurma(id) {
-  const t = acesso?.turmas?.find((x) => String(x.id) === String(id));
-  return t ? String(t.nome).replace(/\s+[—–-]\s+/, " · ") : ""; // "Turma 1 — A Semente" vira "Turma 1 · A Semente"
+  return nomeDaTurma(acesso?.turmas, id);
 }
 
 function extrairHtml(item) {
@@ -736,214 +714,6 @@ async function montarMicro(item) {
   }
 }
 
-/* ===================== ACESSO (turmas do usuário) ===================== */
-
-async function carregarAcesso(st) {
-  const client = getClient();
-  const turmas = await listarTurmas({ recarregar: true });
-  const res = { turmas, minhas: [], liberadas: new Set(), autorizado: false, semTabela: false };
-
-  const buscar = () =>
-    client.from("turma_membros").select("id, turma_id, status, nome, whatsapp, created_at").eq("user_id", st.user.id).order("created_at", { ascending: false });
-
-  let { data, error } = await buscar();
-  if (error) {
-    if (ehTabelaAusente(error)) res.semTabela = true;
-    else console.warn("[membros] turma_membros:", error.message);
-    data = [];
-  }
-
-  // Primeiro login depois do cadastro: conclui o pedido da turma escolhida no formulário.
-  const meta = st.user.user_metadata || {};
-  const chaveAuto = `cc-membros-autopedido-${st.user.id}`;
-  if (!res.semTabela && !data.length && meta.turma_id && !localStorage.getItem(chaveAuto)) {
-    localStorage.setItem(chaveAuto, "1");
-    const { error: e2 } = await client.rpc("cc_solicitar_turma", {
-      p_turma_id: Number(meta.turma_id),
-      p_nome: meta.nome || meta.full_name || null,
-      p_whatsapp: meta.whatsapp || null,
-    });
-    if (!e2) ({ data } = await buscar());
-  }
-
-  res.minhas = data || [];
-  for (const m of res.minhas) if (m.status === "aprovada") res.liberadas.add(String(m.turma_id));
-  if (st.role === "admin") turmas.forEach((t) => t.id != null && res.liberadas.add(String(t.id)));
-  if (st.role === "debates") {
-    const t1 = turmas.find((t) => t.slug === "turma-1");
-    if (t1?.id != null) res.liberadas.add(String(t1.id));
-  }
-  res.autorizado = st.role === "admin" || st.role === "debates" || res.liberadas.size > 0;
-  return res;
-}
-
-/* ===================== CARTÕES DE ESTADO ===================== */
-
-function cardTrava(titulo, ...filhos) {
-  return el("div", { class: "trava-card" }, el("div", { class: "trava-marca" }, iconeCadeado()), el("h3", { text: titulo }), ...filhos);
-}
-
-function botaoSair() {
-  const b = el("button", { type: "button", class: "btn-secundario", text: "Sair" });
-  b.addEventListener("click", async () => {
-    b.disabled = true;
-    await signOut();
-  });
-  return b;
-}
-
-function linksAbertos() {
-  return el(
-    "p",
-    { class: "trava-meta" },
-    "Enquanto isso, o resto do site continua aberto: ",
-    el("a", { href: "o-fruto.html", text: "conhecer o Fruto" }),
-    " · ",
-    el("a", { href: "entrar.html", text: "como entrar" }),
-    "."
-  );
-}
-
-// Formulário curto de turma (+ WhatsApp). Usado no 1º acesso pelo Google, em "trocar turma" e após recusa.
-function formTurma({ st, atual = null, rotulo = "Pedir acesso" }) {
-  const meta = st.user?.user_metadata || {};
-  const select = el("select", { name: "turma", required: "" });
-  const nomeAtual = atual?.nome || getDisplayName(st.user, st.profile);
-  const inNome = el("input", { type: "text", name: "nome", maxlength: "80", autocomplete: "nickname", value: nomeAtual === "Membro" ? "" : nomeAtual });
-  const inWpp = el("input", { type: "tel", name: "whatsapp", maxlength: "20", inputmode: "tel", autocomplete: "tel", placeholder: "(61) 99999-9999", value: atual?.whatsapp || st.profile?.whatsapp || meta.whatsapp || "" });
-  const inIdade = el("input", { type: "checkbox", name: "maior18" });
-  inIdade.checked = Boolean(meta.maior_18);
-  const msg = el("p", { class: "auth-status", role: "status", "aria-live": "polite" });
-  const btn = el("button", { type: "submit", class: "botao", text: rotulo });
-  const form = el(
-    "form",
-    { class: "trava-form" },
-    el("label", { class: "trava-campo" }, "Turma", select),
-    el("label", { class: "trava-campo" }, "Nome ou apelido (como aparece no grupo)", inNome),
-    el("label", { class: "trava-campo" }, "WhatsApp com DDD (opcional)", inWpp),
-    el("label", { class: "trava-idade" }, inIdade, el("span", { text: "Confirmo que tenho 18 anos ou mais." })),
-    msg,
-    btn,
-    el("p", { class: "auth-lgpd", text: "Seus dados servem só para liberar e organizar seu acesso por turma (LGPD)." })
-  );
-  preencherSelectTurmas(select, { selecionado: atual ? String(atual.turma_id) : "" });
-
-  form.addEventListener("submit", async (e) => {
-    e.preventDefault();
-    msg.textContent = "";
-    msg.dataset.tipo = "";
-    const valor = select.value;
-    if (!valor) {
-      msg.textContent = "Escolha sua turma.";
-      msg.dataset.tipo = "erro";
-      return;
-    }
-    if (valor === "nenhuma") {
-      msg.replaceChildren("Sem problema! Para participar de uma turma, veja ", el("a", { href: "entrar.html", text: "como entrar na comunidade" }), ". Depois é só voltar aqui e escolher a turma.");
-      msg.dataset.tipo = "ok";
-      return;
-    }
-    const wpp = inWpp.value.replace(/\D/g, "");
-    if (wpp && (wpp.length < 10 || wpp.length > 13)) {
-      msg.textContent = "Informe o WhatsApp com DDD (só números).";
-      msg.dataset.tipo = "erro";
-      return;
-    }
-    if (!inIdade.checked) {
-      msg.textContent = "A comunidade é só para maiores de 18 anos. Para pedir acesso, marque a confirmação de idade.";
-      msg.dataset.tipo = "erro";
-      return;
-    }
-    if (!/^\d+$/.test(valor)) {
-      msg.textContent = "A Área de Membros está sendo preparada. Tente de novo em breve.";
-      msg.dataset.tipo = "erro";
-      return;
-    }
-    btn.disabled = true;
-    try {
-      const client = getClient();
-      if (atual && atual.status === "pendente" && String(atual.turma_id) !== valor) {
-        await client.rpc("cc_cancelar_solicitacao", { p_turma_id: Number(atual.turma_id) });
-      }
-      const nome = inNome.value.trim();
-      if (nome.length < 2) throw new Error("Informe seu nome ou apelido.");
-      const { error } = await client.rpc("cc_solicitar_turma", { p_turma_id: Number(valor), p_nome: nome, p_whatsapp: wpp || null });
-      if (error) throw error;
-      // Guarda o nome digitado também na conta e nos perfis: é ele que aparece no app e no Mural.
-      await client.auth.updateUser({ data: { nome, maior_18: true } }).catch(() => {});
-      await Promise.all([
-        client.from("profiles").update({ nome }).eq("id", st.user.id),
-        client.from("perfis_membros").update({ nome }).eq("user_id", st.user.id),
-      ]);
-      await refreshProfile();
-      await atualizarTudo(getState(), { forcar: true });
-    } catch (err) {
-      msg.textContent = err?.message === "Informe seu nome ou apelido." ? err.message : traduzirErro(err);
-      msg.dataset.tipo = "erro";
-      btn.disabled = false;
-    }
-  });
-  return form;
-}
-
-function renderEstadoNaoAutorizado(st) {
-  if (acesso.semTabela) {
-    return cardTrava(
-      "A Área de Membros está sendo preparada",
-      el("p", { text: "Sua conta já está criada. Assim que a área for liberada, os conteúdos aparecem aqui." }),
-      linksAbertos()
-    );
-  }
-
-  const pendente = acesso.minhas.find((m) => m.status === "pendente");
-  const recusada = acesso.minhas.find((m) => m.status === "recusada");
-
-  if (pendente) {
-    const turma = nomeTurma(pendente.turma_id) || "sua turma";
-    const areaForm = el("div", { class: "trava-editar", hidden: true });
-    const btnEditar = el("button", {
-      type: "button",
-      class: "btn-secundario",
-      text: "Trocar turma ou editar dados",
-      onClick: () => {
-        areaForm.hidden = !areaForm.hidden;
-        if (!areaForm.childElementCount) areaForm.append(formTurma({ st, atual: pendente, rotulo: "Salvar" }));
-      },
-    });
-    return cardTrava(
-      "Conta criada!",
-      el("p", { class: "status-pill status-pendente", text: "Aguardando liberação" }),
-      el("p", { text: `Seu acesso à ${turma} está aguardando liberação. Assim que a administração confirmar, as Análises e os Guias aparecem aqui.` }),
-      el(
-        "div",
-        { class: "trava-acoes" },
-        el("button", { type: "button", class: "btn-secundario", text: "Atualizar", onClick: () => atualizarTudo(getState(), { forcar: true }) }),
-        btnEditar
-      ),
-      areaForm,
-      linksAbertos()
-    );
-  }
-
-  if (recusada) {
-    return cardTrava(
-      "Acesso não liberado",
-      el("p", { class: "status-pill status-recusada", text: "Pedido recusado" }),
-      el("p", { text: `Seu pedido para a ${nomeTurma(recusada.turma_id) || "turma"} não foi aprovado. Se achar que houve engano, fale com a administração ou peça de novo.` }),
-      formTurma({ st, atual: recusada, rotulo: "Pedir de novo" }),
-      linksAbertos()
-    );
-  }
-
-  // Sem pedido (1º acesso pelo Google, link mágico ou "ainda não estou em turma").
-  return cardTrava(
-    "Falta só um passo",
-    el("p", { text: "Escolha sua turma para pedir acesso às Análises e aos Guias de Leitura e Fricção." }),
-    formTurma({ st }),
-    linksAbertos()
-  );
-}
-
 /* ===================== ANÁLISES ===================== */
 
 function chip(texto, ativo, onClick, { classe = "", selo = "" } = {}) {
@@ -1470,25 +1240,35 @@ function anamneseAdiada() {
   }
 }
 
-// Ato 1 do tour guiado, por cima da Biblioteca. O botão final leva à Anamnese de verdade.
-// Pular o tour no meio também leva: só quem recusa no último passo fica na Biblioteca.
+// Mapa geral do tour, por cima da Biblioteca. Quem escolhe "Explorar primeiro" fica aqui e vê o guia da sala.
 function tourIntro(falta) {
-  const destino = falta ? "anamnese.html" : getState().role === "admin" ? "anamnese.html?refazer=1" : "meu-perfil.html";
-  const abriu = abrirTour("intro", {
-    aoConcluir: () => setTimeout(() => (location.href = destino), 180), // o som do botão termina antes
-    aoSair: (noFim) => {
-      if (modoSoTour()) return sairDoModo(); // admin em "Ver só o tour": fechar volta ao Meu Perfil
-      if (!falta) return;
-      if (!noFim) {
-        location.replace("anamnese.html");
-        return;
-      }
-      try {
-        sessionStorage.setItem(CHAVE_ADIADA, "1");
-      } catch (_) {}
-    },
-  });
+  if (modoSoTour()) {
+    // Admin em "Ver só o tour": fechar volta ao Meu Perfil.
+    abrirTour("intro", { aoConcluir: () => setTimeout(() => (location.href = "anamnese.html"), 180), aoSair: sairDoModo });
+    return;
+  }
+  const abriu = abrirMapa({ anamnese: !falta, aoFicar: () => agendarGuia(falta) });
   if (!abriu && falta && !anamneseAdiada()) location.replace("anamnese.html");
+}
+
+/* Guia da Biblioteca: uma vez, sozinho; depois, pelo botão "? Como funciona". */
+let faltaAgora = false;
+function abrirGuia() {
+  const antes = abaAtiva;
+  const y = scrollY;
+  selecionarAba("analises", { atualizarHash: false }); // os alvos ficam na aba Análises
+  const voltar = () => {
+    if (antes === "analises") return;
+    selecionarAba(antes, { atualizarHash: false });
+    scrollTo({ top: y });
+  };
+  abrirTour("biblioteca", { aoSair: voltar, aoRever: () => tourIntro(faltaAgora) });
+}
+function agendarGuia(falta) {
+  faltaAgora = falta;
+  const pedido = tourPedido() === "biblioteca";
+  if (modoSoTour() || (!pedido && tourVisto("biblioteca"))) return;
+  agendarTour(abrirGuia, { atraso: 700, vale: () => Boolean(elHub && !elHub.hidden) && (pedido || (abaAtiva !== "admin" && !tourVisto("biblioteca"))) });
 }
 
 /* ===================== BARRA DE CONTA, ABAS E ESTADOS ===================== */
@@ -1597,18 +1377,20 @@ async function atualizarTudo(st, { forcar = false } = {}) {
   }
 
   if (!acesso.autorizado) {
-    mostrar({ estado: renderEstadoNaoAutorizado(st) });
+    mostrar({ estado: renderEstadoNaoAutorizado(acesso, st, () => atualizarTudo(getState(), { forcar: true })) });
     return;
   }
 
-  if (tourPedido() === "perfil") {
-    location.replace("meu-perfil.html?tour=perfil");
+  const pedido = tourPedido();
+  const emOutraSala = { agora: "agora.html?tour=agora", perfil: "meu-perfil.html?tour=perfil#lente", regua: "meu-perfil.html?tour=regua#regua", cofre: "meu-perfil.html?tour=cofre#cofre" }[pedido];
+  if (emOutraSala) {
+    location.replace(emOutraSala);
     return;
   }
   // Primeiro acesso de um membro liberado: o tour apresenta o app e termina na Anamnese (Ciclo 1).
   // Com o tour já visto, vai direto para a Anamnese antes da Área de Membros.
-  const pedeIntro = tourPedido() === "intro";
-  const falta = pedeIntro || !anamneseAdiada() || !tourVisto("intro") ? await faltaAnamnese(st) : false;
+  const pedeIntro = pedido === "intro";
+  const falta = await faltaAnamnese(st);
   const mostrarTour = pedeIntro || (falta && !tourVisto("intro"));
   if (falta && !mostrarTour && !anamneseAdiada()) {
     location.replace("anamnese.html");
@@ -1622,6 +1404,7 @@ async function atualizarTudo(st, { forcar = false } = {}) {
   carregarGamificacao();
   if (st.role === "admin") contarPendencias();
   if (mostrarTour) agendarTour(() => tourIntro(falta));
+  else agendarGuia(falta);
 }
 
 /* ===================== PR C: Destaques da Mesa, votação e sincronia da jornada ===================== */
@@ -1681,6 +1464,7 @@ addEventListener("hashchange", () => {
   }
 });
 
+ligarComo($('[data-como="biblioteca"]'), abrirGuia);
 lerHash();
 onAuthChange((st) => {
   atualizarTudo(st);

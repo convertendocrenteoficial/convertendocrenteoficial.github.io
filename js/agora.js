@@ -1,5 +1,5 @@
 // Ágora · Mapa das Lentes & Conexões. Página: agora.html. Visual: css/agora.css.
-// Só acrescenta: lê o perfil já salvo (nome, foto, lente e estágio) e não toca em Tour, Anamnese, Biblioteca, Debates nem Meu Perfil.
+// Só acrescenta: lê o perfil já salvo (nome, foto, lente e estágio) e não toca em Anamnese, Biblioteca, Debates nem Meu Perfil.
 //
 // Dois modos:
 // - por lente (padrão): carrossel de filósofos em cima e, embaixo, um painel de membros por filósofo. Andam juntos (js/agora-pares.js).
@@ -15,6 +15,7 @@ import { somEnvio, somFiltro } from "./agora-sons.js";
 import { parear } from "./agora-pares.js";
 import { criarMesa } from "./agora-mesa.js";
 import { criarExtras } from "./agora-extras.js";
+import { abrirMapa, abrirTour, agendarTour, linhaComo, tourPedido, tourVisto } from "./tour-onboarding.js";
 
 const raiz = document.querySelector("[data-agora]");
 const POR_PAGINA = 24;
@@ -87,13 +88,31 @@ function trocarAba(id, som = true) {
   else if (!todas && par) requestAnimationFrame(() => par.ir(par.indice, false)); // o trilho escondido perde a posição
 }
 
+/* ---------- Guia da sala (js/tour-onboarding.js) ---------- */
+function abrirGuia() {
+  if (!mapa) return;
+  if (todas) trocarModo(false);
+  trocarAba("lentes", false); // os alvos ficam na aba Lentes
+  const anamnese = Boolean(mapa.eu?.anamnese);
+  abrirTour("agora", { anamnese, aoRever: () => abrirMapa({ anamnese }) });
+}
+function agendarGuia() {
+  if (tourPedido() === "agora") return agendarTour(abrirGuia);
+  // Sem Anamnese e sem ter visto o mapa geral, o mapa vem antes (na Biblioteca).
+  if (!tourVisto("agora") && (mapa.eu?.anamnese || tourVisto("intro"))) agendarTour(abrirGuia, { atraso: 900, vale: () => !tourVisto("agora") });
+}
+
 function montar() {
-  raiz.replaceChildren(
-    el("header", { class: "ag-topo" }, el("div", { class: "ag-topo-nome" }, el("h1", { text: "Ágora" }), el("p", { class: "ag-sub", text: "Mapa das Lentes & Conexões" })),
-      el("div", { class: "ag-topo-acoes" }, btFiltro,
-        ehAdmin() ? ferramenta("Radar", '<circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="4"/><path d="M12 12l6-6"/>', () => import("./agora-radar.js").then((m) => m.abrirRadar())) : null, btCaixa, btCard)),
-    abas, vistaLentes, mesa.no, aviso
-  );
+  const como = linhaComo("agora", abrirGuia);
+  const acoes = el("div", { class: "ag-topo-acoes" }, btFiltro,
+    ehAdmin() ? ferramenta("Radar", '<circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="4"/><path d="M12 12l6-6"/>', () => import("./agora-radar.js").then((m) => m.abrirRadar())) : null, btCaixa, btCard);
+  const topo = el("header", { class: "ag-topo" }, el("div", { class: "ag-topo-nome" }, el("h1", { text: "Ágora" }), el("p", { class: "ag-sub", text: "Mapa das Lentes & Conexões" })), acoes);
+  raiz.replaceChildren(topo, abas, vistaLentes, mesa.no, aviso);
+  // "? Como funciona": linha própria no celular; junto dos outros botões a partir de 760px.
+  const largo = matchMedia("(min-width:760px)");
+  const encaixar = () => (largo.matches ? acoes.prepend(como) : topo.after(como));
+  largo.addEventListener("change", encaixar);
+  encaixar();
 }
 
 /* ---------- Filtros (gaveta) ---------- */
@@ -488,4 +507,5 @@ if (!calmo()) {
   avisar("agora_view");
   await carregar();
   if (mapa && location.hash === "#todas") trocarModo(true, false);
+  if (mapa) agendarGuia();
 })();
