@@ -85,7 +85,7 @@ const PASSOS = {
       sala: "cofre",
       kicker: "Passo 3/7 · Memória privada",
       titulo: "Caderno & Cofre: travas contra o autoengano",
-      texto: "O cérebro adora fingir que \"sempre pensou assim\". Aqui ficam suas anotações e o Cofre com uma convicção sua trancada — só você vê, para comparar o Dia 1 com o que sustenta depois.",
+      texto: "O cérebro adora fingir que \"sempre pensou assim\". Aqui ficam suas anotações dos debates, os atritos reais do seu dia e o Cofre com uma convicção sua trancada — só você vê, para comparar o Dia 1 com o que sustenta depois.",
     },
     {
       alvo: aba("regua"),
@@ -259,8 +259,8 @@ const PASSOS = {
     {
       alvo: ".pf-caderno",
       kicker: "3/3 · Caderno",
-      titulo: "Tudo que você escreveu, reunido",
-      texto: "O Caderno junta automaticamente suas reflexões da Biblioteca, respostas ao Contraponto e Expedições da Régua, prontas para reler ou exportar em PDF.",
+      titulo: "Tudo que você pensou, reunido",
+      texto: "O Caderno junta automaticamente suas reflexões da Biblioteca, respostas ao Contraponto e Expedições da Régua — e também deixa você registrar um \"Atrito do dia\" quando seu critério for testado na vida real. Tudo privado e pronto para reler ou exportar em PDF.",
       cta: "Entendi o Cofre",
     },
   ],

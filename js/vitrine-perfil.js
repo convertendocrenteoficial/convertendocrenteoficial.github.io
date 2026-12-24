@@ -20,7 +20,7 @@ const SALAS = {
   },
   cofre: {
     titulo: "Sua memória privada contra o autoengano",
-    texto: "Aqui ficam uma convicção sua trancada para revisar no fim do ciclo, o Protocolo de 6 passos e todas as anotações que você fizer no app. Faça a Anamnese para abrir o seu Cofre.",
+    texto: "Aqui ficam uma convicção sua trancada para revisar no fim do ciclo, o Protocolo de 6 passos e todas as anotações que você fizer nos debates e nos atritos do dia. Faça a Anamnese para abrir o seu Cofre.",
   },
 };
 const DO_HASH = { "#regua": "regua", "#cofre": "cofre" };
