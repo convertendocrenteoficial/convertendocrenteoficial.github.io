@@ -1009,7 +1009,27 @@ html.pf-chegou body::after{opacity:0}
 .pf-cp-id>div{display:grid;justify-items:start;gap:5px}
 .pf-cp-id strong{color:#fff;font:700 18px/1.15 var(--f-titulo)}
 .pf-cp>.pf-cp-id{margin-top:4px}
-.pf-cp .pf-cp-resposta>.pf-cp-id{display:none}
+.pf-passo .pf-cp-pergunta>.pf-lente-cp{display:none}
+
+/* Contraponto didático: ponto de treino, âncora do Cofre e motivo da recomendação */
+.pf-ponto{display:grid;gap:4px;margin-top:16px;padding:12px 14px;border-left:3px solid #FFC44D;border-radius:4px 12px 12px 4px;background:rgba(5,10,22,.3)}
+.pf-ponto small{color:#FFD466;font:700 11px/1.3 var(--f-texto);letter-spacing:.08em;text-transform:uppercase}
+.pf-pagina [data-perfil] .pf-ponto p{margin:0;color:#fff;font-size:15px;line-height:1.45}
+.pf-ponto+.pf-lente-cp{margin-top:14px}
+.pf-ancora{display:grid;gap:10px;margin-top:14px;padding:12px;border:1px solid rgba(255,255,255,.22);border-radius:12px;background:rgba(5,10,22,.3)}
+.pf-ancora-topo{display:flex;align-items:center;justify-content:space-between;gap:8px 12px}
+.pf-ancora-topo strong{color:#fff;font:600 14.5px/1.35 var(--f-texto)}
+.pf-ancora .pf-revelar{flex:none;margin-top:0;padding:8px 14px;font-size:14px}
+.pf-ancora .pf-conviccao{padding:10px 14px;overflow:hidden}
+.pf-ancora .pf-conviccao blockquote{font-size:16px;overflow-wrap:anywhere}
+.pf-ancora small{color:var(--texto-corpo);font:400 13px/1.45 var(--f-texto)}
+.pf-pagina [data-perfil] .pf-ancora-linha p{margin:14px 0 0;font-size:14.5px;line-height:1.5}
+.pf-pagina [data-perfil] .pf-passo p.pf-passo-motivo{margin-top:10px;font-weight:600;font-size:14.5px}
+.gm-exp{scroll-margin-top:calc(84px + env(safe-area-inset-top,0px))}
+.gm-exp-tags{display:flex;flex-wrap:wrap;gap:6px}
+.gm-exp-tag,.gm-exp-alinhada{padding:4px 9px;border:1px solid rgba(255,255,255,.24);border-radius:var(--pilula);color:var(--texto-corpo);font:500 12px/1.3 var(--f-texto)}
+.gm-exp-alinhada{border-color:rgba(255,196,77,.55);background:rgba(255,196,77,.12);color:#FFD98A}
+.pf-pagina .gm-exp.alinhada{border-color:rgba(255,196,77,.55)}
 
 /* ---------- Selos, Expedições, Cadência ---------- */
 .pf-pagina .pf-selo{border-color:var(--borda-luz);background:color-mix(in srgb,var(--pf-bg) 60%,var(--pf-surface));color:var(--texto-corpo);box-shadow:inset 0 1px 0 rgba(255,255,255,.1),0 3px 0 var(--labio)}
