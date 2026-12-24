@@ -112,11 +112,15 @@ async function rpc(nome, args = {}) {
   if (LEITURAS_SEM_BANCO.has(nome)) return ENSAIO[nome](args);
   throw new Error("sem_banco");
 }
-// Música e podcast saem direto do aparelho; livro passa pela Edge Function (a chave do Google fica lá).
+// Música e podcast saem direto do aparelho e, se a Apple não responder, pela Edge Function.
+// Livro passa sempre por ela (a chave do Google fica lá).
 // Qualquer falha vira lista vazia: a pessoa preenche à mão.
 async function buscarMidia(kind, q) {
+  if (kind !== "book") {
+    const items = await buscarApple(kind, q).catch(() => null);
+    if (items) return { items };
+  }
   try {
-    if (kind !== "book") return { items: await buscarApple(kind, q) };
     const { data, error } = await getClient().functions.invoke(`agora-media-search?${new URLSearchParams({ kind, q })}`, { method: "GET" });
     if (error) throw error;
     return { items: data?.items || [], aviso: data?.aviso };
@@ -170,6 +174,7 @@ export const api = {
   radar: () => rpc("agora_radar"),
   fotosAdmin: () => rpc("agora_fotos_admin"),
   preferencias: ({ encontro = null, email = null, leitura = null } = {}) => rpc("agora_preferencias", { p_encontro: encontro, p_email: email, p_leitura: leitura }),
+  lendo: (titulo) => rpc("agora_lendo", { p_titulo: titulo || null }),
   quorum: () => rpc("get_agora_city_quorum"),
   pares: () => rpc("get_agora_weekly_pairs"),
   leituras: () => rpc("agora_leituras"),
@@ -282,6 +287,12 @@ const ENSAIO = {
     const { card } = lerEnsaio();
     const eu = Boolean(card?.meetup_opt_in);
     return { city_display: card?.cidade ? local(card) : null, count_opt_in: eu ? 1 : 0, quorum_target: 5, user_opted_in: eu, quorum_reached: false };
+  },
+  async agora_lendo({ p_titulo }) {
+    const e = lerEnsaio();
+    if (!e.card) throw new Error("card_inativo");
+    e.card.lendo_livro = p_titulo;
+    gravarEnsaio(e);
   },
   async agora_musica_tema({ p_faixa }) {
     const e = lerEnsaio();

@@ -1,5 +1,7 @@
-// Busca de livros para a Ágora. Só para quem está logado. Música e podcast saem direto do aparelho.
-// Fontes: Google Books (se houver GOOGLE_BOOKS_API_KEY) e Open Library.
+// Busca da Ágora. Só para quem está logado.
+// Livros: Google Books (se houver GOOGLE_BOOKS_API_KEY) e Open Library.
+// Música e podcast: o aparelho pergunta direto à Apple; isto aqui é a reserva para quando ela não responde
+// (no iPhone, a Apple costuma mandar abrir o app Música em vez de devolver os resultados).
 // Se uma fonte falhar, devolve lista vazia com um aviso: a pessoa preenche à mão.
 import { createClient } from "npm:@supabase/supabase-js@2.45.4";
 
@@ -26,6 +28,24 @@ async function json(url: string) {
   const r = await fetch(url, { signal: AbortSignal.timeout(6000) });
   if (!r.ok) throw new Error(`fonte ${r.status}`);
   return await r.json();
+}
+
+async function itunes(q: string, kind: "music" | "podcast"): Promise<Item[]> {
+  const buscar = async (media: string, entity: string) =>
+    (await json(`https://itunes.apple.com/search?${new URLSearchParams({ term: q, country: "BR", media, entity, limit: "8" })}`)).results || [];
+  let lista = kind === "music" ? await buscar("music", "song") : await buscar("podcast", "podcastEpisode");
+  if (kind === "podcast" && !lista.length) lista = await buscar("podcast", "podcast");
+  return lista.map((x: any) => ({
+    provider: "itunes",
+    kind,
+    title: x.trackName || x.collectionName,
+    subtitle: kind === "music" ? x.artistName : x.trackName && x.collectionName !== x.trackName ? x.collectionName : x.artistName,
+    artwork_url: https(x.artworkUrl600 || x.artworkUrl160 || x.artworkUrl100)?.replace("100x100bb", "300x300bb"),
+    preview_url: https(x.previewUrl || x.episodeUrl),
+    external_url: https(x.trackViewUrl || x.collectionViewUrl),
+    duration_ms: x.trackTimeMillis,
+    year: ano(x.releaseDate),
+  }));
 }
 
 async function googleBooks(q: string, chave: string): Promise<Item[]> {
@@ -95,7 +115,7 @@ Deno.serve(async (req) => {
   const url = new URL(req.url);
   const kind = url.searchParams.get("kind");
   const q = (url.searchParams.get("q") || "").trim().slice(0, 100);
-  if (kind !== "book") return responder({ error: "kind" }, 400);
+  if (kind !== "music" && kind !== "podcast" && kind !== "book") return responder({ error: "kind" }, 400);
   if (q.length < 2) return responder({ items: [] });
 
   const chave = `${kind}:${q.toLowerCase()}`;
@@ -103,7 +123,7 @@ Deno.serve(async (req) => {
   if (antes && Date.now() - antes.quando < VALIDADE) return responder({ items: antes.items }, 200, "private, max-age=300");
 
   try {
-    const items = (await livros(q)).filter((x) => x.title);
+    const items = (kind === "book" ? await livros(q) : await itunes(q, kind)).filter((x) => x.title);
     if (guardado.size > 200) guardado.clear();
     guardado.set(chave, { quando: Date.now(), items });
     return responder({ items }, 200, "private, max-age=300");
