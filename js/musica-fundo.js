@@ -8,7 +8,7 @@
 import { audio, somLigado } from "./sons.js";
 
 const TOUR = { arquivo: "assets/musicas/tour.mp3", volume: 0.35 };
-const ANAMNESE = { arquivo: "assets/musicas/anamnese.mp3", volume: 0.25 };
+const ANAMNESE = { arquivo: "assets/musicas/anamnese.mp3", volume: 0.16 }; // baixo de propósito: a pessoa está lendo e respondendo
 const CRUZAMENTO = 4; // segundos em que as duas músicas soam juntas
 const TOQUES = ["touchend", "click", "keydown"];
 const PASSAGEM = "cc-musica-passagem"; // onde a música do tour parou, para a Anamnese continuar dali
