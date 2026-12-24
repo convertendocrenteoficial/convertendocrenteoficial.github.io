@@ -98,8 +98,8 @@ const PASSOS = {
       alvo: aba("agora"),
       sala: "agora",
       kicker: "Passo 5/7 · Conexões",
-      titulo: "Ágora: a praça da comunidade",
-      texto: "Onde as ideias encontram pessoas de verdade: explore membros pelo jeito de pensar, indique livros e músicas, faça ponte de trabalho ou sinalize encontros na sua cidade. Sem algoritmo, sem curtida pública — e você só aparece se ativar o seu card.",
+      titulo: "Ágora: pessoas pelo jeito de pensar",
+      texto: "Veja quem pensa como você, ou o contrário. Marque Afinidade em privado, puxe um fio de conversa, indique livros, filmes, músicas e podcasts, e use a Mesa Aberta para pedir ou oferecer algo por 7 dias. Você só aparece se ativar o seu card.",
     },
     {
       alvo: aba("perfil"),
