@@ -2,11 +2,11 @@
 // o pedido do que falta. O banco recalcula o nível; a conta daqui serve para mostrar o que falta.
 
 import { CANAIS, FRASES, NIVEIS, REFERENCIAS, UFS, api, el, mensagemErro } from "./agora-dados.js";
-import { abrirFolha, abrirMeuCard, abrirEditorCompleto, campoTexto, contador, limparContato, rotulo } from "./agora-card.js";
+import { abrirFolha, abrirMeuCard, abrirEditorCompleto, mudou, reativar, campoTexto, contador, limparContato, rotulo } from "./agora-card.js";
 import { editorFotos } from "./agora-fotos.js";
 import { somEnvio } from "./agora-sons.js";
+import { dizer } from "./agora-aviso.js";
 
-const mudou = () => dispatchEvent(new CustomEvent("cc-agora-mudou"));
 const tem = (v) => Boolean(String(v || "").trim());
 const CAMPOS = ["area", "profissao", "formacao", "cidade", "uf", "posso_ajudar", "buscando", "frase_tipo", "frase", "referencia_tipo", "referencia",
   "aberturas", "whatsapp", "instagram", "linkedin", "whatsapp_nivel", "instagram_nivel", "linkedin_nivel", "is_visible"];
@@ -39,21 +39,21 @@ const campoLinha = (max, valor = "", extra = {}) => {
 };
 function formulario(status, rotuloBotao, enviar) {
   const botao = el("button", { class: "ag-bt", text: rotuloBotao });
-  return { botao, montar: (...filhos) => el("form", {
+  return { botao, montar: (filhos, depoisDoBotao = []) => el("form", {
     class: "ag-entrada",
     onSubmit: async (e) => {
       e.preventDefault();
       botao.disabled = true;
-      status.textContent = "";
+      dizer(status, "");
       try {
         await enviar();
       } catch (err) {
-        status.textContent = mensagemErro(err);
+        dizer(status, mensagemErro(err), "erro");
       } finally {
         botao.disabled = false;
       }
     },
-  }, ...filhos, status, botao) };
+  }, ...filhos, status, botao, ...depoisDoBotao) };
 }
 const PRIVACIDADE = () => el("p", { class: "ag-nota" }, "Membros com acesso aprovado veem o seu card. A administração também vê os contatos que não estiverem ocultos. ", el("a", { href: "privacidade.html#t-agora", text: "Privacidade" }));
 
@@ -67,7 +67,7 @@ export function entradaRapida(depois) {
     const lugar = lerCidade(onde.value);
     if (!area.value.trim()) return area.focus();
     if (!lugar) {
-      status.textContent = "Escreva como Cidade/UF. Ex.: Brasília/DF.";
+      dizer(status, "Use o formato Cidade/UF, como Brasília/DF.", "erro");
       return onde.focus();
     }
     if (!frase.value.trim()) return frase.focus();
@@ -81,7 +81,7 @@ export function entradaRapida(depois) {
   });
   abrirFolha("Entrar na Ágora",
     el("p", { class: "ag-texto", text: "Três respostas. Nome e filósofo vêm do seu perfil." }),
-    f.montar(rotulo("Área / o que você faz", area), rotulo("Cidade / UF", onde), rotulo(FRASES.digerindo, frase), contador(frase), PRIVACIDADE()),
+    f.montar([rotulo("Área / o que você faz", area), rotulo("Cidade / UF", onde), rotulo(FRASES.digerindo, frase), contador(frase), PRIVACIDADE()]),
     el("button", { type: "button", class: "ag-link", text: "Prefiro preencher o card completo", onClick: () => abrirEditorCompleto() }));
 }
 
@@ -100,7 +100,11 @@ function completar(dados, depois) {
   if (falta.cidade) {
     const i = campoLinha(90, "", { placeholder: "Brasília/DF" });
     itens.push(rotulo("Cidade / UF", i));
-    ler.push((d) => Object.assign(d, lerCidade(i.value) || {}));
+    ler.push((d) => {
+      const lugar = lerCidade(i.value);
+      if (i.value.trim() && !lugar) return { campo: i, erro: "Use o formato Cidade/UF, como Brasília/DF." };
+      Object.assign(d, lugar || {});
+    });
   }
   if (falta.frase) {
     const i = campoTexto(140, 2);
@@ -138,12 +142,18 @@ function completar(dados, depois) {
     // relê: uma foto enviada agora já mudou o card
     const atual = await api.meuCard();
     const novo = completo(atual.card);
-    for (const l of ler) l(novo);
+    for (const l of ler) {
+      const r = l(novo);
+      if (r?.erro) {
+        dizer(status, r.erro, "erro");
+        return r.campo.focus();
+      }
+    }
     if (contato?.valor.value.trim()) {
       const k = contato.canal.value;
       const v = limparContato(k, contato.valor.value.trim());
       if (!v) {
-        status.textContent = `Confira o ${CANAIS[k].t}: o formato não parece certo.`;
+        dizer(status, `Confira o ${CANAIS[k].t}: o formato não parece certo.`, "erro");
         return contato.valor.focus();
       }
       Object.assign(novo, { [k]: v, [`${k}_nivel`]: contato.quem.value });
@@ -151,7 +161,8 @@ function completar(dados, depois) {
     const salvo = await api.salvar(novo);
     mudou();
     if (nivel(salvo) !== 2) {
-      status.textContent = "Ainda falta algum item acima.";
+      const nomes = { area: "a área", cidade: "a cidade", frase: "a frase", troca: "o que você oferece ou busca", ponte: "uma referência ou foto", contato: "um contato" };
+      dizer(status, `Ainda falta: ${Object.entries(faltas(salvo)).filter(([, v]) => v).map(([k]) => nomes[k]).join(", ")}.`, "erro");
       return;
     }
     somEnvio();
@@ -159,7 +170,8 @@ function completar(dados, depois) {
   });
   abrirFolha("Quase lá",
     el("p", { class: "ag-texto", text: "Para puxar conversa direta, complete o seu card para a pessoa saber quem está chamando." }),
-    f.montar(...itens.filter(Boolean)), ...fotos, PRIVACIDADE());
+    // as fotos (opcionais) ficam acima do botão
+    f.montar([...itens.filter(Boolean), ...fotos, PRIVACIDADE()]));
 }
 
 /** Roda `fazer` se o card é nível 2; senão pede o que falta e retoma depois. */
@@ -173,7 +185,7 @@ export async function comNivel2(fazer) {
   }
   if (!d.perfil?.anamnese) return abrirMeuCard();
   if (!d.card?.card_id) return entradaRapida(() => comNivel2(fazer));
-  if (!d.card.is_visible) return abrirEditorCompleto("Ligue “Aparecer na Ágora” e salve: ninguém puxa conversa escondido.");
+  if (!d.card.is_visible) return reativar(d.card, () => comNivel2(fazer));
   if (nivel(d) === 2) return fazer();
   completar(d, fazer);
 }

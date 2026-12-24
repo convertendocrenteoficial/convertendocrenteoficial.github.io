@@ -9,9 +9,11 @@ import { initAuth, getState } from "./auth.js";
 import { botaoSom } from "./sons.js";
 import { calmo, imagemLente, lenteDe, LENTES } from "./perfil-dados.js";
 import { ABERTURAS, AREAS, api, avatar, avisar, ehAdmin, el, icone, mensagemErro, opcoes, semAcesso } from "./agora-dados.js";
-import { abrirCaixa, abrirCard, abrirFolha, abrirMeuCard, campoTexto, contador, definirMinhaLente, fecharFolha, frenteDoCard, rotulo, selo } from "./agora-card.js";
+import { abrirCaixa, abrirCard, abrirFolha, abrirMeuCard, campoTexto, contador, comCard, definirEu, definirMinhaLente, fecharFolha, frenteDoCard, rotulo, selo } from "./agora-card.js";
 import { EXEMPLOS, respostasExemplo } from "./agora-exemplos.js";
-import { somEnvio, somFiltro } from "./agora-sons.js";
+import { somDesfazer, somEnvio, somNavegar, somToqueLeve } from "./agora-sons.js";
+import { dizer } from "./agora-aviso.js";
+import { comNivel2 } from "./agora-entrada.js";
 import { parear } from "./agora-pares.js";
 import { criarMesa } from "./agora-mesa.js";
 import { criarExtras } from "./agora-extras.js";
@@ -54,7 +56,7 @@ const btCard = el("button", { type: "button", class: "ag-topo-bt destaque", onCl
 
 /* ---------- Partes da página ---------- */
 const trilho = el("div", { class: "ag-lentes", role: "group", "aria-label": "Filósofos" });
-const bolinhas = el("div", { class: "ag-bolinhas", "aria-hidden": "true" });
+const bolinhas = el("div", { class: "ag-bolinhas", role: "group", "aria-label": "Ir para o filósofo" });
 const dica = el("p", { class: "ag-dica", text: "‹ Deslize para explorar lentes ›" });
 const seta = (texto, traco, passo) => el("button", { type: "button", class: `ag-seta ${passo < 0 ? "antes" : "depois"}`, "aria-label": texto, onClick: () => par.ir(par.indice + passo) }, icone(traco));
 const palco = el("section", { class: "ag-palco", "aria-label": "Lentes" },
@@ -65,34 +67,55 @@ const conta = el("span", { class: "ag-conta" });
 const cabeca = el("header", { class: "ag-cabeca" }, titulo, conta);
 const pager = el("div", { class: "ag-pager" });
 const listaTodas = el("div", { class: "ag-todas", hidden: true });
-const aviso = el("div", { class: "ag-aviso", hidden: true });
 let paineis = []; // um por lente, na mesma ordem do carrossel
 
-/* ---------- Sub-abas: Lentes | Mesa Aberta ---------- */
-const extras = criarExtras();
+/* ---------- Sub-abas: Lentes | Pares | Mesa ---------- */
+const CHAVE_PARES_VISTOS = "cc-agora-pares-vistos";
+let abaAtual = "lentes";
+let novidade = ""; // o que há de novo em Pares (muda quando muda a semana ou o quórum fica perto)
+const extras = criarExtras((n) => ((novidade = n), pontoPares()));
 const badgeMesa = el("span", { class: "ag-seg-badge", hidden: true });
+const pontoNovo = el("span", { class: "ag-seg-ponto", hidden: true });
 const mesa = criarMesa((n) => ((badgeMesa.hidden = !n), (badgeMesa.textContent = String(n))));
 const aba = (id, texto, ...extra) => el("button", { type: "button", role: "tab", "data-aba": id, "aria-selected": String(id === "lentes"), onClick: () => trocarAba(id) }, el("span", { text: texto }), ...extra);
-const abas = el("div", { class: "ag-seg", role: "tablist", "aria-label": "Seções da Ágora" }, aba("lentes", "Lentes"), aba("mesa", "Mesa Aberta", badgeMesa));
-const vistaLentes = el("div", {}, extras.pares, extras.quorum, extras.lendo, palco, cabeca, pager, listaTodas, extras.recentes);
-function trocarAba(id, som = true) {
-  const naMesa = id === "mesa";
-  if (naMesa === vistaLentes.hidden) return;
+const abas = el("div", { class: "ag-seg", role: "tablist", "aria-label": "Seções da Ágora" }, aba("lentes", "Lentes"), aba("pares", "Pares", pontoNovo), aba("mesa", "Mesa", badgeMesa));
+const faixaAtivar = el("div", { class: "ag-ativar", hidden: true });
+const vistaLentes = el("div", { class: "ag-vista esperando" }, faixaAtivar, palco, cabeca, pager, listaTodas);
+const vistaPares = el("div", { class: "ag-pares-aba", hidden: true }, extras.pares, extras.quorum, extras.lendo, extras.recentes, extras.vazio);
+const vistos = () => {
+  try {
+    return localStorage.getItem(CHAVE_PARES_VISTOS) || "";
+  } catch (_) {
+    return "";
+  }
+};
+function pontoPares() {
+  if (abaAtual === "pares")
+    try {
+      localStorage.setItem(CHAVE_PARES_VISTOS, novidade);
+    } catch (_) {}
+  pontoNovo.hidden = !novidade || abaAtual === "pares" || novidade === vistos();
+}
+function trocarAba(id) {
+  if (id === abaAtual) return;
+  abaAtual = id;
   for (const b of abas.children) b.setAttribute("aria-selected", String(b.dataset.aba === id));
-  vistaLentes.hidden = naMesa;
-  mesa.no.hidden = !naMesa;
-  btFiltro.hidden = naMesa;
-  if (som) somFiltro();
-  if (naMesa) mesa.carregar();
-  else if (!todas && par) requestAnimationFrame(() => par.ir(par.indice, false)); // o trilho escondido perde a posição
+  vistaLentes.hidden = id !== "lentes";
+  vistaPares.hidden = id !== "pares";
+  mesa.no.hidden = id !== "mesa";
+  btFiltro.hidden = id !== "lentes";
+  somNavegar();
+  pontoPares();
+  if (id === "mesa") mesa.carregar();
+  else if (id === "lentes" && !todas && par) requestAnimationFrame(() => par.ir(par.indice, false)); // o trilho escondido perde a posição
 }
 
 function montar() {
   raiz.replaceChildren(
     el("header", { class: "ag-topo" }, el("div", { class: "ag-topo-nome" }, el("h1", { text: "Ágora" }), el("p", { class: "ag-sub", text: "Mapa das Lentes & Conexões" })),
-      el("div", { class: "ag-topo-acoes" }, btFiltro,
+      el("div", { class: "ag-topo-acoes" }, botaoSom(), btFiltro,
         ehAdmin() ? ferramenta("Radar", '<circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="4"/><path d="M12 12l6-6"/>', () => import("./agora-radar.js").then((m) => m.abrirRadar())) : null, btCaixa, btCard)),
-    abas, vistaLentes, mesa.no, aviso
+    abas, vistaLentes, vistaPares, mesa.no
   );
 }
 
@@ -107,12 +130,10 @@ function abrirFiltros() {
   }
   const ordenados = Object.fromEntries(Object.entries(locais).sort((a, b) => a[0].localeCompare(b[0], "pt-BR")));
   const campo = (opts, vazio, valor, mudar) => {
-    const s = el("select", { onChange: () => (mudar(s.value), somFiltro(), carregar()) }, opcoes(opts, vazio));
+    const s = el("select", { onChange: () => (mudar(s.value), somNavegar(), carregar()) }, opcoes(opts, vazio));
     s.value = valor;
     return s;
   };
-  const som = botaoSom();
-  som.classList.add("ag-som");
   const irE = (fazer) => () => (fecharFolha(), fazer());
   const minha = mapa.eu?.lente;
   abrirFolha(
@@ -123,12 +144,12 @@ function abrirFiltros() {
     rotulo("Área de atuação", campo(AREAS, "Todas", filtro.area, (v) => (filtro.area = v))),
     rotulo("Cidade ou UF", campo(ordenados, "Todos os lugares", filtro.uf ? chave(filtro.uf, filtro.cidade) : "", (v) => ([filtro.uf, filtro.cidade] = v ? JSON.parse(v) : ["", ""]))),
     rotulo("Abertura", campo(ABERTURAS, "Todas", filtro.abertura, (v) => (filtro.abertura = v))),
-    el("div", { class: "ag-dupla-bt" }, el("button", { type: "button", class: "ag-bt", text: "Ver resultado", onClick: fecharFolha }), el("button", { type: "button", class: "ag-bt-2", text: "Limpar filtros", onClick: irE(limpar) }), som)
+    el("div", { class: "ag-dupla-bt" }, el("button", { type: "button", class: "ag-bt", text: "Ver resultado", onClick: fecharFolha }), el("button", { type: "button", class: "ag-bt-2", text: "Limpar filtros", onClick: irE(limpar) }))
   );
 }
 function limpar() {
+  if (temFiltro()) somNavegar();
   Object.assign(filtro, { area: "", uf: "", cidade: "", abertura: "" });
-  somFiltro();
   carregar();
 }
 
@@ -144,10 +165,12 @@ async function carregar() {
     mapa = m;
     reais = Object.fromEntries((geral || m).lentes.map((l) => [l.slug, l.membros]));
     definirMinhaLente(m.eu?.lente);
+    definirEu(m.eu);
+    if (primeira) api.presenca().catch(() => {});
     mesa.carregar();
     if (primeira) montarTrilhos();
-    desenharTopo();
-    for (const [i, l] of lentes.entries()) desenharLente(trilho.children[i], l);
+    desenharTopo(); // a faixa de ativação nasce junto do carrossel: nada empurra depois
+    for (const [i, l] of lentes.entries()) desenharLente(trilho.children[i], l, i);
     for (const p of paineis) {
       p.velho = true;
       if (p !== paineis[par.indice]) p.lista.replaceChildren(); // nada antigo espiando ao lado
@@ -158,6 +181,7 @@ async function carregar() {
       mostrar(par.indice);
       prepararVizinhos(par.indice);
     }
+    vistaLentes.classList.remove("esperando");
     extras.carregar(m.eu).then((mudouLeitura) => {
       if (!mudouLeitura || minha !== vez) return;
       for (const p of paineis) p.velho = true;
@@ -176,7 +200,15 @@ async function carregar() {
     if (minha === vez) raiz.classList.remove("ag-carregando");
   }
 }
-addEventListener("cc-agora-mudou", carregar);
+// Um sinal (Afinidade, fio, leitura) só mexe no contador; o resto da tela fica como está.
+addEventListener("cc-agora-mudou", async (e) => {
+  if (e.detail !== "sinais" || !mapa) return carregar();
+  try {
+    const m = await api.mapa(filtro);
+    mapa.nao_lidos = m.nao_lidos;
+    desenharTopo();
+  } catch (_) {}
+});
 
 function desenharTopo() {
   const { eu, nao_lidos: n } = mapa;
@@ -188,9 +220,9 @@ function desenharTopo() {
   badgeFiltro.textContent = String(usados);
   btFiltro.setAttribute("aria-label", usados ? `Filtros, ${usados} em uso` : "Filtros");
   pontoCard.hidden = Boolean(eu?.visivel);
-  aviso.hidden = Boolean(eu?.visivel);
-  if (!eu?.anamnese) aviso.replaceChildren(el("p", { text: "Você está passeando em modo leitura. Conclua a Anamnese para descobrir a sua lente e destravar o seu card." }), el("a", { class: "ag-bt", href: "anamnese.html", text: "Fazer a Anamnese" }));
-  else if (!eu.visivel) aviso.replaceChildren(el("p", { text: "O seu card está desligado: você vê a Ágora, mas ninguém vê você." }), el("button", { type: "button", class: "ag-bt", text: "Ativar meu card", onClick: abrirMeuCard }));
+  faixaAtivar.hidden = Boolean(eu?.visivel);
+  if (!eu?.anamnese) faixaAtivar.replaceChildren(el("span", { text: "Modo leitura: a Anamnese libera o seu card" }), el("a", { class: "ag-link", href: "anamnese.html", text: "Fazer" }));
+  else if (!eu.visivel) faixaAtivar.replaceChildren(el("span", { text: "Ative seu card em 30s para participar" }), el("button", { type: "button", class: "ag-link", text: "Ativar", onClick: () => comCard(() => {}) }));
 }
 
 /* ---------- Carrossel e pager ---------- */
@@ -199,7 +231,7 @@ function montarTrilhos() {
   const minha = mapa.eu?.lente;
   lentes = LENTES.filter((l) => info(l.slug)).sort((a, b) => (b.slug === minha) - (a.slug === minha) || (reais[b.slug] || 0) - (reais[a.slug] || 0));
   trilho.replaceChildren(...lentes.map((l, i) => el("button", { type: "button", class: "ag-lente ag-tilt", onClick: () => i !== par.indice && par.ir(i) })));
-  bolinhas.replaceChildren(...lentes.map(() => el("i")));
+  bolinhas.replaceChildren(...lentes.map((l, i) => el("button", { type: "button", "aria-label": l.nome, onClick: () => i !== par.indice && par.ir(i) })));
   paineis = lentes.map((l) => {
     const p = { slug: l.slug, velho: true, cards: [], haMais: false, pergunta: el("div"), lista: el("div", { class: "ag-grade" }), mais: el("button", { type: "button", class: "ag-bt-2 ag-mais", hidden: true, text: "Ver mais" }) };
     p.mais.addEventListener("click", () => verMais(p));
@@ -222,11 +254,21 @@ function montarTrilhos() {
     dica.classList.toggle("usada", Boolean(localStorage.getItem(CHAVE_DICA)));
   } catch (_) {}
 }
-function desenharLente(b, l) {
+// Onde o carrossel abre: o endereço, a minha lente ou a primeira com gente.
+function indiceInicial() {
+  const comGente = lentes.findIndex((l) => reais[l.slug]);
+  return [daHash(), mapa.eu?.anamnese && mapa.eu.lente].map((s) => lentes.findIndex((l) => l.slug === s)).find((i) => i >= 0) ?? Math.max(0, comGente);
+}
+function desenharLente(b, l, i) {
   const x = info(l.slug);
   const minha = mapa.eu?.lente === l.slug;
-  const selos = minha ? `Sua lente • ${membros(x.membros)}` : x.membros ? membros(x.membros) : "";
-  if (!b.querySelector("img")) b.append(el("img", { src: imagemLente(l.slug), alt: "", decoding: "async", draggable: "false" }), el("span", { class: "ag-lente-txt" }));
+  const selos = minha && mapa.eu.visivel ? `Sua lente • ${membros(x.membros)}` : x.membros ? membros(x.membros) : minha ? "Lente aberta" : "";
+  if (!b.querySelector("img")) {
+    // o ativo e os vizinhos já; os outros, quando chegarem perto
+    const img = el("img", { loading: Math.abs(i - indiceInicial()) > 1 ? "lazy" : "eager", decoding: "async", alt: "", draggable: "false", src: imagemLente(l.slug) });
+    img.addEventListener("error", () => ((img.hidden = true), b.classList.add("sem-retrato")));
+    b.append(img, el("span", { class: "ag-lente-txt" }));
+  }
   b.classList.toggle("minha", minha);
   b.querySelector(".ag-lente-selo")?.remove();
   if (selos) b.append(el("span", { class: "ag-lente-selo", text: selos }));
@@ -235,8 +277,7 @@ function desenharLente(b, l) {
 
 let encaixada = -1; // última posição que já tocou o clique
 function abrirNaLente() {
-  const comGente = lentes.findIndex((l) => reais[l.slug]);
-  const inicio = [daHash(), mapa.eu?.anamnese && mapa.eu.lente].map((s) => lentes.findIndex((l) => l.slug === s)).find((i) => i >= 0) ?? Math.max(0, comGente);
+  const inicio = indiceInicial();
   encaixada = inicio; // abrir a página não faz barulho
   par.ir(inicio, false);
 }
@@ -262,7 +303,7 @@ function encaixou(i) {
   prepararVizinhos(i);
   if (i === encaixada) return;
   encaixada = i;
-  somFiltro();
+  somNavegar();
   avisar("agora_filter_philosopher", lentes[i].slug);
   history.replaceState(null, "", `#lente=${lentes[i].slug}`);
   dica.classList.add("usada");
@@ -349,7 +390,7 @@ function vazio(slug) {
   return el("div", { class: "ag-vazio" },
     el("p", { class: "ag-vazio-t", text: l ? "Lente aberta — seja o primeiro" : "A praça ainda vai encher." }),
     el("p", { text: meu ? "Alguém precisa chegar primeiro. Pode ser você." : "Quem tirar esta lente e ativar o card aparece aqui." }),
-    meu ? el("button", { type: "button", class: "ag-bt", text: "Ativar meu card", onClick: abrirMeuCard }) : null);
+    meu ? el("button", { type: "button", class: "ag-bt", text: "Ativar meu card", onClick: () => comCard(() => {}) }) : null);
 }
 
 /* ---------- Pergunta da Lente: recolhida, abre no lugar ---------- */
@@ -366,6 +407,7 @@ function desenharPergunta(p) {
   bt.addEventListener("click", () => {
     respostas.hidden = !respostas.hidden;
     bt.setAttribute("aria-expanded", String(!respostas.hidden));
+    somToqueLeve();
   });
   p.pergunta.replaceChildren(el("section", { class: "ag-pergunta" }, bt, respostas));
   desenharRespostas(respostas, p.slug, contar);
@@ -391,7 +433,7 @@ async function desenharRespostas(caixa, lente, contar) {
         el("button", { type: "button", class: "ag-autor", onClick: () => abrirCard(x.card_id), "aria-label": `Abrir o card de ${x.nome}` }, avatar(x.nome, x.avatar), el("span", { text: x.nome })),
         x.exemplo ? selo() : null, x.oculto ? el("span", { class: "ag-nota", text: "Oculta pela moderação" }) : null,
         ehAdmin() && !x.exemplo && !x.e_meu
-          ? el("button", { type: "button", class: "ag-link", text: x.oculto ? "Reexibir" : "Ocultar", onClick: () => api.moderar("resposta", x.id, !x.oculto).then(() => desenharRespostas(caixa, lente, contar), (e) => (status.textContent = mensagemErro(e))) })
+          ? el("button", { type: "button", class: "ag-link", text: x.oculto ? "Reexibir" : "Ocultar", onClick: () => api.moderar("resposta", x.id, !x.oculto).then(() => desenharRespostas(caixa, lente, contar), (e) => dizer(status, mensagemErro(e), "erro")) })
           : null)));
 
   let forma = null;
@@ -402,16 +444,16 @@ async function desenharRespostas(caixa, lente, contar) {
     const enviar = async (texto) => {
       try {
         await api.responder(lente, texto);
-        somEnvio();
+        (texto ? somEnvio : somDesfazer)();
         await desenharRespostas(caixa, lente, contar);
       } catch (e) {
-        status.textContent = mensagemErro(e);
+        dizer(status, mensagemErro(e), "erro");
       }
     };
     forma = el("form", { class: "ag-responder", onSubmit: (e) => (e.preventDefault(), txt.value.trim() ? enviar(txt.value) : txt.focus()) }, txt, contador(txt),
       el("div", { class: "ag-dupla-bt" }, el("button", { class: "ag-bt", text: minha ? "Salvar resposta" : "Publicar resposta" }), minha ? el("button", { type: "button", class: "ag-bt-2", text: "Apagar", onClick: () => enviar("") }) : null));
   } else if (mapa.eu?.lente === lente && mapa.eu.anamnese) {
-    forma = el("p", { class: "ag-nota" }, "Ative o seu card para responder. ", el("button", { type: "button", class: "ag-link", text: "Ativar meu card", onClick: abrirMeuCard }));
+    forma = el("p", { class: "ag-nota" }, "Ative o seu card para responder. ", el("button", { type: "button", class: "ag-link", text: "Ativar meu card", onClick: () => comCard(() => {}) }));
   }
   caixa.replaceChildren(...[forma, status, itens.length ? el("ul", {}, itens) : el("p", { class: "ag-nota", text: "Ninguém respondeu ainda." })].filter(Boolean));
 }
@@ -422,10 +464,9 @@ function trocarModo(ligar, comHistorico = true) {
   todas = ligar;
   if (comHistorico) history.pushState(null, "", ligar ? "#todas" : `#lente=${lentes[par.indice].slug}`);
   palco.hidden = pager.hidden = ligar;
-  extras.pares.classList.toggle("fora", ligar);
   listaTodas.hidden = !ligar;
   if (ligar) {
-    somFiltro();
+    somNavegar();
     carregarTodas();
   } else par.ir(par.indice, false);
 }

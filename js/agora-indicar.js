@@ -3,6 +3,8 @@
 import { TIPOS_INDICACAO, api, el, icone, mensagemErro } from "./agora-dados.js";
 import { pareceLink, parseMediaLink } from "./agora-links.js";
 import { AgoraMediaPlayer, pararMidia } from "./agora-player.js";
+import { somToqueLeve } from "./agora-sons.js";
+import { dizer } from "./agora-aviso.js";
 
 const ICONES = {
   livro: '<path d="M5 4h10a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3zM5 17a3 3 0 0 1 3-3h10"/>',
@@ -32,6 +34,7 @@ export function seletorMidia(tipo, aoEscolher) {
   let pedido = 0;
   const limpar = () => (lista.replaceChildren(), (aviso.textContent = ""));
   const escolher = (meta) => {
+    somToqueLeve();
     limpar();
     entrada.value = "";
     aoEscolher(meta);
@@ -42,7 +45,7 @@ export function seletorMidia(tipo, aoEscolher) {
       el("button", { type: "button", class: `ag-resultado${meta.kind === "book" ? " livro" : ""}`, onClick: () => escolher(meta) },
         miniatura(meta), el("span", {}, el("strong", { text: meta.title }), el("small", { text: [meta.subtitle, meta.year].filter(Boolean).join(" · ") }), selo)));
     if (meta.kind !== "book" && meta.preview_url) {
-      const ouvir = el("button", { type: "button", class: "ag-ouvir", text: "Prévia" });
+      const ouvir = el("button", { type: "button", class: "ag-ouvir", text: "Ouvir" });
       ouvir.addEventListener("click", () => {
         const p = AgoraMediaPlayer(meta);
         li.append(p);
@@ -123,15 +126,23 @@ export function formIndicar(enviar, status) {
     const sub = autor.value.trim() || undefined;
     return m || sub ? { ...m, subtitle: sub, kind: m?.kind || (tipo === "livro" ? "book" : undefined) } : null;
   };
+  let tocador = ""; // de que mídia é o player na tela
   const pintar = () => {
-    pararMidia();
     const m = montarMeta();
-    previa.replaceChildren(m || titulo.value.trim() ? AgoraMediaPlayer(m || {}, { titulo: titulo.value.trim() || m?.title }) : "");
+    const t = titulo.value.trim() || m?.title || "";
+    const chave = m || t ? JSON.stringify([m?.external_url, m?.preview_url, m?.artwork_url, m?.kind]) : "";
+    const nome = previa.querySelector(".ag-midia-quem strong");
+    // digitando: só troca o texto, sem remontar o player (o áudio não para)
+    if (chave && chave === tocador && nome) return void (nome.textContent = t);
+    tocador = chave;
+    pararMidia();
+    previa.replaceChildren(chave ? AgoraMediaPlayer(m || {}, { titulo: t }) : "");
   };
   // A cada letra: se a prévia só surgisse ao sair do campo, ela empurraria o botão bem na hora do toque.
   for (const c of [titulo, autor, link]) c.addEventListener("input", pintar);
 
   function campos() {
+    tocador = "";
     const busca = BUSCA[tipo] && !manual;
     const semBusca = !BUSCA[tipo] || manual;
     const partes = [];
@@ -161,7 +172,8 @@ export function formIndicar(enviar, status) {
       meta = null;
       manual = false;
       titulo.value = autor.value = link.value = "";
-      status.textContent = "";
+      dizer(status, "");
+      somToqueLeve();
       for (const x of grade.children) x.setAttribute("aria-pressed", String(x === b));
       campos();
     });
@@ -169,9 +181,9 @@ export function formIndicar(enviar, status) {
   }));
 
   botao.addEventListener("click", async () => {
-    status.textContent = "";
-    if (!titulo.value.trim()) return titulo.isConnected ? titulo.focus() : (status.textContent = "Escolha um item da lista ou digite manualmente.");
-    if (link.isConnected && link.value.trim() && !doLink()) return void (status.textContent = "O link precisa começar com https://");
+    dizer(status, "");
+    if (!titulo.value.trim()) return titulo.isConnected ? titulo.focus() : dizer(status, "Escolha um item da lista ou digite manualmente.", "erro");
+    if (link.isConnected && link.value.trim() && !doLink()) return dizer(status, "O link precisa começar com https://", "erro");
     botao.disabled = true;
     try {
       if (await enviar(tipo, titulo.value.trim(), nota.value, montarMeta())) {
@@ -180,7 +192,7 @@ export function formIndicar(enviar, status) {
         campos();
       }
     } catch (err) {
-      status.textContent = mensagemErro(err);
+      dizer(status, mensagemErro(err), "erro");
     } finally {
       botao.disabled = false;
     }

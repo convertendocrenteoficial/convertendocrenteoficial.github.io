@@ -2,9 +2,10 @@
 
 import { lenteDe } from "./perfil-dados.js";
 import { api, avatar, el, mensagemErro } from "./agora-dados.js";
-import { abrirCard, abrirFio, abrirFolha, campoTexto, contador, fecharFolha, rotulo } from "./agora-card.js";
+import { abrirCard, abrirFio, abrirFolha, abrirOpcoes, campoTexto, contador, fecharFolha, rotulo } from "./agora-card.js";
 import { comNivel2 } from "./agora-entrada.js";
-import { somEnvio, somFiltro } from "./agora-sons.js";
+import { somDesfazer, somEnvio, somNavegar } from "./agora-sons.js";
+import { dizer, toast } from "./agora-aviso.js";
 
 export const CATEGORIAS = { troca_profissional: "Troca profissional", debate: "Debate", cafe_encontro: "Café/Encontro", indicacao: "Indicação" };
 const FILTROS = { "": "Todos", troca_profissional: "Troca", debate: "Debate", cafe_encontro: "Encontro", indicacao: "Indicação" };
@@ -14,8 +15,9 @@ export function criarMesa(aoContar) {
   let filtro = "";
   const lista = el("div", { class: "ag-mesa-lista" });
   const chips = el("div", { class: "ag-mesa-filtros", role: "group", "aria-label": "Categoria" },
-    Object.entries(FILTROS).map(([k, t]) => el("button", { type: "button", class: "ag-chip", "aria-pressed": String(k === ""), "data-cat": k, text: t, onClick: () => (filtro = k, somFiltro(), desenhar()) })));
+    Object.entries(FILTROS).map(([k, t]) => el("button", { type: "button", class: "ag-chip", "aria-pressed": String(k === ""), "data-cat": k, text: t, onClick: () => filtro !== k && ((filtro = k), somNavegar(), desenhar()) })));
   const no = el("section", { class: "ag-mesa", "aria-label": "Mesa Aberta", hidden: true },
+    el("p", { class: "ag-proposito", text: "Pedidos e ofertas que expiram em 7 dias." }),
     el("button", { type: "button", class: "ag-bt ag-mesa-abrir", text: "+ Abrir na mesa", onClick: () => comNivel2(publicar) }), chips, lista);
 
   function desenhar() {
@@ -34,6 +36,7 @@ export function criarMesa(aoContar) {
           b.disabled = true;
           try {
             await api.mesaEncerrar(p.id);
+            somDesfazer();
             await carregar();
           } catch (err) {
             b.disabled = false;
@@ -47,7 +50,10 @@ export function criarMesa(aoContar) {
         el("span", { class: "ag-pilula", text: lenteDe(p.lente)?.nome || "" }),
         el("span", { class: "ag-categoria", text: CATEGORIAS[p.category] })),
       el("p", { class: "ag-mesa-texto", text: p.content }),
-      el("footer", {}, el("small", { text: `Expira em ${dias}d${p.city_normalized && p.cidade ? ` · ${p.cidade}/${p.uf}` : ""}` }), acao));
+      el("footer", {}, el("small", { text: `Expira em ${dias}d${p.city_normalized && p.cidade ? ` · ${p.cidade}/${p.uf}` : ""}` }),
+        el("span", { class: "ag-pe-acoes" },
+          p.e_meu ? null : el("button", { type: "button", class: "ag-mais-op", "aria-label": `Mais opções sobre o aviso de ${p.nome}`, text: "•••", onClick: () => abrirOpcoes({ card_id: p.card_id, nome: p.nome, mesa: p.id }) }),
+          acao)));
   }
   function publicar() {
     const cat = el("select", {}, Object.entries(CATEGORIAS).map(([v, t]) => el("option", { value: v, text: t })));
@@ -60,14 +66,15 @@ export function criarMesa(aoContar) {
       try {
         const r = await api.mesaPublicar(cat.value, txt.value, cidade.checked);
         if (!r.ok) {
-          status.textContent = { ja_tem: "Você já tem um aviso na mesa. Encerre o atual para abrir outro.", card_inativo: "Ligue o seu card antes.", perfil_incompleto: "Complete o seu card antes." }[r.motivo] || "Não deu para publicar.";
+          dizer(status, { ja_tem: "Você já tem um aviso na mesa. Encerre o atual para abrir outro.", card_inativo: "Ligue o seu card antes.", perfil_incompleto: "Complete o seu card antes." }[r.motivo] || "Não deu para publicar.", "erro");
           return;
         }
         somEnvio();
         fecharFolha();
+        toast("Aviso publicado na mesa.");
         await carregar();
       } catch (err) {
-        status.textContent = mensagemErro(err);
+        dizer(status, mensagemErro(err), "erro");
       } finally {
         enviar.disabled = false;
       }

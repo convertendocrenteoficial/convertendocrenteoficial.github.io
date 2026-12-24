@@ -4,6 +4,7 @@
 import { LENTES, lenteDe } from "./perfil-dados.js";
 import { AREAS, CANAIS, TIPOS_INDICACAO, api, el, local, mensagemErro, opcoes } from "./agora-dados.js";
 import { abrirCard, abrirFolha } from "./agora-card.js";
+import { somDesfazer } from "./agora-sons.js";
 import { abrirLuz, foto } from "./agora-fotos.js";
 import { radarExemplo } from "./agora-exemplos.js";
 import { CATEGORIAS } from "./agora-mesa.js";
@@ -61,6 +62,7 @@ function desenhar(d, exemplo) {
       : el("p", { class: "ag-nota", text: "A tabela aparece quando houver cards ativos." })),
     secao("Mapa de Demandas", el("div", { class: "ag-selects" }, busca, tipo, area), lista),
     secao("Cidades abertas a encontro", d.cidades.length ? el("ol", { class: "ag-cidades" }, d.cidades.map((c) => el("li", {}, el("span", { text: local(c) }), el("strong", { text: String(c.n) })))) : el("p", { class: "ag-nota", text: "Ninguém marcou “Conhecer gente da minha cidade” ainda." })),
+    exemplo ? null : secao("Denúncias", denuncias()),
     exemplo ? null : secao("Fotos dos cards", fotosDosCards()),
     d.ocultos.length
       ? secao("Ocultos pela moderação", el("ul", { class: "ag-demandas" }, d.ocultos.map((o) => el("li", {}, el("p", { text: o.nome }), el("button", {
@@ -112,7 +114,7 @@ function pulso() {
         return el("li", {}, el("small", { text: `${CATEGORIAS[p.category]} · ${p.nome}` }), el("p", { text: p.content }),
           el("button", { type: "button", class: "ag-link", text: "Encerrar aviso", onClick: (e) => {
             if (!certeza) return void ((certeza = true), (e.currentTarget.textContent = "Confirmar: encerrar"));
-            api.mesaEncerrar(p.id).then(() => (dispatchEvent(new CustomEvent("cc-agora-mudou")), carregar()), (err) => caixa.append(el("p", { class: "ag-nota", text: mensagemErro(err) })));
+            api.mesaEncerrar(p.id).then(() => (somDesfazer(), dispatchEvent(new CustomEvent("cc-agora-mudou")), carregar()), (err) => caixa.append(el("p", { class: "ag-nota", text: mensagemErro(err) })));
           } }));
       })));
   }, (err) => caixa.replaceChildren(el("p", { class: "ag-nota", text: mensagemErro(err) })));
@@ -121,6 +123,19 @@ function pulso() {
 }
 
 /* ---------- Fotos: só baixam quando a administração pede ---------- */
+function denuncias() {
+  const caixa = el("div", { class: "ag-opcoes" }, el("p", { class: "ag-nota", text: "Abrindo…" }));
+  const nota = (t) => el("p", { class: "ag-nota", text: t });
+  const desenhar = () => api.denunciasAdmin().then((l) => {
+    caixa.replaceChildren(...(l?.length ? l.map((d) => el("div", { class: "ag-grupo" },
+      el("button", { type: "button", class: "ag-link", text: `${d.alvo}${d.oculto ? " (oculto)" : ""} · por ${d.autor}`, onClick: () => abrirCard(d.card_id, "", abrirRadar) }),
+      el("p", { class: "ag-texto", text: d.motivo }),
+      d.trecho ? el("blockquote", { class: "ag-citado", text: d.trecho }) : null,
+      el("button", { type: "button", class: "ag-bt-2", text: "Marcar como revista", onClick: () => api.resolverDenuncia(d.id).then(() => (somDesfazer(), desenhar()), (e) => caixa.append(nota(mensagemErro(e)))) }))) : [nota("Nenhuma denúncia em aberto.")]));
+  }, (e) => caixa.replaceChildren(nota(mensagemErro(e))));
+  desenhar();
+  return caixa;
+}
 function fotosDosCards() {
   const caixa = el("div", { class: "ag-radar-fotos" });
   const status = el("p", { class: "ag-status", role: "status" });

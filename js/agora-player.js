@@ -12,9 +12,12 @@ const TELA = '<rect x="4" y="5" width="16" height="14" rx="2"/><path d="M8 5v14M
 const NOTA = '<path d="M9 18V5l10-2v13"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="16.5" cy="16" r="2.5"/>';
 
 let parar = null; // encerra quem está tocando
+let tocando = null; // áudio tocando ou player de fora aberto: os efeitos da tela se calam
+export const midiaTocando = () => Boolean(tocando);
 export function pararMidia() {
   parar?.();
   parar = null;
+  tocando = null;
 }
 
 const dois = (n) => String(Math.floor(n)).padStart(2, "0");
@@ -54,8 +57,9 @@ function audio(meta, url) {
       marca.textContent = `${tempo(som.currentTime)} / ${tempo(som.duration)}`;
     });
     som.addEventListener("loadedmetadata", () => (barra.disabled = !Number.isFinite(som.duration)));
-    som.addEventListener("play", () => pintar(true));
-    som.addEventListener("pause", () => pintar(false));
+    const este = som;
+    som.addEventListener("play", () => ((tocando = este), pintar(true)));
+    som.addEventListener("pause", () => (tocando === este && (tocando = null), pintar(false)));
     som.addEventListener("error", () => (marca.textContent = "Não tocou. Use o link."));
   };
   botao.addEventListener("click", () => {
@@ -74,6 +78,7 @@ function embutido(meta, url, titulo) {
   const palco = el("div", { class: "ag-embed", hidden: true });
   const botao = el("button", { type: "button", class: "ag-play", "aria-label": `Tocar no ${meta.provider === "spotify" ? "Spotify" : "YouTube"}` }, icone(PLAY));
   const fechar = () => {
+    if (tocando === palco) tocando = null;
     palco.replaceChildren();
     palco.hidden = true;
     botao.hidden = false;
@@ -81,11 +86,12 @@ function embutido(meta, url, titulo) {
   botao.addEventListener("click", () => {
     pararMidia();
     const video = meta.provider === "youtube";
-    palco.className = `ag-embed ${video ? "video" : /\/(track|episode)\//.test(url) ? "faixa" : "lista"}`;
+    palco.className = `ag-embed ag-embed-${video ? "video" : /\/(track|episode)\//.test(url) ? "faixa" : "lista"}`;
     palco.replaceChildren(el("iframe", { src: video ? `${url}?autoplay=1&rel=0&playsinline=1` : url, title: titulo, allow: "autoplay; encrypted-media; fullscreen", loading: "lazy", referrerpolicy: "strict-origin-when-cross-origin" }));
     palco.hidden = false;
     botao.hidden = true;
     parar = fechar;
+    tocando = palco; // Spotify e YouTube não contam quando pausam: enquanto o player estiver aberto, silêncio
   });
   return { botao, palco };
 }

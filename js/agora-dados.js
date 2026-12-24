@@ -181,6 +181,14 @@ export const api = {
   mesa: () => rpc("agora_mesa_listar"),
   mesaPublicar: (categoria, texto, naCidade) => rpc("agora_mesa_publicar", { p_categoria: categoria, p_texto: texto, p_na_cidade: naCidade }),
   mesaEncerrar: (id) => rpc("agora_mesa_encerrar", { p_id: id }),
+  presenca: () => rpc("agora_presenca"),
+  encerrarCanal: (card) => rpc("agora_encerrar_canal", { p_card: card }),
+  bloquear: (card) => rpc("agora_bloquear", { p_card: card }),
+  desbloquear: (card) => rpc("agora_desbloquear", { p_card: card }),
+  bloqueados: () => rpc("agora_bloqueados"),
+  denunciar: (card, motivo, mesa = null) => rpc("agora_denunciar", { p_card: card, p_motivo: motivo, p_mesa: mesa }),
+  denunciasAdmin: () => rpc("admin_agora_denuncias"),
+  resolverDenuncia: (id) => rpc("admin_agora_resolver_denuncia", { p_id: id }),
   quorunsAdmin: () => rpc("admin_get_city_quorums"),
   niveisAdmin: () => rpc("admin_agora_niveis"),
   removerFoto: async (card, path) => {
@@ -302,6 +310,9 @@ const ENSAIO = {
     return p_faixa;
   },
   admin_agora_formatos: async () => [],
+  agora_presenca: async () => {},
+  agora_bloqueados: async () => [],
+  admin_agora_denuncias: async () => [],
   get_agora_weekly_pairs: async () => [],
   agora_leituras: async () => [],
   async agora_mesa_listar() {

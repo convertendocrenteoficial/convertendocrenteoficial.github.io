@@ -4,7 +4,9 @@
 import { api, el, icone, mensagemErro } from "./agora-dados.js";
 import { apagarArquivos, comprimir, enderecoDaFoto, enviar } from "./agora-midia.js";
 import { iniciais } from "./perfil-dados.js";
-import { somFoto } from "./agora-sons.js";
+import { somDesfazer, somFolha, somToqueLeve } from "./agora-sons.js";
+import { dizer, fecharAvisoDe, toast } from "./agora-aviso.js";
+import { mudou } from "./agora-card.js";
 
 const MAX = 6;
 const X = '<path d="M6 6l12 12M18 6 6 18"/>';
@@ -71,9 +73,10 @@ export function abrirLuz(fotos, inicio, dono) {
     if (passo) e.preventDefault(), ir(i + passo);
   });
   const girou = new ResizeObserver(() => ir(i, false));
-  luz.addEventListener("close", () => (girou.disconnect(), luz.remove()));
+  luz.addEventListener("close", () => (girou.disconnect(), luz.remove(), somFolha(false)));
   document.body.append(luz);
   luz.showModal();
+  somFolha(true);
   pintar();
   ir(i, false);
   girou.observe(trilho);
@@ -106,7 +109,15 @@ function editorAvatar(perfil, card, aoMudar) {
   const status = linhaStatus();
   const roda = el("button", { type: "button", class: "ag-perfil-foto", "aria-label": "Trocar foto de perfil", onClick: () => entrada.click() });
   const trocar = el("button", { type: "button", class: "ag-bt-2", onClick: () => entrada.click() });
-  const remover = el("button", { type: "button", class: "ag-bt-2", text: "Remover", onClick: () => gravar(null, true, "Foto removida.") });
+  const remover = el("button", { type: "button", class: "ag-bt-2", text: "Remover", onClick: () => {
+    // dois toques: apagar a foto própria não tem volta
+    if (remover.textContent === "Remover" && propria) {
+      remover.textContent = "Confirmar";
+      return void setTimeout(() => (remover.textContent = "Remover"), 3000);
+    }
+    remover.textContent = "Remover";
+    gravar(null, true, "Foto removida.");
+  } });
   const daConta = el("button", { type: "button", class: "ag-link", text: "Usar a foto da minha conta", onClick: () => gravar(null, false, "Foto da conta de volta.") });
   const entrada = seletor(false, ([arquivo]) => gravar(arquivo, false, "Foto de perfil salva."));
   const pintar = () => {
@@ -129,12 +140,12 @@ function editorAvatar(perfil, card, aoMudar) {
       const { antigo } = await api.salvarAvatar(novo, ocultar);
       [propria, oculta] = [novo, ocultar];
       if (antigo) limparDepois([antigo]);
-      somFoto(Boolean(arquivo));
-      status.textContent = aviso;
-      dispatchEvent(new CustomEvent("cc-agora-mudou"));
+      (arquivo || !ocultar ? somToqueLeve : somDesfazer)();
+      dizer(status, aviso, "ok");
+      mudou();
     } catch (err) {
       if (novo) limparDepois([novo]);
-      status.textContent = mensagemErro(err);
+      dizer(status, mensagemErro(err), "erro");
     } finally {
       for (const b of botoes) b.disabled = false;
       roda.classList.remove("enviando");
@@ -206,6 +217,7 @@ function editorGaleria(inicial) {
   const miniatura = (path) => minis.get(path) || minis.set(path, foto(path, "")).get(path);
 
   async function adicionar(arquivos) {
+    fecharAvisoDe(document.body); // conclui uma remoção pendente antes de mexer na galeria
     const vagas = MAX - fotos.length - enviando;
     const lote = arquivos.slice(0, vagas);
     const avisos = arquivos.length > vagas ? [`A galeria vai até ${MAX} fotos: ${lote.length === 1 ? "entrou só a primeira" : `entraram as ${lote.length} primeiras`}.`] : [];
@@ -221,7 +233,7 @@ function editorGaleria(inicial) {
         path = await enviar(await comprimir(arquivo, "g"), "g");
         fotos = await gravar("adicionar", path);
         entrou++;
-        somFoto(true);
+        somToqueLeve();
       } catch (err) {
         if (path) limparDepois([path]);
         avisos.push(mensagemErro(err));
@@ -230,26 +242,40 @@ function editorGaleria(inicial) {
       pintar();
     }
     if (entrou) avisos.unshift(entrou > 1 ? `${entrou} fotos salvas. Toque em uma para escrever a legenda.` : "Foto salva. Toque nela para escrever a legenda.");
-    status.textContent = [...new Set(avisos)].join(" ");
+    dizer(status, [...new Set(avisos)].join(" "), entrou === lote.length && arquivos.length <= vagas ? "ok" : "erro");
   }
-  async function remover(path) {
-    const antes = fotos;
+  // Some da grade na hora; só é apagada do armazenamento depois de 4 s sem "Desfazer" (ou ao fechar a folha).
+  function remover(path) {
+    const posicao = fotos.findIndex((f) => f.path === path);
+    const tirada = fotos[posicao];
     fotos = fotos.filter((f) => f.path !== path);
     if (pendente === path) pendente = null;
     if (marcada === path) selecionar(null);
     pintar();
-    somFoto(false);
-    try {
-      fotos = await gravar("remover", path);
-      status.textContent = "Foto removida.";
-      limparDepois([path]);
-    } catch (err) {
-      fotos = antes;
-      status.textContent = mensagemErro(err);
-    }
-    pintar();
+    somDesfazer();
+    toast("Foto removida.", {
+      acao: "Desfazer",
+      aoAgir: () => {
+        fotos = [...fotos];
+        fotos.splice(posicao, 0, tirada);
+        somToqueLeve();
+        pintar();
+      },
+      aoSair: async () => {
+        try {
+          await gravar("remover", path); // a lista local já está certa (pode haver outra remoção em espera)
+          limparDepois([path]);
+        } catch (err) {
+          fotos = [...fotos];
+          fotos.splice(posicao, 0, tirada);
+          dizer(status, mensagemErro(err), "erro");
+        }
+        pintar();
+      },
+    });
   }
   async function reordenar(passo) {
+    fecharAvisoDe(document.body);
     const path = marcada;
     const de = fotos.findIndex((f) => f.path === path);
     const para = de + passo;
@@ -257,12 +283,13 @@ function editorGaleria(inicial) {
     const antes = fotos;
     fotos = [...fotos];
     fotos.splice(para, 0, ...fotos.splice(de, 1));
+    somToqueLeve();
     pintar();
     try {
       await gravar("mover", path, { posicao: para });
     } catch (err) {
       fotos = antes;
-      status.textContent = mensagemErro(err);
+      dizer(status, mensagemErro(err), "erro");
       pintar();
     }
   }
@@ -279,9 +306,9 @@ function editorGaleria(inicial) {
       const f = fotos.find((x) => x.path === path);
       if (f) f.caption = nova.find((x) => x.path === path)?.caption ?? null;
       if (legendas.get(path) === texto) legendas.delete(path);
-      status.textContent = "Legenda salva.";
+      dizer(status, "Legenda salva.", "ok");
     } catch (err) {
-      status.textContent = mensagemErro(err);
+      dizer(status, mensagemErro(err), "erro");
     }
   };
   legenda.addEventListener("input", () => {

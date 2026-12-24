@@ -79,6 +79,14 @@ export async function apagarTodas() {
 }
 
 const prontas = new Map(); // caminho -> promessa do endereço local
+/** Libera a memória das fotos de galeria quando a folha fecha (a foto de perfil continua, por estar na lista). */
+export function soltarFotos() {
+  for (const [caminho, endereco] of prontas) {
+    if (!caminho.includes("/g-")) continue;
+    prontas.delete(caminho);
+    endereco.then((u) => URL.revokeObjectURL(u), () => {});
+  }
+}
 const ehDireto = (c) => /^(https:\/\/|blob:|data:image\/)/i.test(c);
 
 /** Endereço que um <img> consegue abrir: foto da conta (https), prévia, ou arquivo do bucket baixado com o login. */

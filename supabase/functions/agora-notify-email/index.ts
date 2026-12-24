@@ -14,12 +14,12 @@ const responder = (corpo: unknown, status = 200) =>
   new Response(JSON.stringify(corpo), { status, headers: { "Content-Type": "application/json" } });
 
 function html(frase: string): string {
-  return `<div style="background:#0d0c0b;padding:32px 20px;font-family:Arial,sans-serif">
+  return `<div style="background:#080D19;padding:32px 20px;font-family:Arial,sans-serif">
   <div style="max-width:440px;margin:0 auto">
-    <p style="color:#d99a3d;font-size:13px;letter-spacing:2px;margin:0 0 20px">ÁGORA</p>
-    <p style="color:#ece7df;font-size:17px;line-height:1.5;margin:0 0 28px">${frase}</p>
-    <a href="${SITE}" style="background:#d99a3d;color:#0d0c0b;padding:12px 20px;border-radius:6px;text-decoration:none;font-weight:bold">Abrir a Ágora</a>
-    <p style="color:#8a847b;font-size:12px;margin:32px 0 0">Você recebeu este aviso porque tem um card na Ágora.</p>
+    <p style="color:#D9A441;font-size:13px;letter-spacing:2px;margin:0 0 20px">ÁGORA</p>
+    <p style="color:#F5F2EC;font-size:17px;line-height:1.5;margin:0 0 28px">${frase}</p>
+    <a href="${SITE}" style="background:#D9A441;color:#080D19;padding:12px 20px;border-radius:6px;text-decoration:none;font-weight:bold">Abrir a Ágora</a>
+    <p style="color:#A9B0C0;font-size:12px;margin:32px 0 0">Você recebeu este aviso porque tem um card na Ágora.</p>
   </div>
 </div>`;
 }
