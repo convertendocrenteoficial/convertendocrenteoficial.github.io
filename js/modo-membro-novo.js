@@ -7,6 +7,7 @@
 // - As chaves do localStorage que contam a jornada neste aparelho (tour visto, progresso, preferências) são
 //   desviadas para o ensaio. As de verdade não são lidas, mudadas nem apagadas.
 // - O papel vira "membro" (js/auth.js), então as telas de admin somem.
+// "Ver só o tour" (soTour) liga o mesmo modo, mas fechar o tour já encerra tudo e volta ao Meu Perfil.
 // Sair, encerrar a sessão ou fechar o app descarta o ensaio e tudo volta a ser como era.
 //
 // Tabela que não estiver em COMPARTILHADAS cai no ensaio: uma tabela nova nunca é gravada por engano.
@@ -35,6 +36,8 @@ function limparSessao() {
 }
 
 export const modoMembroNovo = () => Boolean(lerEnsaio());
+/** O admin pediu só o tour de início? (js/conteudos-membros.js) */
+export const modoSoTour = () => Boolean(lerEnsaio()?.soTour);
 
 /* ---------- localStorage desviado ---------- */
 for (const metodo of Object.keys(nativo)) {
@@ -46,27 +49,33 @@ for (const metodo of Object.keys(nativo)) {
 }
 
 /* ---------- liga, recomeça e desliga ---------- */
-function comecar({ uid, turma }) {
+function comecar({ uid, turma, soTour = false }) {
   limparSessao();
   const agora = new Date().toISOString();
   const tabelas = {
     turma_membros: [{ id: 1, user_id: uid, turma_id: turma.id, status: "aprovada", created_at: agora, turmas: { nome: turma.nome, slug: turma.slug } }],
   };
-  gravarEnsaio({ uid, turma, tabelas });
+  gravarEnsaio({ uid, turma, soTour, tabelas });
   location.replace("conteudos.html"); // onde o membro cai depois de entrar
 }
 
 /** Liga o modo. `client` é o cliente real, usado só para ler qual é a turma aberta. */
-export async function iniciarModoMembroNovo(client, uid) {
+export async function iniciarModoMembroNovo(client, uid, { soTour = false } = {}) {
   const { data, error } = await client.from("turmas").select("id, slug, nome").eq("ativa", true).order("ordem", { ascending: true }).limit(1);
   if (error) throw error;
   if (!data?.length) throw new Error("Nenhuma turma ativa.");
-  comecar({ uid, turma: data[0] });
+  comecar({ uid, turma: data[0], soTour });
 }
 
 export function encerrarModoMembroNovo() {
   limparSessao();
   document.querySelector(".modo-novo")?.remove();
+}
+
+/** Encerra o modo e volta ao cartão do admin, em Meu Perfil > Conta. */
+export function sairDoModo() {
+  encerrarModoMembroNovo();
+  location.replace("meu-perfil.html#conta");
 }
 
 /**
@@ -105,10 +114,7 @@ function mostrarFaixa() {
       const e = lerEnsaio();
       if (e) comecar(e);
     }),
-    botao("Sair", () => {
-      encerrarModoMembroNovo();
-      location.replace("meu-perfil.html#conta");
-    })
+    botao("Sair", sairDoModo)
   );
   document.body.append(faixa);
 }

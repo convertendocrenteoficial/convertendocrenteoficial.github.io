@@ -1,5 +1,5 @@
 // Tour guiado do primeiro acesso (PR F). Só front-end: nada aqui lê ou grava no banco.
-//   Ato 1 (intro):  6 passos, para quem ainda não concluiu a Anamnese (Conteúdos e Meu Perfil).
+//   Ato 1 (intro):  7 passos, para quem ainda não concluiu a Anamnese (Conteúdos e Meu Perfil).
 //   Ato 2 (perfil): 4 passos, na primeira abertura do Meu Perfil depois da Anamnese, com a revelação do Selo.
 // O visto fica neste aparelho (localStorage). Para testar na hora: ?tour=intro e ?tour=perfil.
 //
@@ -47,39 +47,45 @@ const aba = (id) => `.app-tabs a[data-destino="${id}"]`;
 const PASSOS = {
   intro: [
     {
-      kicker: "Bem-vindo ao Fruto · 1/6",
+      kicker: "Bem-vindo ao Fruto · 1/7",
       titulo: "Aqui você não assiste passivamente. Você testa o próprio critério.",
-      texto: "Em 30 segundos, veja como os 4 espaços do app se conectam — e como desbloquear seu Perfil completo e o Selo de Verificado.",
+      texto: "Em 30 segundos, veja como os 5 espaços do app se conectam — e como desbloquear seu Perfil completo e o Selo de Verificado.",
       cta: "Ver o mapa",
       somDoCta: somAcao,
     },
     {
       alvo: aba("acervo"),
-      kicker: "Passo 2/6 · Onde começa",
+      kicker: "Passo 2/7 · Onde começa",
       titulo: "Biblioteca: fricção sem spoiler",
       texto: "Aqui ficam os debates e vídeos com pausas estratégicas. Antes da conclusão, o app pausa para você testar sua própria leitura no escuro — e flagrar o piloto automático.",
     },
     {
       alvo: aba("cofre"),
-      kicker: "Passo 3/6 · Registro",
+      kicker: "Passo 3/7 · Registro",
       titulo: "Caderno & Cofre: travas contra o autoengano",
       texto: "O cérebro adora fingir que \"sempre pensou assim\". Aqui ficam suas anotações e o Cofre com suas convicções trancadas — para comparar o que você defendia no Dia 1 com o que sustenta depois.",
     },
     {
       alvo: aba("regua"),
-      kicker: "Passo 4/6 · Evolução",
+      kicker: "Passo 4/7 · Evolução",
       titulo: "Régua: espelho, não nota escolar",
       texto: "Sem ranking nem competição. A Régua acompanha 5 critérios independentes, sua cadência de 12 semanas, os Selos de exploração e as Expedições de Fricção.",
     },
     {
+      alvo: aba("agora"),
+      kicker: "Passo 5/7 · Encontro",
+      titulo: "Ágora: as lentes frente a frente",
+      texto: "Aqui você encontra os outros membros pela lente de cada um. Dá para explorar os cards, marcar Afinidade e puxar um fio de conversa. Você só aparece para os outros se ativar o seu card.",
+    },
+    {
       alvo: aba("perfil"),
-      kicker: "Passo 5/6 · A engrenagem",
+      kicker: "Passo 6/7 · A engrenagem",
       titulo: "Perfil: onde tudo se conecta",
       texto: "Debater na Biblioteca gera Sementes (seu voto nas pautas), a constância move seu Ciclo de 90 dias, os marcos destravam Selos e revisar certezas avança o Protocolo.",
     },
     {
       climax: true,
-      kicker: "Seu ponto de partida · 6/6",
+      kicker: "Seu ponto de partida · 7/7",
       titulo: "Falta só calibrar a sua Lente.",
       texto: "A Anamnese do Ciclo 1 leva cerca de 3 minutos. Ela cruza como você se avalia com a sua leitura na prática — e desbloqueia seu Perfil personalizado:",
       chips: [
