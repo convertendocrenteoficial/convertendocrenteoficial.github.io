@@ -12,8 +12,8 @@ export function somFiltro() {
   });
 }
 
-/** "Ressoou": um tom só, quente, com a quinta por baixo (~420 ms). */
-export function somRessoou() {
+/** "Afinidade": um tom só, quente, com a quinta por baixo (~420 ms). */
+export function somAfinidade() {
   sintetizar((tom) => {
     tom({ freq: 293.66, dur: 0.42, vol: 0.045, ataque: 0.018 });
     tom({ freq: 440, dur: 0.34, vol: 0.02, ataque: 0.024 });
@@ -35,7 +35,7 @@ export function somFoto(entrou) {
   });
 }
 
-/** Identificação mútua: acorde aberto e suave (~1,3 s). */
+/** Afinidade mútua: acorde aberto e suave (~1,3 s). */
 export function somMutuo() {
   sintetizar((tom) => {
     [220, 329.63, 493.88].forEach((freq, i) => tom({ freq, dur: 1.3 - i * 0.15, vol: 0.026, ataque: 0.05, ini: i * 0.07 }));

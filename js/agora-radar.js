@@ -2,10 +2,11 @@
 // Não traz contatos, texto de fio nem quem marcou quem.
 
 import { LENTES, lenteDe } from "./perfil-dados.js";
-import { AREAS, api, el, local, mensagemErro, opcoes } from "./agora-dados.js";
+import { AREAS, CANAIS, api, el, local, mensagemErro, opcoes } from "./agora-dados.js";
 import { abrirCard, abrirFolha } from "./agora-card.js";
 import { abrirLuz, foto } from "./agora-fotos.js";
 import { radarExemplo } from "./agora-exemplos.js";
+import { CATEGORIAS } from "./agora-mesa.js";
 
 const nomeArea = (a) => AREAS[a] || "Sem área";
 const pct = (a, b) => (b ? `${Math.round((a / b) * 100)}%` : "–");
@@ -48,8 +49,10 @@ function desenhar(d, exemplo) {
   abrirFolha(
     "Radar",
     exemplo ? el("p", { class: "ag-mutuo", text: "Dados de exemplo. Nada aqui é real." }) : null,
-    el("div", { class: "ag-kpis" }, kpi(k.cards_ativos, "cards ativos"), kpi(pct(k.cards_ativos, k.aptos), `ativaram, de ${k.aptos} aptos`), kpi(k.ressonancias, "ressonâncias"),
+    el("div", { class: "ag-kpis" }, kpi(k.cards_ativos, "cards ativos"), kpi(pct(k.cards_ativos, k.aptos), `ativaram, de ${k.aptos} aptos`), kpi(k.ressonancias, "afinidades"),
       kpi(`${k.fios_aceitos}/${k.fios_enviados}`, "fios aceitos"), kpi(k.indicacoes, "indicações")),
+    exemplo ? null : secao("Quórum de Cidades (intenção presencial)", quoruns()),
+    exemplo ? null : secao("Pulso da Mesa Aberta & Níveis", pulso()),
     secao("Filósofo × Área", areas.length
       ? el("div", { class: "ag-rola", tabindex: "0", role: "region", "aria-label": "Tabela de filósofos por área" }, el("table", { class: "ag-matriz" },
           el("thead", {}, el("tr", {}, el("th", { scope: "col", text: "Lente" }), areas.map((a) => el("th", { scope: "col", text: nomeArea(a) })))),
@@ -69,6 +72,40 @@ function desenhar(d, exemplo) {
       ? el("button", { type: "button", class: "ag-bt-2", text: "Voltar aos dados reais", onClick: abrirRadar })
       : el("div", { class: "ag-dupla-bt" }, el("button", { type: "button", class: "ag-bt", text: "Baixar CSV", onClick: () => baixar(csv(d), "csv", "text/csv") }), el("button", { type: "button", class: "ag-bt-2", text: "Baixar JSON", onClick: () => baixar(JSON.stringify(resumo(d), null, 2), "json", "application/json") }), verExemplo())
   );
+}
+
+/* ---------- Quórum por cidade ---------- */
+function quoruns() {
+  const caixa = el("div", { class: "ag-quoruns" }, el("p", { class: "ag-nota", text: "Abrindo…" }));
+  api.quorunsAdmin().then((cidades) => {
+    caixa.replaceChildren(...(cidades.length ? cidades.map((c) =>
+      el("details", { class: c.quorum_reached ? "aceso" : null },
+        el("summary", {}, el("span", { text: c.city_display }), el("strong", { text: `${c.count_opt_in}/5` }), c.quorum_reached ? el("em", { text: "Quórum" }) : null,
+          el("progress", { max: "5", value: String(Math.min(5, c.count_opt_in)), "aria-label": `${c.count_opt_in} de 5` })),
+        el("ul", { class: "ag-demandas" }, c.membros.map((m) => el("li", {},
+          el("button", { type: "button", class: "ag-link", text: [m.nome, lenteDe(m.filosofo)?.nome].filter(Boolean).join(" · "), onClick: () => abrirCard(m.card_id) }),
+          el("div", { class: "ag-contatos" }, Object.entries(m.contatos).map(([k, v]) => el("a", { class: "ag-contato", href: CANAIS[k].link(v), target: "_blank", rel: "noopener noreferrer", text: CANAIS[k].t }))))))))
+      : [el("p", { class: "ag-nota", text: "Ninguém marcou “Topo” ainda." })]));
+  }, (err) => caixa.replaceChildren(el("p", { class: "ag-nota", text: mensagemErro(err) })));
+  return caixa;
+}
+/* ---------- Níveis e avisos da Mesa ---------- */
+function pulso() {
+  const caixa = el("div", {}, el("p", { class: "ag-nota", text: "Abrindo…" }));
+  const carregar = () => Promise.all([api.niveisAdmin(), api.mesa()]).then(([n, posts]) => {
+    caixa.replaceChildren(
+      el("div", { class: "ag-kpis" }, ...[[n.nivel1, "no Nível 1"], [n.nivel2, "no Nível 2"], [posts.length, "avisos ativos"]].map(([v, t]) => el("div", { class: "ag-kpi" }, el("strong", { text: String(v) }), el("span", { text: t })))),
+      el("ul", { class: "ag-demandas" }, posts.map((p) => {
+        let certeza = false;
+        return el("li", {}, el("small", { text: `${CATEGORIAS[p.category]} · ${p.nome}` }), el("p", { text: p.content }),
+          el("button", { type: "button", class: "ag-link", text: "Encerrar aviso", onClick: (e) => {
+            if (!certeza) return void ((certeza = true), (e.currentTarget.textContent = "Confirmar: encerrar"));
+            api.mesaEncerrar(p.id).then(() => (dispatchEvent(new CustomEvent("cc-agora-mudou")), carregar()), (err) => caixa.append(el("p", { class: "ag-nota", text: mensagemErro(err) })));
+          } }));
+      })));
+  }, (err) => caixa.replaceChildren(el("p", { class: "ag-nota", text: mensagemErro(err) })));
+  carregar();
+  return caixa;
 }
 
 /* ---------- Fotos: só baixam quando a administração pede ---------- */

@@ -24,7 +24,7 @@ export const FRASES = { digerindo: "O que tô digerindo nessa fase", quase_nao_c
 export const REFERENCIAS = { livro: "Livro", musica: "Música", filme: "Filme" };
 export const TIPOS_INDICACAO = { livro: "Livro", musica: "Música", filme: "Filme", texto: "Texto" };
 export const MOTIVOS = { visao: "Pela visão", trabalho: "Pelo trabalho", repertorio: "Pelo repertório", momento: "Pelo momento" };
-export const ANCORAS = { trabalho: "Sobre seu trabalho", busca: "Sobre o que busca", referencia: "Sobre essa referência", momento: "Sobre o momento", fotos: "Sobre suas fotos / recortes" };
+export const ANCORAS = { trabalho: "Sobre seu trabalho", busca: "Sobre o que busca", referencia: "Sobre essa referência", momento: "Sobre o momento", fotos: "Sobre suas fotos / recortes", mesa: "Sobre o seu aviso na Mesa" };
 export const NIVEIS = { mutual_only: "Canal aberto", public: "Aberto no card", hidden: "Oculto" };
 export const CANAIS = {
   whatsapp: { t: "WhatsApp", dica: "DDD e número", link: (v) => `https://wa.me/${v}` },
@@ -135,6 +135,15 @@ export const api = {
   moderar: (tipo, id, ocultar) => rpc("agora_moderar", { p_tipo: tipo, p_id: id, p_ocultar: ocultar }),
   radar: () => rpc("agora_radar"),
   fotosAdmin: () => rpc("agora_fotos_admin"),
+  preferencias: ({ encontro = null, email = null, leitura = null } = {}) => rpc("agora_preferencias", { p_encontro: encontro, p_email: email, p_leitura: leitura }),
+  quorum: () => rpc("get_agora_city_quorum"),
+  pares: () => rpc("get_agora_weekly_pairs"),
+  leituras: () => rpc("agora_leituras"),
+  mesa: () => rpc("agora_mesa_listar"),
+  mesaPublicar: (categoria, texto, naCidade) => rpc("agora_mesa_publicar", { p_categoria: categoria, p_texto: texto, p_na_cidade: naCidade }),
+  mesaEncerrar: (id) => rpc("agora_mesa_encerrar", { p_id: id }),
+  quorunsAdmin: () => rpc("admin_get_city_quorums"),
+  niveisAdmin: () => rpc("admin_agora_niveis"),
   removerFoto: async (card, path) => {
     await rpc("agora_remover_foto", { p_card: card, p_path: path }); // já some para todo mundo
     await apagarArquivos([path]);
@@ -190,10 +199,10 @@ const ENSAIO = {
     const abertos = Object.keys(CANAIS).filter((c) => eu[c]).map((c) => ({ canal: c, valor: eu[c], nivel: eu[`${c}_nivel`] }));
     return { ...eu, minha_lente: eu.lente, meu_motivo: null, fio: "nenhum", contatos: { abertos, condicionais: [] } };
   },
-  agora_meu_card: async () => ({ perfil: await perfilEnsaio(), card: { ...lerEnsaio().card, ...fotosEnsaio }, midia: { orfaos: [] } }),
+  agora_meu_card: async () => ({ perfil: await perfilEnsaio(), card: lerEnsaio().card && { ...lerEnsaio().card, ...fotosEnsaio }, midia: { orfaos: [] } }),
   async agora_salvar_card({ p_dados }) {
     const e = lerEnsaio();
-    e.card = { ...p_dados, card_id: e.card?.card_id || crypto.randomUUID() };
+    e.card = { ...e.card, ...p_dados, card_id: e.card?.card_id || crypto.randomUUID() };
     gravarEnsaio(e);
     return ENSAIO.agora_meu_card();
   },
@@ -227,4 +236,37 @@ const ENSAIO = {
   },
   agora_caixa: async () => ({ ressonancias: [], fios: [], enviados: [], indicacoes: [] }),
   agora_marcar_lidos: async () => {},
+  async agora_preferencias({ p_encontro, p_email, p_leitura }) {
+    const e = lerEnsaio();
+    if (!e.card) throw new Error("card_inativo");
+    if (p_encontro != null) e.card.meetup_opt_in = p_encontro;
+    if (p_email != null) e.card.email_notifications = p_email;
+    if (p_leitura != null) e.card.compartilhar_leitura = p_leitura;
+    gravarEnsaio(e);
+  },
+  async get_agora_city_quorum() {
+    const { card } = lerEnsaio();
+    const eu = Boolean(card?.meetup_opt_in);
+    return { city_display: card?.cidade ? local(card) : null, count_opt_in: eu ? 1 : 0, quorum_target: 5, user_opted_in: eu, quorum_reached: false };
+  },
+  get_agora_weekly_pairs: async () => [],
+  agora_leituras: async () => [],
+  async agora_mesa_listar() {
+    const eu = await meuVisivel();
+    const { mesa } = lerEnsaio();
+    return eu && mesa ? [{ ...mesa, card_id: eu.card_id, nome: eu.nome, avatar: eu.avatar, lente: eu.lente, cidade: eu.cidade, uf: eu.uf, e_meu: true }] : [];
+  },
+  async agora_mesa_publicar({ p_categoria, p_texto, p_na_cidade }) {
+    const e = lerEnsaio();
+    if (e.mesa) return { ok: false, motivo: "ja_tem" };
+    e.mesa = { id: "ensaio", category: p_categoria, content: p_texto.trim(), city_normalized: p_na_cidade ? "ensaio" : null, expires_at: new Date(Date.now() + 7 * 864e5).toISOString() };
+    gravarEnsaio(e);
+    return { ok: true };
+  },
+  async agora_mesa_encerrar() {
+    const e = lerEnsaio();
+    delete e.mesa;
+    gravarEnsaio(e);
+    return { ok: true };
+  },
 };
