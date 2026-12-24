@@ -2,14 +2,16 @@
 
 import { calmo, lenteDe, nomeEstagio } from "./perfil-dados.js";
 import {
-  ABERTURAS, ABERTURAS_CURTAS, ANCORAS, AREAS, CANAIS, FRASES, MOTIVOS, NIVEIS, REFERENCIAS, TIPOS_INDICACAO, UFS,
-  api, avatar, avisar, ehAdmin, el, icone, local, mensagemErro, opcoes,
+  ABERTURAS, ABERTURAS_CURTAS, ANCORAS, AREAS, CANAIS, FRASES, MOTIVOS, NIVEIS, REFERENCIAS, UFS,
+  api, avatar, avisar, ehAdmin, el, icone, local, mensagemErro, nomeTipo, opcoes,
 } from "./agora-dados.js";
 import { caixaExemplo } from "./agora-exemplos.js";
 import { abrirAvatar, editorFotos, recortes } from "./agora-fotos.js";
 import { apagarArquivos } from "./agora-midia.js";
 import { comNivel2, entradaRapida } from "./agora-entrada.js";
 import { somAfinidade, somEnvio, somMutuo } from "./agora-sons.js";
+import { campoMusica, formIndicar } from "./agora-indicar.js";
+import { AgoraMediaPlayer, pararMidia } from "./agora-player.js";
 
 const mudou = () => dispatchEvent(new CustomEvent("cc-agora-mudou")); // js/agora.js atualiza o mapa e a lista
 export const selo = () => el("span", { class: "ag-selo-ex", text: "Prévia" });
@@ -39,6 +41,7 @@ export function abrirFolha(titulo, ...conteudo) {
   if (!folha) {
     folha = el("dialog", { class: "ag-folha", "aria-labelledby": "ag-folha-t" });
     folha.addEventListener("close", () => {
+      pararMidia();
       travar(false);
       folha.replaceChildren();
       if (voltarA?.isConnected) voltarA.focus({ preventScroll: true });
@@ -46,6 +49,7 @@ export function abrirFolha(titulo, ...conteudo) {
     folha.addEventListener("click", (e) => e.target === folha && fecharFolha());
     document.body.append(folha);
   }
+  pararMidia();
   const corpo = el("div", { class: "ag-folha-corpo" }, ...conteudo);
   folha.replaceChildren(
     el("div", { class: "ag-folha-topo" }, el("h2", { id: "ag-folha-t", tabindex: "-1", text: titulo }),
@@ -93,6 +97,7 @@ export function frenteDoCard(c, { soFrente = false } = {}) {
     c.mutuo ? el("span", { class: "ag-mutuo-mini", text: "Afinidade mútua" }) : null,
     el("span", { class: "ag-card-topo" }, avatar(c.nome, c.avatar),
       el("span", { class: "ag-card-quem" }, el("strong", { text: c.nome }), el("span", { class: "ag-pilula", text: [l?.nome, nomeEstagio(c.estagio)].filter(Boolean).join(" • ") })),
+      c.tem_musica || c.featured_track ? el("span", { class: "ag-tem-musica", title: "Tem música-tema", "aria-label": "Tem música-tema", role: "img", text: "♪" }) : null,
       c.exemplo ? selo() : c.e_meu && !soFrente ? el("span", { class: "ag-selo-meu", text: "Você" }) : null,
       soFrente ? null : icone(SETA)),
     trabalho ? el("span", { class: "ag-card-trabalho", text: trabalho }) : null,
@@ -163,8 +168,8 @@ function montarCard(c, aviso) {
     bloco("Mente", el("p", { class: "ag-mente" }, el("strong", { text: l?.nome || "" }), ` · ${l?.subtitulo || ""}`), el("p", { text: `O que essa lente treina: ${l?.treina || ""}` }),
       afinidade(c) ? el("p", { class: "ag-afinidade", text: afinidade(c) }) : null),
     pratica.length ? bloco("Prática", el("dl", {}, pratica)) : null,
-    humano.length || c.aberturas?.length
-      ? bloco("Humano", humano.length ? el("dl", {}, humano) : null, c.aberturas?.length ? el("div", { class: "ag-tags" }, c.aberturas.map((a) => el("span", { text: ABERTURAS[a] }))) : null)
+    humano.length || c.aberturas?.length || c.featured_track
+      ? bloco("Humano", humano.length ? el("dl", {}, humano) : null, c.featured_track ? el("div", {}, el("p", { class: "ag-musica-t", text: "Uma música que diz muito sobre mim" }), AgoraMediaPlayer(c.featured_track, { titulo: c.featured_track.title || "Música-tema" })) : null, c.aberturas?.length ? el("div", { class: "ag-tags" }, c.aberturas.map((a) => el("span", { text: ABERTURAS[a] }))) : null)
       : null,
     blocoContatos(c),
     c.e_meu ? el("button", { type: "button", class: "ag-bt", text: "Editar meu card", onClick: abrirMeuCard }) : acoes(c, status),
@@ -228,6 +233,7 @@ function acoes(c, status) {
     b.addEventListener("click", () => {
       const ja = b.getAttribute("aria-expanded") === "true";
       abas.querySelectorAll("button").forEach((x) => x.setAttribute("aria-expanded", "false"));
+      pararMidia();
       painel.replaceChildren();
       status.textContent = "";
       if (ja) return;
@@ -275,21 +281,14 @@ function montarAcao(c, status) {
         nota("É uma nota só. Se for aceita, os contatos com cadeado dos dois se abrem."),
       ];
     },
-    indicar: () => {
-      const tipo = el("select", {}, Object.entries(TIPOS_INDICACAO).map(([v, t]) => el("option", { value: v, text: t })));
-      const titulo = el("input", { type: "text", maxlength: "120" });
-      const porque = campoTexto(140, 2);
-      return [
-        rotulo("Tipo", tipo), rotulo("Título", titulo), rotulo("Por que lembrou desta pessoa (opcional)", porque),
-        acao({ class: "ag-bt", text: "Enviar indicação" }, status, async () => {
-          if (!titulo.value.trim()) return titulo.focus();
-          const r = await api.indicar(c.card_id, tipo.value, titulo.value, porque.value);
-          if (r.ok) somEnvio();
-          status.textContent = r.ok ? `Indicação enviada${depois}.` : RESPOSTA_FIO.limite;
-          if (r.ok) titulo.value = porque.value = "";
-        }),
-      ];
-    },
+    indicar: () => [
+      formIndicar(async (tipo, titulo, porque, meta) => {
+        const r = await api.indicar(c.card_id, tipo, titulo, porque, meta);
+        if (r.ok) somEnvio();
+        status.textContent = r.ok ? `Indicação enviada${depois}.` : RESPOSTA_FIO.limite;
+        return r.ok;
+      }, status),
+    ],
   };
 }
 
@@ -402,6 +401,7 @@ function montarMeuCard({ perfil, card, midia }, recado = "") {
     i.checked = marcada;
     return i;
   };
+  const musica = campoMusica(c.featured_track);
   const porEmail = chave(c.email_notifications !== false);
   const mostrarLeitura = chave(Boolean(c.compartilhar_leitura));
   const linhaChave = (i, titulo, texto) => el("label", { class: "ag-chave" }, i, el("span", {}, el("strong", { text: titulo }), el("small", { text: texto })));
@@ -413,7 +413,7 @@ function montarMeuCard({ perfil, card, midia }, recado = "") {
   });
   const previa = el("div", { class: "ag-previa" });
   let foto = perfil.avatar;
-  const pintar = () => previa.replaceChildren(frenteDoCard({ ...perfil, avatar: foto, ...ler(), e_meu: true }, { soFrente: true }));
+  const pintar = () => previa.replaceChildren(frenteDoCard({ ...perfil, avatar: foto, ...ler(), tem_musica: Boolean(musica.valor()), e_meu: true }, { soFrente: true }));
   // "midia" só vem depois da migration das fotos; sem ela, o editor fica como era.
   const fotos = midia ? editorFotos({ perfil, card, aoMudarAvatar: (a) => ((foto = a), pintar()) }) : [];
   if (midia?.orfaos.length) apagarArquivos(midia.orfaos).catch(() => {});
@@ -432,6 +432,7 @@ function montarMeuCard({ perfil, card, midia }, recado = "") {
     }
     await api.salvar(dados);
     await api.preferencias({ email: porEmail.checked, leitura: mostrarLeitura.checked });
+    if (musica.mudou()) await api.musicaTema(musica.valor());
     somEnvio();
     mudou();
     status.textContent = visivel.checked ? "Salvo. O seu card está na Ágora." : "Salvo. O seu card está guardado e ninguém vê.";
@@ -462,7 +463,7 @@ function montarMeuCard({ perfil, card, midia }, recado = "") {
     grupo("Prática", rotulo("Área", f.area), rotulo("Trabalho ou ocupação", f.profissao), rotulo("Formação e repertório", f.formacao),
       rotulo("Posso ajudar / trocar sobre", f.posso_ajudar), rotulo("Hoje tô buscando / aprendendo", f.buscando)),
     grupo("Humano", el("div", { class: "ag-dupla" }, rotulo("Cidade", f.cidade), rotulo("UF", f.uf)), rotulo("Sua frase", f.frase_tipo), f.frase,
-      el("div", { class: "ag-dupla inversa" }, rotulo("Referência", f.referencia_tipo), rotulo("Diz muito sobre mim", f.referencia)), el("div", { class: "ag-checks", role: "group", "aria-label": "Abertura" }, aberturas)),
+      el("div", { class: "ag-dupla inversa" }, rotulo("Referência", f.referencia_tipo), rotulo("Diz muito sobre mim", f.referencia)), musica.no, el("div", { class: "ag-checks", role: "group", "aria-label": "Abertura" }, aberturas)),
     grupo("Contato", nota("“Canal aberto” libera depois de Afinidade mútua ou de um fio aceito."),
       contatos.map((x) => el("div", { class: "ag-dupla contato" }, rotulo(x.t, x.valor), el("div", { class: "ag-campo" }, x.nivel)))),
     el("label", { class: "ag-chave" }, visivel, el("span", {}, el("strong", { text: "Aparecer na Ágora" }), el("small", { text: "Os membros com acesso aprovado passam a ver o seu card. Você pode desligar quando quiser." }))),
@@ -512,7 +513,8 @@ function montarCaixa(d, exemplo) {
           : el("div", { class: "ag-dupla-bt" }, acao({ class: "ag-bt", text: "Aceitar e liberar contato" }, status, responder(x, true)), acao({ class: "ag-bt-2", text: "Ignorar" }, status, responder(x, false))),
         x.status === "aceito" ? null : nota("Aceitar abre os contatos com cadeado dos dois. Ignorar é silencioso.")))),
     lista("Afinidade", d.ressonancias.map((x) => item(x, MOTIVOS[x.motivo], x.mutuo ? el("p", { class: "ag-mutuo", text: "Afinidade mútua — contato liberado" }) : null))),
-    lista("Indicações para você", d.indicacoes.map((x) => item(x, `${TIPOS_INDICACAO[x.tipo]}: ${x.titulo}`, x.nota ? el("blockquote", { text: x.nota }) : null))),
+    lista("Indicações para você", d.indicacoes.map((x) => item(x, x.media_meta ? nomeTipo(x.tipo) : `${nomeTipo(x.tipo)}: ${x.titulo}`, x.nota ? el("blockquote", { text: x.nota }) : null,
+      x.media_meta ? AgoraMediaPlayer(x.media_meta, { titulo: x.titulo }) : null))),
     lista("Fios que você puxou", d.enviados.map((x) => item(x, `${ANCORAS[x.ancora]} · ${x.status === "aceito" ? "Aceito" : "Enviado"}`, el("blockquote", { text: x.texto }))))
   );
 }

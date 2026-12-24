@@ -2,7 +2,7 @@
 // Não traz contatos, texto de fio nem quem marcou quem.
 
 import { LENTES, lenteDe } from "./perfil-dados.js";
-import { AREAS, CANAIS, api, el, local, mensagemErro, opcoes } from "./agora-dados.js";
+import { AREAS, CANAIS, TIPOS_INDICACAO, api, el, local, mensagemErro, opcoes } from "./agora-dados.js";
 import { abrirCard, abrirFolha } from "./agora-card.js";
 import { abrirLuz, foto } from "./agora-fotos.js";
 import { radarExemplo } from "./agora-exemplos.js";
@@ -53,6 +53,7 @@ function desenhar(d, exemplo) {
       kpi(`${k.fios_aceitos}/${k.fios_enviados}`, "fios aceitos"), kpi(k.indicacoes, "indicações")),
     exemplo ? null : secao("Quórum de Cidades (intenção presencial)", quoruns()),
     exemplo ? null : secao("Pulso da Mesa Aberta & Níveis", pulso()),
+    exemplo ? null : secao("Formatos mais indicados", formatos()),
     secao("Filósofo × Área", areas.length
       ? el("div", { class: "ag-rola", tabindex: "0", role: "region", "aria-label": "Tabela de filósofos por área" }, el("table", { class: "ag-matriz" },
           el("thead", {}, el("tr", {}, el("th", { scope: "col", text: "Lente" }), areas.map((a) => el("th", { scope: "col", text: nomeArea(a) })))),
@@ -72,6 +73,17 @@ function desenhar(d, exemplo) {
       ? el("button", { type: "button", class: "ag-bt-2", text: "Voltar aos dados reais", onClick: abrirRadar })
       : el("div", { class: "ag-dupla-bt" }, el("button", { type: "button", class: "ag-bt", text: "Baixar CSV", onClick: () => baixar(csv(d), "csv", "text/csv") }), el("button", { type: "button", class: "ag-bt-2", text: "Baixar JSON", onClick: () => baixar(JSON.stringify(resumo(d), null, 2), "json", "application/json") }), verExemplo())
   );
+}
+
+/* ---------- Formatos indicados ---------- */
+function formatos() {
+  const caixa = el("div", {}, el("p", { class: "ag-nota", text: "Abrindo…" }));
+  api.formatosAdmin().then((lista) => {
+    const n = Object.fromEntries(lista.map((x) => [x.tipo, x.n]));
+    caixa.replaceChildren(el("ol", { class: "ag-cidades" }, Object.entries(TIPOS_INDICACAO).sort(([a], [b]) => (n[b] || 0) - (n[a] || 0))
+      .map(([v, t]) => el("li", {}, el("span", { text: t }), el("strong", { text: String(n[v] || 0) })))));
+  }, (err) => caixa.replaceChildren(el("p", { class: "ag-nota", text: mensagemErro(err) })));
+  return caixa;
 }
 
 /* ---------- Quórum por cidade ---------- */

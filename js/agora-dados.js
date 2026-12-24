@@ -6,6 +6,7 @@ import { getClient, getState, traduzirErro } from "./auth.js";
 import { modoMembroNovo } from "./modo-membro-novo.js";
 import { iniciais, lenteDe, LENTES } from "./perfil-dados.js";
 import { apagarArquivos, apagarTodas, enderecoDaFoto } from "./agora-midia.js";
+import { buscarApple } from "./agora-itunes.js";
 import { TEXTOS_LENTE, ehExemplo, apiExemplo } from "./agora-exemplos.js";
 
 /* ---------- Listas (os códigos são os mesmos aceitos pelo banco) ---------- */
@@ -22,7 +23,8 @@ export const ABERTURAS_CURTAS = { papo_profundo: "Papo profundo", troca_profissi
 export const UFS = ["AC", "AL", "AP", "AM", "BA", "CE", "DF", "ES", "GO", "MA", "MT", "MS", "MG", "PA", "PB", "PR", "PE", "PI", "RJ", "RN", "RS", "RO", "RR", "SC", "SP", "SE", "TO", "EX"];
 export const FRASES = { digerindo: "O que tô digerindo nessa fase", quase_nao_converso: "O que quase não converso fora daqui" };
 export const REFERENCIAS = { livro: "Livro", musica: "Música", filme: "Filme" };
-export const TIPOS_INDICACAO = { livro: "Livro", musica: "Música", filme: "Filme", texto: "Texto" };
+export const TIPOS_INDICACAO = { livro: "Livro", musica: "Música", filme: "Filme", documentario: "Documentário", podcast: "Podcast", artigo_video: "Artigo / Vídeo" };
+export const nomeTipo = (t) => TIPOS_INDICACAO[t] || TIPOS_INDICACAO.artigo_video; // "texto" e "video" são os antigos
 export const MOTIVOS = { visao: "Pela visão", trabalho: "Pelo trabalho", repertorio: "Pelo repertório", momento: "Pelo momento" };
 export const ANCORAS = { trabalho: "Sobre seu trabalho", busca: "Sobre o que busca", referencia: "Sobre essa referência", momento: "Sobre o momento", fotos: "Sobre suas fotos / recortes", mesa: "Sobre o seu aviso na Mesa" };
 export const NIVEIS = { mutual_only: "Canal aberto", public: "Aberto no card", hidden: "Oculto" };
@@ -75,6 +77,7 @@ const MENSAGENS = {
   card_inativo: "Ative o seu card antes: na Ágora, ninguém aborda escondido.",
   card_indisponivel: "Este card não está mais na Ágora.",
   outra_lente: "Esta pergunta é respondida por quem está nesta lente agora.",
+  musica_invalida: "Esta música não pôde ser salva. Escolha outra ou cole um link do Spotify ou do YouTube.",
   sem_banco: "A Ágora ainda está sendo ligada. Por enquanto, só as prévias funcionam.",
   foto_tipo: "Este arquivo não é uma foto. Escolha uma imagem JPG, PNG, WebP ou HEIC.",
   foto_corrompida: "Não consegui abrir esta foto. O arquivo pode estar corrompido ou em um formato que o seu navegador não lê. Tente outra.",
@@ -109,6 +112,33 @@ async function rpc(nome, args = {}) {
   if (LEITURAS_SEM_BANCO.has(nome)) return ENSAIO[nome](args);
   throw new Error("sem_banco");
 }
+// Música e podcast saem direto do aparelho; livro passa pela Edge Function (a chave do Google fica lá).
+// Qualquer falha vira lista vazia: a pessoa preenche à mão.
+async function buscarMidia(kind, q) {
+  try {
+    if (kind !== "book") return { items: await buscarApple(kind, q) };
+    const { data, error } = await getClient().functions.invoke(`agora-media-search?${new URLSearchParams({ kind, q })}`, { method: "GET" });
+    if (error) throw error;
+    return { items: data?.items || [], aviso: data?.aviso };
+  } catch (_) {
+    return { items: [], aviso: "A busca está fora do ar agora. Preencha à mão ou cole um link." };
+  }
+}
+// Só leitura: os guias da Biblioteca que esta conta já pode ver (quem decide é o banco).
+let guias = null;
+const semAcento = (t) => String(t || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+async function buscarBiblioteca(q) {
+  guias ||= Promise.all([
+    getClient().from("conteudos").select("slug,titulo").eq("publicado", true).eq("tipo", "guia_leitura_ficcao"),
+    getClient().from("conteudos_guias").select("*"),
+  ]).then(([novos, antigos]) => [
+    ...(novos.data || []).map((g) => ({ titulo: g.titulo, slug: g.slug })),
+    ...(antigos.data || []).filter((g) => g.publicado !== false).map((g) => ({ titulo: g.livro || g.titulo, autor: g.autor, slug: g.slug || String(g.id) })),
+  ]);
+  const alvo = semAcento(q);
+  return (await guias).filter((g) => semAcento(`${g.titulo} ${g.autor || ""}`).includes(alvo)).slice(0, 4)
+    .map((g) => ({ provider: "biblioteca", kind: "book", title: g.titulo, subtitle: g.autor || undefined, slug: String(g.slug || "").toLowerCase() }));
+}
 const filtros = (f) => ({ p_area: f.area || null, p_uf: f.uf || null, p_cidade: f.cidade || null, p_abertura: f.abertura || null });
 
 export const api = {
@@ -131,7 +161,11 @@ export const api = {
   ressoar: async (card, motivo) => (ehExemplo(card) ? apiExemplo.ressoar(card, motivo) : rpc("agora_ressoar", { p_card: card, p_motivo: motivo })),
   puxarFio: async (card, ancora, texto) => (ehExemplo(card) ? apiExemplo.puxarFio(card) : rpc("agora_puxar_fio", { p_card: card, p_ancora: ancora, p_texto: texto })),
   responderFio: async (fio, aceitar) => (ehExemplo(fio) ? apiExemplo.responderFio(fio, aceitar) : rpc("agora_responder_fio", { p_fio: fio, p_aceitar: aceitar })),
-  indicar: async (card, tipo, titulo, nota) => (ehExemplo(card) ? { ok: true } : rpc("agora_indicar", { p_card: card, p_tipo: tipo, p_titulo: titulo, p_nota: nota })),
+  indicar: async (card, tipo, titulo, nota, meta = null) => (ehExemplo(card) ? { ok: true } : rpc("agora_indicar", { p_card: card, p_tipo: tipo, p_titulo: titulo, p_nota: nota, ...(meta && { p_meta: meta }) })),
+  musicaTema: (faixa) => rpc("agora_musica_tema", { p_faixa: faixa }),
+  formatosAdmin: () => rpc("admin_agora_formatos"),
+  buscarMidia,
+  buscarBiblioteca,
   moderar: (tipo, id, ocultar) => rpc("agora_moderar", { p_tipo: tipo, p_id: id, p_ocultar: ocultar }),
   radar: () => rpc("agora_radar"),
   fotosAdmin: () => rpc("agora_fotos_admin"),
@@ -249,6 +283,14 @@ const ENSAIO = {
     const eu = Boolean(card?.meetup_opt_in);
     return { city_display: card?.cidade ? local(card) : null, count_opt_in: eu ? 1 : 0, quorum_target: 5, user_opted_in: eu, quorum_reached: false };
   },
+  async agora_musica_tema({ p_faixa }) {
+    const e = lerEnsaio();
+    if (!e.card) throw new Error("card_inativo");
+    e.card.featured_track = p_faixa;
+    gravarEnsaio(e);
+    return p_faixa;
+  },
+  admin_agora_formatos: async () => [],
   get_agora_weekly_pairs: async () => [],
   agora_leituras: async () => [],
   async agora_mesa_listar() {
