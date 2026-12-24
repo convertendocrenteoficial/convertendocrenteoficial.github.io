@@ -98,8 +98,8 @@ const PASSOS = {
       alvo: aba("agora"),
       sala: "agora",
       kicker: "Passo 5/7 · Conexões",
-      titulo: "Ágora: pessoas pelo jeito de pensar",
-      texto: "Veja quem pensa como você, ou o contrário. Marque Afinidade em privado, puxe um fio de conversa, indique livros, filmes, músicas e podcasts, e use a Mesa Aberta para pedir ou oferecer algo por 7 dias. Você só aparece se ativar o seu card.",
+      titulo: "Ágora: quem combina com a sua cabeça",
+      texto: "Descubra quem pensa como você, ou o oposto, e quem desperta a sua curiosidade. Ative o seu card para aparecer, puxar um fio de conversa, indicar livros, filmes, músicas e podcasts, e marcar Afinidade em segredo. Se for mútua, aparece para os dois e abre os contatos que cada um liberou: pode virar conversa, parceria ou amizade. Na Mesa Aberta, peça ou ofereça algo por 7 dias. Sem card, você só observa.",
     },
     {
       alvo: aba("perfil"),
