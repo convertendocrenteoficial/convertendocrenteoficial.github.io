@@ -8,8 +8,8 @@
 // - A trilha é só corda, martelo e madeira: toda nota nasce de um toque e decai sozinha. Nada de som contínuo,
 //   vibrato ou filtro ressonante (lembram sopro e órgão), e nunca mais de VOZES notas ao mesmo tempo.
 // - Aba ou app em segundo plano: tudo cala e o contexto é suspenso; na volta, a trilha recomeça com fade.
-// A trilha sintetizada está em Ré maior pentatônica. Os efeitos ficam em ré, mi, sol e lá, que servem a Ré maior e a
-// Ré menor: a música em arquivo gira em torno de ré.
+// A trilha sintetizada está em Ré maior pentatônica, e os efeitos são escritos no mesmo tom. A música em arquivo está em
+// Mi maior: enquanto é ela que vale, os efeitos sobem um tom (TOM_DO_ARQUIVO). Ao trocar a música, ajuste esse valor.
 
 import { audio, somLigado } from "./sons.js";
 import { tocarMusicaDaAnamnese } from "./musica-fundo.js";
@@ -17,6 +17,7 @@ import { tocarMusicaDaAnamnese } from "./musica-fundo.js";
 const GANHO_TRILHA = 0.075; // teto do volume da trilha (nunca passar de 0.08)
 const ENTRADA = 1.2;
 const SAIDA = 0.5;
+const TOM_DO_ARQUIVO = 2 ** (2 / 12); // de ré para mi
 const VOZES = 3; // máximo de notas da trilha soando juntas
 const PASSOS_POR_COMPASSO = 8;
 
@@ -90,11 +91,12 @@ function abrir() {
 
 function nota(b, { freq, ate = null, tipo = "sine", ini = 0, dur = 0.2, vol = 0.05, ataque = 0.004, destino = b.efeitos }) {
   const t = b.ctx.currentTime + ini;
+  const tom = semArquivo ? 1 : TOM_DO_ARQUIVO;
   const o = b.ctx.createOscillator();
   const g = b.ctx.createGain();
   o.type = tipo;
-  o.frequency.setValueAtTime(freq, t);
-  if (ate) o.frequency.exponentialRampToValueAtTime(ate, t + dur);
+  o.frequency.setValueAtTime(freq * tom, t);
+  if (ate) o.frequency.exponentialRampToValueAtTime(ate * tom, t + dur);
   g.gain.setValueAtTime(0.0001, t);
   g.gain.exponentialRampToValueAtTime(vol, t + ataque);
   g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
