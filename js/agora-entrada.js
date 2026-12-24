@@ -19,7 +19,7 @@ export function faltas({ card: c = {}, perfil }) {
     cidade: !tem(c.cidade),
     frase: !tem(c.frase),
     troca: !(tem(c.posso_ajudar) || tem(c.buscando)),
-    ponte: !(tem(c.referencia) || c.avatar_path || c.gallery_photos?.length || (!c.avatar_oculto && perfil?.avatar)),
+    ponte: !(tem(c.referencia) || c.featured_track || c.avatar_path || c.gallery_photos?.length || (!c.avatar_oculto && perfil?.avatar)),
     contato: !Object.keys(CANAIS).some((k) => c[k] && c[`${k}_nivel`] !== "hidden"),
   };
 }
