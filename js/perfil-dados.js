@@ -603,6 +603,17 @@ export const imagemLente = (slug) => `assets/filosofos/${slug}.webp`;
 export const perguntaNaVozDe = (slug) => LENTES.find((l) => l.contraponto_slug === slug)?.pergunta_contraponto || "";
 export const SLUG_CONTRAPONTO = (ciclo = 1) => `contraponto-ciclo-${ciclo}`;
 
+/** Atrito do dia (Caderno): 3 gatilhos fechados. `k` começa a caixa_id e é conferido pelo banco; os textos são do dono da página. */
+export const SLUG_ATRITO = "atrito-do-dia";
+export const GATILHOS_ATRITO = [
+  { k: "argumento", t: "Ouvi um argumento que me travou", p: "Qual foi o argumento e por que ele te fez parar para pensar?" },
+  { k: "vies", t: "Flagrei um viés meu hoje", p: "Em que situação você percebeu o piloto automático ou uma defesa rápida demais?" },
+  { k: "mudanca", t: "Mudei de ideia sobre algo", p: "O que você defendia antes e o que te fez revisar esse ponto?" },
+];
+export const gatilhoAtrito = (chave) => GATILHOS_ATRITO.find((g) => g.k === String(chave).split("-")[0]);
+/** Entradas do Caderno que não são reflexão de um debate: não contam para o Broto nem para o selo Primeira Fricção. */
+export const foraDosDebates = (slug) => slug === SLUG_ATRITO || /^(contraponto|expedicao)-/.test(slug);
+
 // Hábito do Bloco B -> lente que ele alimenta (e que puxa como contraponto quando está fraco).
 const LENTE_DO_HABITO = { i6: "spinoza", i7: "tomas-de-aquino", i8: "arendt", i9: "popper", i10: "nietzsche", i11: "hume", i12: "hipatia" };
 // Bloco D (habilidade-foco) -> [lente principal, lente secundária]

@@ -15,7 +15,7 @@ import {
   CCMET, CICLO_DIAS, HABILIDADES, LEITURAS_ESPELHO, PROTOCOLO, SELOS, ESTAGIOS, nomeEstagio, slugCofre, CHAVE_ADIADA,
   achar, avatarDe, buscarTurma, calmo, diaDoCiclo, diasCorridos, espelho, fraseTrilha, guardarLocal, iniciais, proximoPasso,
   LEITURAS_MICRO, microDe, direcaoCalibracao, MURAL_TAGS,
-  lenteDe, calcularLenteDoCiclo, contrapontoDe, imagemLente, SLUG_CONTRAPONTO, LENTES,
+  lenteDe, calcularLenteDoCiclo, contrapontoDe, imagemLente, SLUG_CONTRAPONTO, LENTES, SLUG_ATRITO, GATILHOS_ATRITO, gatilhoAtrito, foraDosDebates,
 } from "./perfil-dados.js";
 import { tocar, botaoSom } from "./sons.js";
 import { somBento, somAba, somAcao, somConquista } from "./ui-sons.js";
@@ -1132,7 +1132,7 @@ function cardIndicadores() {
   const prog = progressoDaConta();
   const reflexoesPor = new Map();
   for (const r of caderno) {
-    if (!String(r.texto || "").trim() || /^(contraponto|expedicao)-/.test(r.conteudo_slug)) continue;
+    if (!String(r.texto || "").trim() || foraDosDebates(r.conteudo_slug)) continue;
     reflexoesPor.set(r.conteudo_slug, (reflexoesPor.get(r.conteudo_slug) || 0) + 1);
   }
   const slugs = [...new Set([...Object.keys(prog), ...reflexoesPor.keys()])];
@@ -1329,7 +1329,7 @@ function selosAtivos() {
   const local = (k) => Object.values(prog).some((d) => d?.checkpoints?.[k]);
   return {
     anamnese: true,
-    friccao: temEvento(jornada, "caderno_salvo") || caderno.some((r) => String(r.texto || "").trim() && !/^(contraponto|expedicao)-/.test(r.conteudo_slug)),
+    friccao: temEvento(jornada, "caderno_salvo") || caderno.some((r) => String(r.texto || "").trim() && !foraDosDebates(r.conteudo_slug)),
     // Primeiro debate concluído = Exercício de transferência feito (último marco da ponte de checkpoints).
     debate: temEvento(jornada, "exercicio_transferencia_ok") || local("exercicio_transferencia_ok"),
     espelho: temEvento(jornada, "espelho_protocolo_ok") || local("espelho_protocolo_ok"),
@@ -1603,6 +1603,7 @@ function formConviccao(c, troca = false) {
 
 /* ---------- Caderno de Fricção + exportação portátil ---------- */
 function tituloDe(slug) {
+  if (slug === SLUG_ATRITO) return "Atritos do dia";
   if (titulos.has(slug)) return titulos.get(slug);
   const cp = /^contraponto-ciclo-(\d+)$/.exec(slug);
   if (cp) return `Contraponto de Treino · Ciclo ${cp[1]}`;
@@ -1624,6 +1625,140 @@ function gruposCaderno() {
   return g;
 }
 
+const ehAtrito = (r) => r.conteudo_slug === SLUG_ATRITO;
+const tituloItem = (r) => (ehAtrito(r) && gatilhoAtrito(r.caixa_id)?.t) || r.lente || r.caixa_id;
+const ATRITO_MIN = 15;
+const ATRITO_MAX = 600;
+const quando = (r) => (ehAtrito(r) ? dataCurta(r.created_at || r.updated_at) : `Atualizado em ${dataCurta(r.updated_at)}`);
+
+/* Atrito do dia: um momento real fora da tela. Fica só no Caderno: sem Sementes, sem telemetria e sem contar
+   para o estágio ou o selo (que vêm das análises). A semana da Cadência acende como nas outras entradas. */
+let atritoAberto = null; // formulário aberto: sobrevive ao redesenho do Caderno, com o texto que a pessoa já escreveu
+let filtroCaderno = "todos";
+
+function mudouAtrito() {
+  desenharCaderno(cadernoCard);
+  document.querySelector(".pf-cadencia-card")?.replaceWith(cardCadencia());
+}
+
+function fecharAtrito() {
+  atritoAberto = null;
+  desenharCaderno(cadernoCard);
+  cadernoCard.querySelector(".pf-atrito-novo")?.focus();
+}
+
+function botaoAtrito() {
+  return el("button", {
+    type: "button",
+    class: "an-btn-2 pf-atrito-novo",
+    text: "+ Registrar um atrito do dia",
+    hidden: Boolean(atritoAberto),
+    onClick: () => {
+      somAcao();
+      atritoAberto = formAtrito();
+      desenharCaderno(cadernoCard);
+      atritoAberto.querySelector("input").focus({ preventScroll: true });
+      atritoAberto.scrollIntoView({ block: "nearest", behavior: calmo() ? "auto" : "smooth" });
+    },
+  });
+}
+
+function formAtrito() {
+  // Uma chave por formulário: tentar salvar de novo depois de uma falha não duplica o registro.
+  const chave = Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+  let gatilho = GATILHOS_ATRITO[0];
+  const area = el("textarea", { rows: "4", maxlength: String(ATRITO_MAX), "aria-label": gatilho.t, "aria-describedby": "pf-atrito-conta", placeholder: gatilho.p });
+  const conta = el("small", { id: "pf-atrito-conta", class: "pf-atrito-conta" });
+  const aviso = el("p", { class: "an-erro", role: "alert" });
+  const salvar = el("button", { type: "submit", class: "an-btn", text: "Salvar no Caderno" });
+  const contar = () => {
+    const n = [...area.value.trim()].length;
+    conta.textContent = `${n < ATRITO_MIN ? `mínimo ${ATRITO_MIN} · ` : ""}${n}/${ATRITO_MAX}`;
+    salvar.disabled = n < ATRITO_MIN;
+  };
+  area.addEventListener("input", contar);
+  contar();
+  const chips = el(
+    "fieldset",
+    { class: "pf-atrito-gatilhos" },
+    el("legend", { class: "so-leitor", text: "O que aconteceu" }),
+    ...GATILHOS_ATRITO.map((g, i) =>
+      el("label", {}, el("input", { type: "radio", name: "pf-atrito-gatilho", value: g.k, checked: i === 0 }), el("span", { text: g.t }))
+    )
+  );
+  chips.addEventListener("change", (e) => {
+    gatilho = gatilhoAtrito(e.target.value);
+    area.placeholder = gatilho.p;
+    area.setAttribute("aria-label", gatilho.t);
+    somAba();
+  });
+  const form = el(
+    "form",
+    { class: "pf-atrito", "aria-label": "Registrar um atrito do dia" },
+    el("p", { text: "Fricção fora da tela: anote em poucas linhas um momento real do seu dia em que seu critério foi testado. Fica 100% privado no seu Caderno." }),
+    chips,
+    area,
+    conta,
+    el("div", { class: "pf-atrito-acoes" }, salvar, el("button", { type: "button", class: "an-btn-2", text: "Cancelar", onClick: fecharAtrito })),
+    aviso
+  );
+  form.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    if (salvar.disabled) return;
+    salvar.disabled = true;
+    aviso.textContent = "";
+    const linha = { user_id: usuario.id, conteudo_slug: SLUG_ATRITO, caixa_id: `${gatilho.k}-${chave}`, lente: gatilho.t, texto: area.value.trim() };
+    const { data, error } = await getClient().from("caderno_friccao").upsert(linha, { onConflict: "user_id,conteudo_slug,caixa_id" }).select().maybeSingle();
+    if (error) {
+      salvar.disabled = false;
+      aviso.textContent = `Não deu para salvar agora. ${traduzirErro(error)}`;
+      return;
+    }
+    const agora = new Date().toISOString();
+    const nova = data || { ...linha, created_at: agora, updated_at: agora };
+    caderno = [nova, ...caderno.filter((r) => !(ehAtrito(r) && r.caixa_id === linha.caixa_id))];
+    if (filtroCaderno !== SLUG_ATRITO) filtroCaderno = "todos"; // o registro novo sempre fica à vista
+    somConquista();
+    atritoAberto = null;
+    mudouAtrito();
+    cadernoCard.querySelector(".pf-atrito-novo")?.focus();
+  });
+  return form;
+}
+
+function apagarAtrito(r) {
+  const msg = el("p", { class: "an-erro", role: "status" });
+  const bt = el("button", {
+    type: "button",
+    class: "pf-mini-bt",
+    text: "Apagar",
+    onClick: async () => {
+      if (bt.dataset.confirmar !== "1") {
+        bt.dataset.confirmar = "1";
+        bt.textContent = "Toque de novo para apagar";
+        return;
+      }
+      bt.disabled = true;
+      const { error } = await getClient().from("caderno_friccao").delete().eq("user_id", usuario.id).eq("conteudo_slug", SLUG_ATRITO).eq("caixa_id", r.caixa_id);
+      if (error) {
+        bt.disabled = false;
+        msg.textContent = traduzirErro(error);
+        return;
+      }
+      tocar("apagar");
+      caderno = caderno.filter((x) => !(ehAtrito(x) && x.caixa_id === r.caixa_id));
+      mudouAtrito();
+      cadernoCard.querySelector(".pf-atrito-novo")?.focus();
+    },
+  });
+  bt.addEventListener("blur", () => {
+    if (bt.disabled) return;
+    delete bt.dataset.confirmar;
+    bt.textContent = "Apagar";
+  });
+  return [el("div", { class: "pf-mini-acoes" }, bt), msg];
+}
+
 function cardCaderno() {
   const c = card("pf-caderno");
   cadernoCard = c;
@@ -1637,23 +1772,23 @@ function desenharCaderno(c) {
   const cabeca = [
     el("p", { class: "pf-rotulo", text: "Privado · só você enxerga" }),
     el("h3", { text: "Meu Caderno de Fricção" }),
-    el("p", { text: "As reflexões que você registra nos debates ficam guardadas aqui, em ordem, para você reler, comparar e levar com você." }),
+    el("p", { text: "Reúne automaticamente o que você anota na Biblioteca, no Contraponto e nas Expedições — além de atritos reais do seu dia que você quiser registrar aqui. Só você enxerga." }),
   ];
+  if (!total) {
+    c.replaceChildren(
+      ...cabeca,
+      el("p", { class: "pf-caderno-vazio", text: "Seu caderno ainda está vazio. Abra uma análise na Biblioteca para começar a refletir ou registre um atrito real que você viveu hoje fora da tela." }),
+      el("div", { class: "pf-caderno-inicio" }, el("a", { class: "an-btn", href: "conteudos.html#analises", text: "Ir para as análises" }), botaoAtrito()),
+      ...(atritoAberto ? [atritoAberto] : [])
+    );
+    return;
+  }
   const acoes = el(
     "div",
     { class: "pf-caderno-acoes" },
     el("button", { type: "button", class: "an-btn-2", text: "Exportar em Markdown (.md)", onClick: () => exportar("md") }),
     el("button", { type: "button", class: "an-btn-2", text: "Imprimir / Salvar PDF", onClick: () => exportar("pdf") })
   );
-  if (!total) {
-    c.replaceChildren(
-      ...cabeca,
-      el("p", { class: "pf-caderno-vazio", text: "Seu caderno ainda está vazio. Abra uma análise e toque em “Registrar minha reflexão”: o que você escrever aparece aqui." }),
-      el("a", { class: "an-btn", href: "conteudos.html#analises", text: "Ir para as análises" }),
-      acoes
-    );
-    return;
-  }
 
   const lista = el("div", { class: "pf-caderno-lista" });
   const pintar = (filtro) => {
@@ -1664,7 +1799,7 @@ function desenharCaderno(c) {
           el(
             "section",
             { class: "pf-caderno-grupo", "aria-label": tituloDe(slug) },
-            el("div", { class: "pf-caderno-grupo-topo" }, el("h4", { text: tituloDe(slug) }), /^(contraponto|expedicao)-/.test(slug) ? null : el("a", { class: "link-seta", href: `conteudos.html#ler=${encodeURIComponent(slug)}`, text: "Voltar ao debate" })),
+            el("div", { class: "pf-caderno-grupo-topo" }, el("h4", { text: tituloDe(slug) }), foraDosDebates(slug) ? null : el("a", { class: "link-seta", href: `conteudos.html#ler=${encodeURIComponent(slug)}`, text: "Voltar ao debate" })),
             el(
               "ol",
               { class: "pf-linha-tempo" },
@@ -1672,9 +1807,11 @@ function desenharCaderno(c) {
                 el(
                   "li",
                   {},
-                  el("strong", { text: r.lente || r.caixa_id }),
+                  ehAtrito(r) ? el("span", { class: "pf-atrito-selo", text: "Atrito do dia" }) : null,
+                  el("strong", { text: tituloItem(r) }),
                   el("p", { class: "pf-caderno-texto", text: r.texto }),
-                  el("small", { text: `Atualizado em ${dataCurta(r.updated_at)}` })
+                  el("small", { text: quando(r) }),
+                  ...(ehAtrito(r) ? apagarAtrito(r) : [])
                 )
               )
             )
@@ -1682,25 +1819,27 @@ function desenharCaderno(c) {
         )
     );
   };
-  // Filtros limpos: pílulas por conteúdo (com mais de um conteúdo no Caderno).
+  // Filtros limpos: pílulas por conteúdo (com mais de um conteúdo no Caderno, ou já no 1º atrito do dia).
+  if (!grupos.has(filtroCaderno)) filtroCaderno = "todos";
   let filtros = null;
-  if (grupos.size > 1) {
+  if (grupos.size > 1 || grupos.has(SLUG_ATRITO)) {
     const opcoes = [["todos", "Todos"], ...[...grupos.keys()].map((k) => [k, tituloDe(k)])];
     filtros = el(
       "div",
       { class: "pf-caderno-filtros", role: "group", "aria-label": "Filtrar por conteúdo" },
-      ...opcoes.map(([v, t]) => el("button", { type: "button", class: "pf-filtro", "data-filtro": v, "aria-pressed": String(v === "todos"), text: t }))
+      ...opcoes.map(([v, t]) => el("button", { type: "button", class: "pf-filtro", "data-filtro": v, "aria-pressed": String(v === filtroCaderno), text: t }))
     );
     filtros.addEventListener("click", (e) => {
       const b = e.target.closest("[data-filtro]");
       if (!b) return;
       somAba();
       filtros.querySelectorAll("[data-filtro]").forEach((x) => x.setAttribute("aria-pressed", String(x === b)));
-      pintar(b.dataset.filtro);
+      filtroCaderno = b.dataset.filtro;
+      pintar(filtroCaderno);
     });
   }
-  pintar("todos");
-  c.replaceChildren(...cabeca, el("p", { class: "pf-caderno-conta", text: `${total} ${total === 1 ? "reflexão registrada" : "reflexões registradas"}` }), ...(filtros ? [filtros] : []), lista, acoes);
+  pintar(filtroCaderno);
+  c.replaceChildren(...cabeca, el("p", { class: "pf-caderno-conta", text: `${total} ${total === 1 ? "registro" : "registros"} no Caderno` }), botaoAtrito(), ...(atritoAberto ? [atritoAberto] : []), ...(filtros ? [filtros] : []), lista, acoes);
 }
 
 // Pergunta se o Cofre (privado) entra na exportação. Sem convicção guardada, nem pergunta.
@@ -1741,7 +1880,7 @@ function montarMarkdown(comCofre) {
   if (!grupos.size) linhas.push(`_Ainda sem reflexões registradas._`, ``);
   for (const [slug, itens] of grupos) {
     linhas.push(`## ${tituloDe(slug)}`, ``);
-    for (const r of itens) linhas.push(`### ${r.lente || r.caixa_id}`, ``, String(r.texto).trim(), ``, `_Atualizado em ${dataCurta(r.updated_at)}_`, ``);
+    for (const r of itens) linhas.push(`### ${tituloItem(r)}`, ``, String(r.texto).trim(), ``, `_${quando(r)}_`, ``);
   }
   if (comCofre) {
     const passos = progresso?.protocolo_passos || {};
@@ -1767,7 +1906,7 @@ function montarImpressao(comCofre) {
   for (const [slug, itens] of grupos) {
     box.append(el("h2", { text: tituloDe(slug) }));
     for (const r of itens)
-      box.append(el("section", { class: "pf-print-item" }, el("h3", { text: r.lente || r.caixa_id }), el("p", { text: r.texto }), el("small", { text: `Atualizado em ${dataCurta(r.updated_at)}` })));
+      box.append(el("section", { class: "pf-print-item" }, el("h3", { text: tituloItem(r) }), el("p", { text: r.texto }), el("small", { text: quando(r) })));
   }
   if (comCofre) {
     const passos = progresso?.protocolo_passos || {};

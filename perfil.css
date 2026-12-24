@@ -1116,3 +1116,31 @@ html.pf-chegou body::after{opacity:0}
 /* ===== Navegação padronizada (22/12/2026): a tecla da aba ativa usa a mesma cor da sala na barra do app (style.css, --sala) ===== */
 .pf-pagina .pf-abas:has(#tab-regua[aria-selected="true"]){--pf-accent:#A855F7;--pf-accent-forte:#6D3FD9}
 .pf-pagina .pf-abas:has(#tab-cofre[aria-selected="true"]){--pf-accent:#38BDF8;--pf-accent-forte:#0B6FA0}
+
+/* ===== Caderno na cor da sala do Cofre + Atrito do dia (24/12/2026) ===== */
+.pf-pagina [data-perfil] .pf-caderno .an-btn{--labio-bt:#0B6FA0;margin-top:0;background:#38BDF8;color:#062030}
+.pf-pagina [data-perfil] .pf-caderno .an-btn:hover:not(:disabled){background:#7DD3FC}
+.pf-pagina [data-perfil] .pf-caderno :is(.pf-atrito-novo,.pf-atrito .an-btn-2){min-height:48px;border-color:rgba(56,189,248,.6)}
+.pf-caderno [hidden]{display:none!important}
+.pf-caderno-inicio{display:flex;flex-wrap:wrap;gap:14px 12px;margin-top:16px}
+.pf-caderno-conta+.pf-atrito-novo{margin-top:12px}
+.pf-pagina .pf-caderno .pf-filtro{min-height:44px}
+.pf-pagina .pf-caderno .pf-filtro[aria-pressed="true"]{background:#0B6FA0}
+.pf-atrito{display:grid;gap:12px;margin-top:18px;padding:16px;border:1px solid rgba(56,189,248,.45);border-radius:16px;background:rgba(56,189,248,.07);scroll-margin:140px 0 110px}
+.pf-atrito p{margin:0}
+.pf-atrito-gatilhos{display:flex;flex-wrap:wrap;gap:8px;min-width:0;margin:0;padding:0;border:0}
+.pf-atrito .so-leitor{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.pf-atrito-gatilhos label{position:relative;cursor:pointer}
+.pf-atrito-gatilhos input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:pointer}
+.pf-atrito-gatilhos span{display:flex;align-items:center;min-height:44px;padding:8px 14px;border:1px solid rgba(255,255,255,.24);border-radius:12px;background:#24335A;color:#fff;font:500 14.5px/1.25 var(--f-texto)}
+.pf-atrito-gatilhos input:checked+span{border-color:#7DD3FC;background:#38BDF8;color:#062030;font-weight:600}
+.pf-atrito-gatilhos input:focus-visible+span{outline:2px solid #fff;outline-offset:2px}
+.pf-atrito textarea{width:100%;box-sizing:border-box;min-height:120px;padding:12px;border:1px solid rgba(255,255,255,.28);border-radius:12px;background:rgba(5,10,22,.55);color:#fff;font:400 16px/1.5 var(--f-texto);resize:vertical}
+.pf-atrito textarea::placeholder{color:rgba(255,255,255,.72)}
+.pf-atrito textarea:focus{outline:2px solid #38BDF8;outline-offset:1px}
+.pf-atrito-conta{justify-self:end;margin-top:-6px;color:var(--texto-corpo);font:400 13px/1.3 var(--f-texto)}
+.pf-atrito-acoes{display:flex;flex-wrap:wrap;gap:12px}
+.pf-atrito .an-erro:empty{display:none}
+.pf-atrito-selo{display:inline-block;margin-bottom:5px;padding:3px 9px;border:1px solid rgba(56,189,248,.5);border-radius:var(--pilula);color:#A5E1FC;font:600 11.5px/1.3 var(--f-texto);letter-spacing:.03em}
+.pf-caderno .pf-mini-acoes{justify-content:flex-start;margin-top:8px}
+.pf-caderno .pf-mini-bt{min-height:44px;padding:0 16px}

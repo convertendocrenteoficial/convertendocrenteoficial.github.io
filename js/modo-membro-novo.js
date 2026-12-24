@@ -275,14 +275,14 @@ const EVENTO_DO_MOTIVO = {
 
 const FUNCOES = {
   async meu_estagio() {
-    const { ESTAGIOS } = await import("./perfil-dados.js"); // só aqui: perfil-dados.js importa auth.js, que importa este arquivo
+    const { ESTAGIOS, foraDosDebates } = await import("./perfil-dados.js"); // só aqui: perfil-dados.js importa auth.js, que importa este arquivo
     const e = lerEnsaio();
     const t = (nome) => e.tabelas[nome] || [];
     const evento = (tipo) => t("eventos_jornada").some((x) => x.tipo === tipo);
     const perfil = t("perfis_membros")[0];
     const passos = {
       anamnese: perfil?.anamnese_ciclo_atual >= 1,
-      caderno: evento("caderno_salvo") || t("caderno_friccao").some((x) => String(x.texto || "").trim() && !/^(contraponto|expedicao)-/.test(x.conteudo_slug)),
+      caderno: evento("caderno_salvo") || t("caderno_friccao").some((x) => String(x.texto || "").trim() && !foraDosDebates(x.conteudo_slug)),
       debate: evento("exercicio_transferencia_ok"),
       cofre: t("progresso_conteudos").some((x) => /^cofre-ciclo-\d+$/.test(x.conteudo_slug) && x.concluido),
       micro: evento("micro_concluida") || t("calibracoes").length > 0,
