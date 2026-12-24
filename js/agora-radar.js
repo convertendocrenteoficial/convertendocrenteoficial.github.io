@@ -2,7 +2,7 @@
 // Não traz contatos, texto de fio nem quem marcou quem.
 
 import { LENTES, lenteDe } from "./perfil-dados.js";
-import { AREAS, CANAIS, TIPOS_INDICACAO, api, el, local, mensagemErro, opcoes } from "./agora-dados.js";
+import { AREAS, CANAIS, TIPOS_INDICACAO, api, el, local, lugarDoBanco, mensagemErro, opcoes } from "./agora-dados.js";
 import { abrirCard, abrirFolha } from "./agora-card.js";
 import { abrirLuz, foto } from "./agora-fotos.js";
 import { radarExemplo } from "./agora-exemplos.js";
@@ -92,7 +92,7 @@ function quoruns() {
   api.quorunsAdmin().then((cidades) => {
     caixa.replaceChildren(...(cidades.length ? cidades.map((c) =>
       el("details", { class: c.quorum_reached ? "aceso" : null },
-        el("summary", {}, el("span", { text: c.city_display }), el("strong", { text: `${c.count_opt_in}/5` }), c.quorum_reached ? el("em", { text: "Quórum" }) : null,
+        el("summary", {}, el("span", { text: lugarDoBanco(c.city_display) }), el("strong", { text: `${c.count_opt_in}/5` }), c.quorum_reached ? el("em", { text: "Quórum" }) : null,
           el("progress", { max: "5", value: String(Math.min(5, c.count_opt_in)), "aria-label": `${c.count_opt_in} de 5` })),
         el("ul", { class: "ag-demandas" }, c.membros.map((m) => el("li", {},
           el("button", { type: "button", class: "ag-link", text: [m.nome, lenteDe(m.filosofo)?.nome].filter(Boolean).join(" · "), onClick: () => abrirCard(m.card_id) }),

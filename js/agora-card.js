@@ -2,12 +2,13 @@
 
 import { calmo, lenteDe, nomeEstagio } from "./perfil-dados.js";
 import {
-  ABERTURAS, ABERTURAS_CURTAS, ANCORAS, AREAS, CANAIS, FRASES, MOTIVOS, NIVEIS, REFERENCIAS, UFS,
+  ABERTURAS, ABERTURAS_CURTAS, ANCORAS, AREAS, CANAIS, FRASES, MOTIVOS, NIVEIS, NIVEIS_EXPLICA, NIVEIS_RETORNO, PERGUNTAS, REFERENCIAS,
   api, avatar, avisar, ehAdmin, el, icone, local, mensagemErro, nomeTipo, opcoes,
 } from "./agora-dados.js";
 import { caixaExemplo } from "./agora-exemplos.js";
 import { abrirAvatar, editorFotos, recortes } from "./agora-fotos.js";
 import { apagarArquivos } from "./agora-midia.js";
+import { campoCidade } from "./agora-cidade.js";
 import { comNivel2, entradaRapida } from "./agora-entrada.js";
 import { somAfinidade, somEnvio, somMutuo } from "./agora-sons.js";
 import { campoMusica, formIndicar } from "./agora-indicar.js";
@@ -134,7 +135,7 @@ function blocoContatos(c) {
           ? el("span", { class: "ag-contato", text: `${CANAIS[x.canal].t} (prévia)` })
           : el("a", { class: "ag-contato", href: CANAIS[x.canal].link(x.valor), target: "_blank", rel: "noopener noreferrer", text: CANAIS[x.canal].t })),
       condicionais.map((k) => el("span", { class: "ag-contato fechado" }, icone('<rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>'), CANAIS[k].t))),
-    condicionais.length ? nota("O que está com cadeado abre com Afinidade mútua ou com um fio aceito.") : null
+    condicionais.length ? nota("Contatos com cadeado abrem após Afinidade mútua ou Fio aceito.") : null
   );
 }
 
@@ -325,6 +326,39 @@ export function contador(campo) {
   return p;
 }
 
+/** Seletor da pergunta e o campo da resposta, com o exemplo da pergunta escolhida. */
+export function campoFrase({ frase_tipo, frase } = {}) {
+  const antiga = frase_tipo === "digerindo" && frase;
+  const lista = Object.entries(PERGUNTAS).map(([v, [t]]) => [v, t]);
+  if (antiga) lista.unshift(["digerindo", FRASES.digerindo]);
+  const tipo = el("select", { "aria-label": "Escolha a pergunta" }, lista.map(([v, t]) => el("option", { value: v, text: t })));
+  tipo.value = lista.some(([v]) => v === frase_tipo) ? frase_tipo : lista[0][0];
+  const texto = campoTexto(140, 2, frase || "");
+  // O select nativo corta a pergunta comprida no celular; o texto por baixo dele quebra a linha.
+  const aVista = el("span", { "aria-hidden": "true" });
+  const pintar = () => {
+    aVista.textContent = FRASES[tipo.value];
+    texto.placeholder = PERGUNTAS[tipo.value]?.[1] || "";
+    texto.setAttribute("aria-label", FRASES[tipo.value]);
+  };
+  tipo.addEventListener("change", pintar);
+  pintar();
+  return { tipo, texto, no: el("div", { class: "ag-campo" }, el("div", { class: "ag-escolhe-pergunta" }, aVista, tipo), texto) };
+}
+
+/** "Quem vê": o seletor e a linha que confirma a escolha na hora. */
+export function campoQuemVe(niveis, valor, nome) {
+  const quem = el("select", { "aria-label": nome }, niveis.map((v) => el("option", { value: v, text: NIVEIS[v] })));
+  quem.value = niveis.includes(valor) ? valor : niveis[0];
+  const retorno = el("p", { class: "ag-nota ag-retorno", "aria-live": "polite" });
+  const pintar = () => (retorno.textContent = NIVEIS_RETORNO[quem.value]);
+  quem.addEventListener("change", pintar);
+  pintar();
+  return { quem, retorno };
+}
+export const explicaContato = (niveis) => el("div", { class: "ag-nota" }, "Escolha quem pode ver cada contato no seu card:",
+  el("ul", { class: "ag-explica" }, niveis.map((v) => el("li", {}, el("strong", { text: NIVEIS[v] }), ` — ${NIVEIS_EXPLICA[v]}`))));
+
 /* ---------- Meu Card ---------- */
 // Aceita o que a pessoa colar (link, @, número com máscara) e guarda só o essencial. null = não entendi.
 const LIMPAR = {
@@ -370,16 +404,16 @@ function montarMeuCard({ perfil, card, midia }, recado = "") {
     s.value = valor || (vazio == null ? Object.keys(lista)[0] : "");
     return s;
   };
+  const pergunta = campoFrase(c);
+  const onde = campoCidade(c);
   const f = {
     area: escolha(AREAS, c.area, "Escolher"),
     profissao: texto(80, c.profissao, { autocomplete: "organization-title" }),
     formacao: texto(120, c.formacao),
-    cidade: texto(80, c.cidade, { autocomplete: "address-level2" }),
-    uf: escolha(Object.fromEntries(UFS.map((u) => [u, u === "EX" ? "Exterior" : u])), c.uf, "UF"),
     posso_ajudar: campoTexto(200, 2, c.posso_ajudar || ""),
     buscando: campoTexto(200, 2, c.buscando || ""),
-    frase_tipo: escolha(FRASES, c.frase_tipo),
-    frase: campoTexto(140, 2, c.frase || ""),
+    frase_tipo: pergunta.tipo,
+    frase: pergunta.texto,
     referencia_tipo: escolha(REFERENCIAS, c.referencia_tipo, "Tipo"),
     referencia: texto(120, c.referencia),
   };
@@ -390,9 +424,8 @@ function montarMeuCard({ perfil, card, midia }, recado = "") {
   });
   const contatos = Object.entries(CANAIS).map(([k, x]) => {
     const valor = texto(200, c[k] && (k === "whatsapp" ? `+${c[k]}` : k === "linkedin" ? `linkedin.com/in/${c[k]}` : `@${c[k]}`), { placeholder: x.dica, inputmode: k === "whatsapp" ? "tel" : null, autocapitalize: "off", spellcheck: "false" });
-    const nivel = escolha(NIVEIS, c[`${k}_nivel`]);
-    nivel.setAttribute("aria-label", `Quem vê o ${x.t}`);
-    return { k, t: x.t, valor, nivel };
+    const { quem, retorno } = campoQuemVe(Object.keys(NIVEIS), c[`${k}_nivel`], `Quem vê o ${x.t}`);
+    return { k, t: x.t, valor, nivel: quem, retorno };
   });
   const visivel = el("input", { type: "checkbox", role: "switch" });
   visivel.checked = Boolean(c.is_visible);
@@ -412,6 +445,7 @@ function montarMeuCard({ perfil, card, midia }, recado = "") {
 
   const ler = () => ({
     ...Object.fromEntries(Object.entries(f).map(([k, i]) => [k, i.value.trim() || null])),
+    ...(onde.ler() || { cidade: null, uf: null }),
     aberturas: aberturas.map((a) => a.querySelector("input")).filter((i) => i.checked).map((i) => i.value),
   });
   const previa = el("div", { class: "ag-previa" });
@@ -422,6 +456,7 @@ function montarMeuCard({ perfil, card, midia }, recado = "") {
   if (midia?.orfaos.length) apagarArquivos(midia.orfaos).catch(() => {});
 
   const salvar = acao({ class: "ag-bt" }, status, async () => {
+    if (!onde.ler()) return onde.recusar();
     const dados = { ...ler(), is_visible: visivel.checked };
     for (const x of contatos) {
       const v = x.valor.value.trim();
@@ -469,10 +504,10 @@ function montarMeuCard({ perfil, card, midia }, recado = "") {
     nota(`Nome, ${midia ? "" : "foto, "}filósofo e estágio vêm do seu perfil. Todo o resto é opcional.`),
     grupo("Prática", rotulo("Área", f.area), rotulo("Trabalho ou ocupação", f.profissao), rotulo("Formação e repertório", f.formacao),
       rotulo("Posso ajudar / trocar sobre", f.posso_ajudar), rotulo("Hoje tô buscando / aprendendo", f.buscando)),
-    grupo("Humano", el("div", { class: "ag-dupla" }, rotulo("Cidade", f.cidade), rotulo("UF", f.uf)), rotulo("Sua frase", f.frase_tipo), f.frase,
+    grupo("Humano", onde.no, pergunta.no,
       el("div", { class: "ag-dupla inversa" }, rotulo("Referência", f.referencia_tipo), rotulo("Diz muito sobre mim", f.referencia)), musica.no, el("div", { class: "ag-checks", role: "group", "aria-label": "Abertura" }, aberturas)),
-    grupo("Contato", nota("“Canal aberto” libera depois de Afinidade mútua ou de um fio aceito."),
-      contatos.map((x) => el("div", { class: "ag-dupla contato" }, rotulo(x.t, x.valor), el("div", { class: "ag-campo" }, x.nivel)))),
+    grupo("Contato", explicaContato(Object.keys(NIVEIS)),
+      contatos.map((x) => el("div", { class: "ag-dupla contato" }, rotulo(x.t, x.valor), el("div", { class: "ag-campo" }, x.nivel), x.retorno))),
     el("label", { class: "ag-chave" }, visivel, el("span", {}, el("strong", { text: "Aparecer na Ágora" }), el("small", { text: "Os membros com acesso aprovado passam a ver o seu card. Você pode desligar quando quiser." }))),
     linhaChave(porEmail, "Receber avisos por e-mail", "Quando puxarem um fio com você, houver Afinidade mútua ou saírem os Pares da Semana."),
     rotulo("Um livro que estou lendo (opcional)", meuLivro),
@@ -480,7 +515,6 @@ function montarMeuCard({ perfil, card, midia }, recado = "") {
     el("p", { class: "ag-nota" }, "A administração também vê o seu card e os contatos que não estiverem ocultos. ", el("a", { href: "privacidade.html#t-agora", text: "Privacidade" })),
     status, salvar, card ? apagar : null
   );
-  f.frase.setAttribute("aria-label", "Texto da sua frase");
   corpo.addEventListener("input", pintar);
   pintar();
 }

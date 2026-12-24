@@ -8,7 +8,7 @@
 import { initAuth, getState } from "./auth.js";
 import { botaoSom } from "./sons.js";
 import { calmo, imagemLente, lenteDe, LENTES } from "./perfil-dados.js";
-import { ABERTURAS, AREAS, api, avatar, avisar, ehAdmin, el, icone, mensagemErro, opcoes, semAcesso } from "./agora-dados.js";
+import { ABERTURAS, AREAS, api, avatar, avisar, ehAdmin, el, icone, local, mensagemErro, opcoes, semAcesso } from "./agora-dados.js";
 import { abrirCaixa, abrirCard, abrirFolha, abrirMeuCard, campoTexto, contador, definirMinhaLente, fecharFolha, frenteDoCard, rotulo, selo } from "./agora-card.js";
 import { EXEMPLOS, respostasExemplo } from "./agora-exemplos.js";
 import { somEnvio, somFiltro } from "./agora-sons.js";
@@ -122,7 +122,7 @@ function abrirFiltros() {
   const chave = (uf, cidade) => JSON.stringify([uf, cidade || ""]);
   for (const x of [...mapa.locais, ...EXEMPLOS.filter((e) => mostraPrevia(e.lente)), ...(filtro.uf ? [filtro] : [])]) {
     locais[chave(x.uf)] = x.uf === "EX" ? "Exterior" : x.uf;
-    if (x.cidade) locais[chave(x.uf, x.cidade)] = `${x.cidade}/${x.uf}`;
+    if (x.cidade) locais[chave(x.uf, x.cidade)] = local(x);
   }
   const ordenados = Object.fromEntries(Object.entries(locais).sort((a, b) => a[0].localeCompare(b[0], "pt-BR")));
   const campo = (opts, vazio, valor, mudar) => {

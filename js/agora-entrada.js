@@ -1,8 +1,9 @@
 // Ágora: "Meu Card" em 2 níveis. Entrada rápida (3 campos) e, só quando a pessoa vai puxar conversa,
 // o pedido do que falta. O banco recalcula o nível; a conta daqui serve para mostrar o que falta.
 
-import { CANAIS, FRASES, NIVEIS, REFERENCIAS, UFS, api, el, mensagemErro } from "./agora-dados.js";
-import { abrirFolha, abrirMeuCard, abrirEditorCompleto, campoTexto, contador, limparContato, rotulo } from "./agora-card.js";
+import { CANAIS, NIVEIS, REFERENCIAS, api, el, mensagemErro } from "./agora-dados.js";
+import { abrirFolha, abrirMeuCard, abrirEditorCompleto, campoFrase, campoQuemVe, campoTexto, contador, explicaContato, limparContato, rotulo } from "./agora-card.js";
+import { campoCidade } from "./agora-cidade.js";
 import { editorFotos } from "./agora-fotos.js";
 import { somEnvio } from "./agora-sons.js";
 
@@ -24,13 +25,6 @@ export function faltas({ card: c = {}, perfil }) {
   };
 }
 export const nivel = (d) => (Object.values(faltas(d)).some(Boolean) ? 1 : 2);
-
-/** "Brasília/DF", "Brasília - DF" ou "Brasília, DF". null = não entendi. */
-export function lerCidade(v) {
-  const m = String(v || "").trim().match(/^(.*?)\s*[/,–-]\s*([A-Za-z]{2})$/);
-  const uf = m?.[2].toUpperCase();
-  return m && m[1] && UFS.includes(uf) ? { cidade: m[1], uf } : null;
-}
 
 const campoLinha = (max, valor = "", extra = {}) => {
   const i = el("input", { type: "text", maxlength: String(max), ...extra });
@@ -61,17 +55,14 @@ const PRIVACIDADE = () => el("p", { class: "ag-nota" }, "Membros com acesso apro
 export function entradaRapida(depois) {
   const status = el("p", { class: "ag-status", role: "status" });
   const area = campoLinha(80, "", { autocomplete: "organization-title", placeholder: "Ex.: enfermeira, estudante de direito" });
-  const onde = campoLinha(90, "", { autocomplete: "off", placeholder: "Brasília/DF" });
-  const frase = campoTexto(140, 2);
+  const onde = campoCidade();
+  const { tipo, texto: frase, no: pergunta } = campoFrase();
   const f = formulario(status, "Entrar na Ágora", async () => {
-    const lugar = lerCidade(onde.value);
+    const lugar = onde.ler();
     if (!area.value.trim()) return area.focus();
-    if (!lugar) {
-      status.textContent = "Escreva como Cidade/UF. Ex.: Brasília/DF.";
-      return onde.focus();
-    }
+    if (!lugar?.cidade) return onde.recusar();
     if (!frase.value.trim()) return frase.focus();
-    await api.salvar({ profissao: area.value.trim(), ...lugar, frase_tipo: "digerindo", frase: frase.value.trim(), is_visible: true });
+    await api.salvar({ profissao: area.value.trim(), ...lugar, frase_tipo: tipo.value, frase: frase.value.trim(), is_visible: true });
     somEnvio();
     mudou();
     if (depois) return depois();
@@ -81,7 +72,7 @@ export function entradaRapida(depois) {
   });
   abrirFolha("Entrar na Ágora",
     el("p", { class: "ag-texto", text: "Três respostas. Nome e filósofo vêm do seu perfil." }),
-    f.montar(rotulo("Área / o que você faz", area), rotulo("Cidade / UF", onde), rotulo(FRASES.digerindo, frase), contador(frase), PRIVACIDADE()),
+    f.montar(rotulo("Área / o que você faz", area), onde.no, pergunta, contador(frase), PRIVACIDADE()),
     el("button", { type: "button", class: "ag-link", text: "Prefiro preencher o card completo", onClick: () => abrirEditorCompleto() }));
 }
 
@@ -97,15 +88,16 @@ function completar(dados, depois) {
     itens.push(rotulo("Área / o que você faz", i));
     ler.push((d) => (d.profissao = i.value.trim()));
   }
+  let onde = null;
   if (falta.cidade) {
-    const i = campoLinha(90, "", { placeholder: "Brasília/DF" });
-    itens.push(rotulo("Cidade / UF", i));
-    ler.push((d) => Object.assign(d, lerCidade(i.value) || {}));
+    onde = campoCidade(c);
+    itens.push(onde.no);
+    ler.push((d) => Object.assign(d, onde.ler()));
   }
   if (falta.frase) {
-    const i = campoTexto(140, 2);
-    itens.push(rotulo(FRASES.digerindo, i));
-    ler.push((d) => (d.frase = i.value.trim()));
+    const { tipo, texto, no } = campoFrase(c);
+    itens.push(no);
+    ler.push((d) => Object.assign(d, { frase_tipo: tipo.value, frase: texto.value.trim() }));
   }
   if (falta.troca) {
     const ajuda = campoTexto(200, 2);
@@ -127,14 +119,15 @@ function completar(dados, depois) {
   if (falta.contato) {
     const canal = el("select", { "aria-label": "Canal" }, Object.entries(CANAIS).map(([v, x]) => el("option", { value: v, text: x.t })));
     const valor = campoLinha(200, "", { autocapitalize: "off", spellcheck: "false", placeholder: CANAIS.whatsapp.dica });
-    const quem = el("select", { "aria-label": "Quem vê" }, Object.entries(NIVEIS).filter(([v]) => v !== "hidden").map(([v, t]) => el("option", { value: v, text: t })));
+    const niveis = Object.keys(NIVEIS).filter((v) => v !== "hidden"); // esta etapa pede um contato que apareça
+    const { quem, retorno } = campoQuemVe(niveis, null, "Quem vê");
     canal.addEventListener("change", () => (valor.placeholder = CANAIS[canal.value].dica));
     contato = { canal, valor, quem };
-    itens.push(el("fieldset", { class: "ag-grupo" }, el("legend", { text: "Um canal de contato" }), el("div", { class: "ag-dupla contato" }, canal, quem), valor,
-      el("p", { class: "ag-nota", text: "“Canal aberto” só libera depois de Afinidade mútua ou de um fio aceito." })));
+    itens.push(el("fieldset", { class: "ag-grupo" }, el("legend", { text: "Um canal de contato" }), explicaContato(niveis), el("div", { class: "ag-dupla contato" }, canal, valor, quem, retorno)));
   }
 
   const f = formulario(status, "Salvar e continuar", async () => {
+    if (onde && !onde.ler()) return onde.recusar();
     // relê: uma foto enviada agora já mudou o card
     const atual = await api.meuCard();
     const novo = completo(atual.card);

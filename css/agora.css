@@ -202,6 +202,21 @@ body.ag-travado{position:fixed;left:0;right:0;width:100%;overflow:hidden}
 .ag-dupla{display:grid;grid-template-columns:minmax(0,1fr) 112px;gap:10px}
 .ag-dupla.inversa{grid-template-columns:112px minmax(0,1fr)}
 .ag-dupla.contato{grid-template-columns:repeat(2,minmax(0,1fr))}
+.ag-dupla.contato .ag-retorno{grid-column:1/-1;margin-top:-4px}
+@media (max-width:560px){.ag-dupla.contato{grid-template-columns:minmax(0,1fr)}.ag-dupla.contato+.ag-dupla.contato{margin-top:6px}}
+.ag-escolhe-pergunta{position:relative;display:grid;align-items:center;min-height:46px;padding:10px 32px 10px 12px;border:1px solid var(--linha-2);border-radius:12px;background:#0B1221 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' fill='none' stroke='%23D9A441' stroke-width='1.8'%3E%3Cpath d='m1 1 5 5 5-5'/%3E%3C/svg%3E") no-repeat right 12px center;font-size:16px}
+.ag-escolhe-pergunta:focus-within{outline:2px solid var(--agora-accent-soft);outline-offset:2px}
+.ag-folha .ag-escolhe-pergunta select{position:absolute;inset:0;height:100%;opacity:0;cursor:pointer}
+.ag-explica{display:grid;gap:4px;margin:6px 0 0;padding-left:18px}
+.ag-explica strong{color:var(--texto);font-weight:600}
+.ag-cidade{display:grid;gap:6px;scroll-margin-top:12px}
+.ag-cidade .ag-link{justify-self:start}
+.ag-cidade-fora{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.ag-cidade-lista{max-height:276px;margin:0;padding:4px;overflow-y:auto;overscroll-behavior:contain;border:1px solid var(--ag-borda);border-radius:12px;background:#0B1221;list-style:none}
+.ag-cidade-lista li{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:46px;padding:8px 10px;border-radius:8px;color:var(--texto);font-size:16px;line-height:1.3;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.ag-cidade-lista li+li{box-shadow:0 -1px 0 var(--linha)}
+.ag-cidade-lista li:is(:hover,:active,[aria-selected=true]){background:var(--agora-accent-dim)}
+.ag-cidade-lista small{color:var(--agora-accent-soft);font-size:14px;font-weight:600}
 .ag-dupla-bt{display:flex;flex-wrap:wrap;gap:10px}
 .ag-checks{display:grid;gap:2px}
 .ag-check,.ag-chave{display:flex;align-items:center;gap:12px;min-height:44px;cursor:pointer}
