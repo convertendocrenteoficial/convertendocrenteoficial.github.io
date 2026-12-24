@@ -1,6 +1,6 @@
 // Nietzsche em pé, animado (Meu Perfil e fim da anamnese).
 // Boneco em camadas recortadas do retrato (assets/nietzsche): fundo, corpo, cabeça e queixo.
-// Parado ele respira, balança, olha para os lados e pisca; a boca acompanha a voz gravada pelo vivek.
+// Parado ele respira, balança, olha para os lados e pisca; a boca acompanha a voz gravada pelo dono da página.
 // Ao toque: reage onde levou a cutucada (cabeça, olho, corpo, pé), dá um dos 5 gemidos e fala uma das 5 frases,
 // sorteados (nunca o mesmo duas vezes seguidas).
 // Respeita o botão de som (cc-som).
@@ -342,7 +342,7 @@ export function abrirRevelacao(lente, { aoFechar } = {}) {
 
 /**
  * Voz ao toque sem o boneco grande (Nietzsche no quadradinho, igual aos outros):
- * cada cutucada dá um dos 5 gemidos e uma das 5 frases gravadas pelo vivek, sorteados sem repetir,
+ * cada cutucada dá um dos 5 gemidos e uma das 5 frases gravadas pelo dono da página, sorteados sem repetir,
  * com a frase escrita no balão. Respeita o botão de som.
  */
 export function vozDaLente(lente) {

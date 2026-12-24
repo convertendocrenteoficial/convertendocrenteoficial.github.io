@@ -40,7 +40,7 @@ function limparPedido() {
   history.replaceState(history.state, "", u.pathname + u.search + u.hash);
 }
 
-/* ---------- Textos (escritos pelo vivek: não reescrever) ---------- */
+/* ---------- Textos (escritos pelo dono da página: não reescrever) ---------- */
 const TRACO = (d) => `<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">${d}</svg>`;
 const aba = (id) => `.app-tabs a[data-destino="${id}"]`;
 
