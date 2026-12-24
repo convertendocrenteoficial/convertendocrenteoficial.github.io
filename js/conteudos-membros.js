@@ -32,6 +32,7 @@ import { SCRIPT_CHECKPOINTS, CHAVES_CHECKPOINT, metaDoLeitor, montarSync, progre
 import { registrarEvento, marcoDeDebate, marcoMicro, sincronizarJornada, gamificacaoDisponivel, SEMENTES_DO_CHECKPOINT } from "./telemetria.js";
 import { montarDestaquesMesa, montarPautas, montarPainelAdmin } from "./gamificacao.js";
 import { abrirTour, agendarTour, tourPedido, tourVisto } from "./tour-onboarding.js";
+import { modoSoTour, sairDoModo } from "./modo-membro-novo.js";
 
 // As duas dinâmicas de debate das Análises, cada uma com a sua cor (css/biblioteca.css).
 const DINAMICAS = {
@@ -1476,6 +1477,7 @@ function tourIntro(falta) {
   const abriu = abrirTour("intro", {
     aoConcluir: () => setTimeout(() => (location.href = destino), 180), // o som do botão termina antes
     aoSair: (noFim) => {
+      if (modoSoTour()) return sairDoModo(); // admin em "Ver só o tour": fechar volta ao Meu Perfil
       if (!falta) return;
       if (!noFim) {
         location.replace("anamnese.html");

@@ -2033,12 +2033,29 @@ function cardMembroNovo() {
     )
   );
   document.body.append(dialog);
+  // Direto ao tour de início, sem confirmação: nada é gravado e fechar o tour traz de volta para cá.
+  const erroTour = el("p", { class: "an-erro", role: "status" });
+  const soTour = el("button", { type: "button", class: "an-btn-2", text: "Ver só o tour" });
+  soTour.addEventListener("click", async () => {
+    soTour.disabled = true;
+    erroTour.textContent = "";
+    somAcao();
+    try {
+      await iniciarModoMembroNovo(getClient(), usuario.id, { soTour: true });
+    } catch (err) {
+      erroTour.textContent = traduzirErro(err);
+      soTour.disabled = false;
+    }
+  });
   return card(
     "pf-novo",
     el("p", { class: "pf-rotulo", text: "Administrador" }),
     el("h3", { text: "Ver como membro novo" }),
     el("p", { text: "Refaça o caminho de quem entra pela primeira vez, do tour à Lente. Seus dados reais não mudam." }),
-    el("button", { type: "button", class: "an-btn-2", text: "Começar do zero", onClick: () => (somAba(), dialog.showModal()) })
+    el("button", { type: "button", class: "an-btn-2", text: "Começar do zero", onClick: () => (somAba(), dialog.showModal()) }),
+    " ",
+    soTour,
+    erroTour
   );
 }
 
