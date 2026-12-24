@@ -1,0 +1,43 @@
+/* =====================================================================
+   Vitrine Embaçada (js/vitrine-perfil.js): Perfil, Régua e Cofre antes da Anamnese.
+   Os blocos do fundo usam as classes reais de perfil.css; aqui ficam o desfoque, as barras e o cartão.
+   ===================================================================== */
+/* Ainda sem Lente: a cor do Perfil é o carmesim da casa */
+.pf-pagina.vt-pagina{--pf-accent:#F04B59;--pf-accent-soft:#FF9AA4;--pf-accent-forte:#B81422;--pf-halo:rgba(240,75,89,.26)}
+[data-vt-sala]{--vt:#F04B59}
+[data-vt-sala="regua"]{--vt:#A855F7}
+[data-vt-sala="cofre"]{--vt:#38BDF8}
+
+.vt-palco{display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr);place-items:center;height:calc(100svh - 226px);min-height:470px;overflow:hidden}
+.vt-palco>*{grid-area:1/1}
+.vt-fundo{align-self:start;display:grid;gap:14px;width:100%;padding:4px 6px 0;filter:blur(7px);opacity:.7;pointer-events:none;-webkit-user-select:none;user-select:none}
+.vt-fundo .pf-card{padding:18px}
+.vt-barra{display:block;height:10px;margin-top:9px;border-radius:6px;background:rgba(255,255,255,.34);font-style:normal}
+.vt-barra.rotulo{height:8px;margin:0 0 12px;background:var(--pf-accent-soft)}
+.vt-barra.titulo{height:20px;margin-top:0;background:rgba(255,255,255,.72)}
+.vt-topo{display:flex;align-items:center;gap:12px}
+.vt-topo .pf-avatar{width:42px;height:42px}
+.vt-selo svg{display:block;width:26px;height:26px}
+.pf-pagina .vt-lente{display:grid;grid-template-columns:120px minmax(0,1fr);grid-template-areas:none;align-items:center;gap:14px;padding:16px}
+.vt-filosofo{width:120px;height:150px;fill:color-mix(in srgb,var(--pf-accent-soft) 60%,#fff)}
+.vt-trilha{display:flex;justify-content:space-between;padding:0 10px;background:linear-gradient(#22C55E,#22C55E) center/88% 4px no-repeat}
+.vt-trilha span{width:30px;height:30px;border-radius:50%;background:#22C55E}
+.vt-fundo .pf-bento{margin:0}
+.vt-fundo .pf-bento-card .vt-barra{justify-self:center}
+.vt-trancado{padding:16px;border:1px solid var(--linha-2);border-radius:12px;background:var(--pf-bg)}
+.vt-trancado svg{width:34px;height:34px;fill:none;stroke:#38BDF8;stroke-width:2}
+
+.vt-cartao{position:relative;display:grid;justify-items:center;width:min(400px,100% - 28px);max-height:100%;overflow-y:auto;box-sizing:border-box;padding:20px 20px 10px;border:1px solid color-mix(in srgb,var(--vt) 62%,transparent);border-radius:22px;background:rgba(10,17,33,.84);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);box-shadow:inset 0 1px 0 rgba(255,255,255,.16),0 0 34px color-mix(in srgb,var(--vt) 20%,transparent),0 26px 54px rgba(0,0,0,.55);text-align:center}
+.vt-cadeado{display:grid;place-items:center;width:46px;height:46px;border:1px solid color-mix(in srgb,var(--vt) 60%,transparent);border-radius:50%;background:color-mix(in srgb,var(--vt) 14%,transparent);color:color-mix(in srgb,var(--vt) 60%,#fff)}
+.vt-cadeado svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.vt-cartao h1{margin:14px 0 0;color:#fff;font:600 clamp(22px,5.9vw,28px)/1.18 var(--f-titulo);text-wrap:balance}
+.vt-cartao p{margin:10px 0 0;color:#E6EDF7;font:400 15px/1.5 var(--f-texto);text-wrap:pretty}
+.vt-cta{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;min-height:52px;margin-top:20px;box-sizing:border-box;padding:8px 6px;border:1px solid #FFE27A;border-radius:14px;background:linear-gradient(180deg,#FFC800,#F59E0B);box-shadow:inset 0 1px 0 rgba(255,255,255,.4),0 4px 0 #B45309;color:#111827;font:700 clamp(14px,3.9vw,15.5px)/1.2 var(--f-texto);text-decoration:none;text-wrap:balance;transition:transform .09s,box-shadow .09s}
+.vt-cta:hover{color:#111827}
+.vt-cta:active{transform:translateY(2px);box-shadow:inset 0 1px 0 rgba(255,255,255,.3),0 2px 0 #B45309}
+.vt-seguir{display:inline-flex;align-items:center;min-height:44px;margin-top:8px;padding:0 10px;color:#C6D2E6;font:500 14.5px/1 var(--f-texto);text-underline-offset:4px}
+.vt-seguir:hover{color:#fff}
+.vt-cartao a:focus-visible{outline:2px solid #fff;outline-offset:3px}
+@media (min-width:900px){.vt-palco{height:calc(100svh - 190px)}.vt-cartao{padding:32px 32px 16px}}
+@media (prefers-reduced-motion:reduce){.vt-cta:active{transform:none}}
+@media print{[data-vt-sala]{display:none}}

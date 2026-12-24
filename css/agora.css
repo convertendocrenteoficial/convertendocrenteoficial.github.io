@@ -28,6 +28,8 @@
 .ag-topo-bt.destaque{border-color:var(--ag-borda);color:var(--agora-accent-soft)}
 .ag-badge{position:absolute;top:-6px;right:-5px;min-width:20px;padding:0 5px;border-radius:10px;background:var(--agora-accent);color:#1B1304;font:700 12px/20px var(--f-texto);text-align:center}
 .ag-ponto{position:absolute;top:-3px;right:-3px;width:10px;height:10px;border-radius:50%;background:var(--agora-accent)}
+.ag-topo-acoes .como-linha{margin:0}
+.ag-topo-acoes .como-bt{border-color:var(--linha-2);border-radius:14px;background:transparent;box-shadow:none;color:var(--texto-corpo)}
 @media (max-width:350px){.ag-topo-bt.destaque>span:not(.ag-ic,.ag-ponto){display:none}}
 @media (min-width:760px){.ag{padding-top:18px}.ag-topo{margin-bottom:14px}.ag-topo h1{font-size:36px}.ag-topo-nome .ag-sub{display:block}.ag-topo-txt{display:inline}.ag-topo-bt{padding-inline:14px}}
 .ag-folha .ag-som{min-height:46px}

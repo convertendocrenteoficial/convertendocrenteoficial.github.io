@@ -25,7 +25,9 @@ import { progressoDaConta, limparProgresso } from "./leitor-percurso.js";
 import { criarTrilha } from "./trilha-estagios.js";
 import { icone3d, emblema3d, seloVerificado } from "./icones-3d.js";
 import { iniciarModoMembroNovo } from "./modo-membro-novo.js";
-import { abrirTour, agendarTour, tourPedido, tourVisto } from "./tour-onboarding.js";
+import { abrirMapa, abrirTour, agendarTour, cancelarAgendado, linhaComo, tourPedido, tourVisto } from "./tour-onboarding.js";
+import { carregarAcesso, renderEstadoNaoAutorizado } from "./acesso-turma.js";
+import { montarVitrine } from "./vitrine-perfil.js";
 import { registrarEvento, sincronizarJornada, TETO_SEMANAL } from "./telemetria.js";
 import {
   carregarJornada, desenharSementes, desenharExpedicoes, proximoPassoDinamico, temEvento, expedicaoDe,
@@ -611,6 +613,7 @@ function ativarAba(id, { foco = false, rolar = false, hash = true } = {}) {
   if (!ABAS.some((a) => a.id === id)) id = "lente";
   const mudou = id !== abaAtiva;
   abaAtiva = id;
+  if (mudou) agendarGuia();
   const idx = ABAS.findIndex((a) => a.id === id);
   if (barraAbas) {
     barraAbas.style.setProperty("--idx", String(idx));
@@ -1905,13 +1908,13 @@ function cardPreferencias() {
   );
 }
 
-// "Rever guia do aplicativo": escolhe qual dos dois atos do tour assistir de novo.
+// "Rever guia do aplicativo": o mapa geral ou o guia do Perfil. Os das outras salas voltam pelo "? Como funciona".
 function reverGuia() {
   const opcoes = el(
     "div",
     { class: "pf-guia-op", id: "pf-guia-op", hidden: true },
     el("button", { type: "button", class: "an-btn-2", text: "Tour de boas-vindas", onClick: tourIntro }),
-    el("button", { type: "button", class: "an-btn-2", text: "Estreia do Perfil", onClick: tourPerfil })
+    el("button", { type: "button", class: "an-btn-2", text: "Estreia do Perfil", onClick: () => abrirGuia("perfil") })
   );
   const bt = el("button", { type: "button", class: "pf-guia-bt", "aria-expanded": "false", "aria-controls": "pf-guia-op", text: "Rever guia do aplicativo" });
   bt.addEventListener("click", () => {
@@ -1923,44 +1926,67 @@ function reverGuia() {
 }
 
 /* ---------- Tour guiado (js/tour-onboarding.js) ---------- */
-// Quem já concluiu só revê: o botão final não refaz a Anamnese (admin abre o modo de teste, como na aba Conta).
-function tourIntro() {
-  abrirTour("intro", {
-    aoConcluir: () => {
-      if (ehAdmin()) setTimeout(() => (location.href = "anamnese.html?refazer=1"), 180); // o som do botão termina antes
-      else ativarAba("lente", { rolar: true });
-    },
-  });
-}
-function tourPerfil() {
+// Quem já concluiu a Anamnese só revê o mapa. Refazer a Anamnese (admin) fica no atalho próprio, na aba Conta.
+const tourIntro = () => abrirMapa({ anamnese: true });
+
+const ABA_DO_GUIA = { perfil: "lente", regua: "regua", cofre: "cofre" };
+let guiasLigados = false; // só depois de o perfil real estar na tela
+function abrirGuia(guia) {
   const abaInicial = abaAtiva;
   const y = scrollY;
-  ativarAba("lente"); // os 4 alvos ficam no topo e na aba Lente
-  abrirTour("perfil", {
-    aoConcluir: () => document.querySelector(".pf-passo .pf-cta")?.focus({ preventScroll: true }),
+  ativarAba(ABA_DO_GUIA[guia]);
+  abrirTour(guia, {
+    anamnese: true,
+    aoRever: tourIntro,
+    aoConcluir: () => guia === "perfil" && document.querySelector(".pf-passo .pf-cta")?.focus({ preventScroll: true }),
     aoSair: () => {
-      if (abaInicial === "lente") return;
+      if (abaInicial === abaAtiva) return;
       ativarAba(abaInicial);
       scrollTo({ top: y });
     },
   });
 }
-// Quem ainda não fez a Anamnese vê o Ato 1 antes de ir para ela. Pular o tour no meio também leva à Anamnese.
-function tourAntesDaAnamnese() {
-  const abriu = abrirTour("intro", {
-    aoConcluir: () => setTimeout(() => location.replace("anamnese.html"), 180),
-    aoSair: (noFim) => {
-      if (!noFim) {
-        location.replace("anamnese.html");
-        return;
-      }
-      try {
-        sessionStorage.setItem(CHAVE_ADIADA, "1"); // igual ao "Fazer depois" da Anamnese
-      } catch (_) {}
-      location.replace("conteudos.html#analises");
-    },
+// Cada guia abre sozinho uma vez, na 1ª visita real à sua aba. Trocar de aba troca o que estava na fila.
+function agendarGuia() {
+  if (!guiasLigados) return;
+  const guia = Object.keys(ABA_DO_GUIA).find((g) => ABA_DO_GUIA[g] === abaAtiva);
+  if (!guia || tourVisto(guia)) return cancelarAgendado();
+  agendarTour(() => abrirGuia(guia), { vale: () => ABA_DO_GUIA[guia] === abaAtiva && !tourVisto(guia) });
+}
+
+/* ---------- Quem ainda não fez a Anamnese ---------- */
+// Sem turma aprovada: o cartão de espera. Com a Anamnese adiada: a Vitrine Embaçada. Senão: o mapa geral ou a Anamnese.
+async function semAnamnese(st) {
+  let acesso = null;
+  try {
+    acesso = await carregarAcesso(st);
+  } catch (err) {
+    acesso = { erro: err };
+  }
+  if (acesso.erro && !acesso.autorizado)
+    return estado(`Não deu para verificar seu acesso. ${traduzirErro(acesso.erro)}`, "erro", el("button", { type: "button", class: "an-btn-2", text: "Tentar de novo", onClick: () => location.reload() }));
+  if (!acesso.autorizado) {
+    tirarVeu();
+    raiz.replaceChildren(renderEstadoNaoAutorizado(acesso, st, () => location.reload()));
+    return;
+  }
+  const pedeIntro = tourPedido() === "intro";
+  let adiada = false;
+  try {
+    adiada = Boolean(sessionStorage.getItem(CHAVE_ADIADA));
+  } catch (_) {}
+  if (adiada && !pedeIntro) {
+    tirarVeu();
+    montarVitrine(raiz);
+    return;
+  }
+  if (!pedeIntro && tourVisto("intro")) {
+    location.replace("anamnese.html");
+    return;
+  }
+  agendarTour(() => {
+    if (!abrirMapa({ anamnese: false, trocar: true, aoFicar: () => location.replace("conteudos.html#analises") })) location.replace("anamnese.html");
   });
-  if (!abriu) location.replace("anamnese.html");
 }
 
 // Reavaliação do Ciclo de 90 dias (PR C). Quando a contagem chega a 0, abre "?ciclo=novo": a anamnese grava um
@@ -2227,6 +2253,7 @@ function montarDossie() {
   desenharSementes(slotSementes, jornada);
   raiz.replaceChildren(
     topoPerfil(),
+    linhaComo("perfil", () => abrirGuia("perfil")),
     palcoLente(dados),
     barraTrilha(),
     faixaBento(),
@@ -2240,8 +2267,8 @@ function montarDossie() {
       // Sementes & Poder de Pauta (PR C): fica escondido até a camada de banco existir.
       slotSementes
     ),
-    painel("regua", cardCadencia(), cardRegua(), cardIndicadores(), cardEstagio(), cardSelos(), slotExpedicoes()),
-    painel("cofre", cardCofre(), cardCaderno()),
+    painel("regua", linhaComo("regua", () => abrirGuia("regua")), cardCadencia(), cardRegua(), cardIndicadores(), cardEstagio(), cardSelos(), slotExpedicoes()),
+    painel("cofre", linhaComo("cofre", () => abrirGuia("cofre")), cardCofre(), cardCaderno()),
     painel("conta", ...(ehAdmin() ? [cardMembroNovo()] : []), cardMinhasMural(), cardPreferencias(), cardReavaliacao(), rodapeLgpd())
   );
   pintarChipEstagio();
@@ -2312,13 +2339,12 @@ document.addEventListener("click", (e) => {
   titulos = new Map((t.data || []).map((x) => [x.slug, x.titulo]));
   conteudosLista = t.data || [];
   if (!perfil || !(perfil.anamnese_ciclo_atual >= 1) || !ciclo) {
-    try {
-      sessionStorage.removeItem(CHAVE_ADIADA);
-    } catch (_) {}
-    if (tourPedido() === "intro" || !tourVisto("intro")) agendarTour(tourAntesDaAnamnese);
-    else location.replace("anamnese.html");
+    await semAnamnese(st);
     return;
   }
+  try {
+    sessionStorage.removeItem(CHAVE_ADIADA);
+  } catch (_) {}
   cicloAtual = ciclosRows.find((x) => x.ciclo_num === perfil.anamnese_ciclo_atual) || null;
   if (cicloAtual && cicloAtual.ciclo_num > 1) {
     // O ciclo em curso precisa das respostas completas (lente e contraponto); o Ciclo 1 segue como linha de base.
@@ -2339,10 +2365,12 @@ document.addEventListener("click", (e) => {
   const festa = ehAdmin() && new URLSearchParams(location.search).get("celebrar");
   if (["broto", "tronco", "copa", "fruto"].includes(festa)) trilha.testarFesta(festa);
   if (!revelando) tirarVeu();
-  // Estreia (Ato 2): espera o vídeo da Lente fechar, quando a pessoa chega da Anamnese.
+  // O guia da sala espera o vídeo da Lente fechar, quando a pessoa chega da Anamnese.
   const pedido = tourPedido();
+  guiasLigados = true;
   if (pedido === "intro") agendarTour(tourIntro);
-  else if (pedido === "perfil" || !tourVisto("perfil")) agendarTour(tourPerfil);
+  else if (ABA_DO_GUIA[pedido]) agendarTour(() => abrirGuia(pedido));
+  else agendarGuia();
   setTimeout(tirarVeu, 2500); // rede de segurança: o véu da chegada nunca fica preso na tela
 
   // Progresso de outro aparelho que acabou de chegar do banco.
