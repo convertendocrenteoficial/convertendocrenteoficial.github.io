@@ -84,11 +84,13 @@ export async function registrarEvento(tipo, alvo = null, meta = {}) {
     if (!uid || !client) return false;
     const a = alvo == null ? null : String(alvo).toLowerCase().slice(0, 160);
     if (a !== null && !RX_ALVO.test(a)) return false;
-    const chave = `${uid}|${tipo}|${a || ""}`;
+    const m = metaSegura(meta);
+    // No card de Stories, abrir, compartilhar e baixar são ações diferentes: uma não segura a outra.
+    const chave = `${uid}|${tipo}|${a || ""}${tipo === "stories_gerado" ? `|${Object.values(m).join("|")}` : ""}`;
     const ultimo = enviados()[chave];
     if (ultimo && (MARCOS.has(tipo) || Date.now() - ultimo < JANELA_REPETIVEL_MS)) return true;
     lembrar(chave);
-    const { error } = await client.from("eventos_jornada").insert({ user_id: uid, tipo, alvo: a, meta: metaSegura(meta) });
+    const { error } = await client.from("eventos_jornada").insert({ user_id: uid, tipo, alvo: a, meta: m });
     if (!error || error.code === "23505") {
       avisar();
       return true;

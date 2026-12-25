@@ -21,7 +21,6 @@ import { tocar, botaoSom } from "./sons.js";
 import { somBento, somAba, somAcao, somConquista } from "./ui-sons.js";
 import { criarBoneco, abrirRevelacao, abrirVideoFrase } from "./boneco-nietzsche.js";
 import { abrirCardStories, iniciaisLente } from "./card-stories.js";
-import { montarCarga, sinaisDaSemana } from "./espelho-stories-dados.js";
 import { progressoDaConta, limparProgresso } from "./leitor-percurso.js";
 import { criarTrilha } from "./trilha-estagios.js";
 import { molduraPlanta, carregarPlanta, esquecerPlanta } from "./planta-perfil.js";
@@ -331,28 +330,13 @@ function acompanharVideo(botao) {
   mo.observe(document.body, { childList: true });
 }
 
-// Card para Stories: daqui só sai a carga fechada (js/espelho-stories-dados.js), nunca o perfil.
-const cardParaStories = ({ lente, cicloNum, cp: { pensador } }) =>
-  abrirCardStories(montarCarga({ cicloNum, lente, contraponto: pensador, habilidade: perfil?.habilidade_foco, ciclo: cicloAtual || ciclo }), lerSemana);
-
-// Sinais dos últimos 7 dias. Da planta vêm só os dias com prática fora do Cofre e a data da última rega.
-async function lerSemana() {
-  if (!jornada.disponivel) throw new Error("jornada ainda não carregada"); // melhor pedir para tentar de novo do que dizer "semana vazia"
-  const desde = new Date(Date.now() - 6 * DIA_MS).toLocaleDateString("en-CA", { timeZone: "America/Sao_Paulo" });
-  const client = getClient();
-  const [pr, pl] = await Promise.all([
-    client.from("planta_praticas").select("dia").eq("user_id", usuario.id).neq("origem", "cofre").gte("dia", desde).limit(1),
-    client.from("planta_progresso").select("ultima_rega_data").eq("user_id", usuario.id).maybeSingle(),
-  ]);
-  if (pr.error || pl.error) throw pr.error || pl.error;
-  return sinaisDaSemana({
-    eventos: jornada.eventos,
-    expedicoes: jornada.expedicoes,
-    calibracao,
-    posts: meusPosts,
-    caderno,
-    praticaSemCofre: Boolean(pr.data?.length),
-    regou: String(pl.data?.ultima_rega_data || "") >= desde,
+// Card para Stories: só a Lente. `origem`: "palco" (botão do Palco) ou "estagio" ("Ver meu Card", na festa de estágio).
+function cardParaStories({ lente, cicloNum, previa }, origem) {
+  abrirCardStories(lente, cicloNum, (acao) => {
+    if (previa) return;
+    // Só "aberto" leva a lente no alvo: o Pulso da Comunidade conta por alvo, e um card não pode valer por três.
+    if (acao === "aberto") registrarEvento("stories_gerado", lente.slug, { modo: "lente", origem, acao });
+    else registrarEvento("stories_gerado", null, { modo: "lente", origem, acao, lente: lente.slug });
   });
 }
 
@@ -383,8 +367,7 @@ function palcoLente(dados) {
       class: "pf-palco-bt pf-palco-stories",
       onClick: () => {
         somAcao();
-        cardParaStories(dados);
-        if (!previa) registrarEvento("stories_gerado", lente.slug);
+        cardParaStories(dados, "palco");
       },
     },
     comIcone("pf-palco-bt-ico", IC.stories),
@@ -1350,7 +1333,7 @@ function barraTrilha() {
     dia: () => diaDoCiclo(inicioCiclo()),
     cofre: passosFeitos,
     acao: acaoDoPasso,
-    verCard: () => dadosLente && cardParaStories(dadosLente),
+    verCard: () => dadosLente && cardParaStories(dadosLente, "estagio"),
     uid: () => usuario.id,
   });
   return trilha.barra;

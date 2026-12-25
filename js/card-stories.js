@@ -1,10 +1,8 @@
-// Card para Stories (1080×1920), gerado 100% no aparelho (canvas), em 5 ângulos: A Lente, O Espelho,
-// Minha Tensão, Meu Foco e Semana. Frases e seleção: js/espelho-stories-dados.js.
-// Regra: o card recebe só a carga fechada de `montarCarga`. NUNCA leva nome, e-mail, notas, dados sensíveis,
-// Convicção em Exame, sinais do Cofre ou texto do Caderno.
+// Card para Stories (1080×1920) da Lente do Ciclo, gerado 100% no aparelho (canvas).
+// Regra: o card NUNCA leva e-mail, dados sensíveis, Convicção em Exame, texto do Caderno
+// ou números do CC-MET. Ele recebe só a lente (nome, subtítulo, frase fixa) e o número do ciclo.
 
 import { imagemLente } from "./perfil-dados.js";
-import { ANGULOS, cardDoAngulo } from "./espelho-stories-dados.js";
 
 const W = 1080;
 const H = 1920;
@@ -77,8 +75,7 @@ function desenharRetrato(ctx, img, lente) {
   ctx.restore();
 }
 
-/** Desenha o card. `lente` só escolhe o retrato; `card` vem de cardDoAngulo. */
-export async function gerarCanvasStories(lente, card) {
+export async function gerarCanvasStories(lente, cicloNum = 1) {
   try {
     await Promise.all([
       document.fonts.load(`700 120px "Bodoni Moda"`),
@@ -127,7 +124,7 @@ export async function gerarCanvasStories(lente, card) {
 
   // Frase do card (Inter, com quebra), acima do rodapé.
   ctx.font = `400 46px ${TEXTO}`;
-  const linhas = quebrar(ctx, card.frase, larg);
+  const linhas = quebrar(ctx, `“${lente.frase_card}”`, larg);
   const alt = 66;
   let y = H - 260 - (linhas.length - 1) * alt;
   const yFrase = y;
@@ -138,17 +135,17 @@ export async function gerarCanvasStories(lente, card) {
 
   ctx.fillStyle = COR.sub;
   ctx.font = `400 40px ${TEXTO}`;
-  ctx.fillText(card.subtitulo, M, yFrase - 140);
+  ctx.fillText(lente.subtitulo, M, yFrase - 140);
 
   ctx.fillStyle = COR.nome;
-  const px = ajustarFonte(ctx, card.titulo, 700, 124, 72, TITULO, larg);
+  const px = ajustarFonte(ctx, lente.nome, 700, 124, 72, TITULO, larg);
   ctx.font = `700 ${px}px ${TITULO}`;
-  ctx.fillText(card.titulo, M, yFrase - 204);
+  ctx.fillText(lente.nome, M, yFrase - 204);
 
   ctx.fillStyle = COR.kicker;
+  ctx.font = `600 30px ${TEXTO}`;
   ctx.letterSpacing = "5px";
-  ctx.font = `600 ${ajustarFonte(ctx, card.selo, 600, 30, 22, TEXTO, larg)}px ${TEXTO}`;
-  ctx.fillText(card.selo, M, yFrase - 204 - px - 28);
+  ctx.fillText(`LENTE DO CICLO ${cicloNum} · O FRUTO`, M, yFrase - 204 - px - 28);
   ctx.letterSpacing = "0px";
 
   ctx.fillStyle = COR.frase;
@@ -164,142 +161,94 @@ function blobDe(cv) {
   return new Promise((ok) => cv.toBlob((b) => ok(b), "image/png"));
 }
 
-const NOTA = "Gerado aqui no seu aparelho. Mostra apenas a leitura de treino que você escolher: nunca seu nome, suas notas, sua trajetória ou o que está no Caderno e no Cofre.";
-
 /**
- * Janela com as abas dos ângulos, a prévia, a enquete sugerida e Compartilhar / Baixar.
- * @param {object} carga  o que `montarCarga` devolve
- * @param {() => Promise<object>} lerSemana  sinais dos últimos 7 dias, lidos só quando a aba Semana abre
+ * Janela com a prévia de um card 9:16 e Compartilhar / Baixar. Serve ao card da Lente e ao Card Meme.
+ * @param {object} op
+ * @param {string} op.titulo
+ * @param {string} op.nota
+ * @param {string} op.alt  descrição da imagem
+ * @param {string} op.arquivo  nome do .png
+ * @param {string} op.compartilhar  título enviado ao aparelho no compartilhamento
+ * @param {() => Promise<HTMLCanvasElement>} op.gerar
+ * @param {(acao: string) => void} [op.registrar]  telemetria: "aberto", "compartilhado" ou "baixado"
  */
-export async function abrirCardStories(carga, lerSemana = null) {
-  const { lente, cicloNum } = carga;
-  const abas = ANGULOS.filter((a) => (a.k === "semana" ? lerSemana : cardDoAngulo(a.k, carga)));
+export async function abrirPreviaStories({ titulo, nota, alt, arquivo: nomeArq, compartilhar, gerar, registrar = () => {} }) {
   const dlg = document.createElement("dialog");
   dlg.className = "pf-stories";
   dlg.setAttribute("aria-labelledby", "pf-stories-t");
   dlg.innerHTML = `
     <div class="pf-stories-caixa">
-      <h2 id="pf-stories-t" tabindex="-1" autofocus>Card para Stories</h2>
-      <p class="pf-stories-nota">${NOTA}</p>
-      <div class="pf-stories-abas" role="group" aria-label="Escolha o card">
-        ${abas.map((a) => `<button type="button" class="pf-filtro" data-angulo="${a.k}" aria-pressed="false">${a.t}</button>`).join("")}
-      </div>
-      <div class="pf-stories-previa" data-previa></div>
-      <button type="button" class="pf-stories-outra" data-outra hidden></button>
-      <div class="pf-stories-enquete" data-enquete hidden>
-        <p><small>Sugestão de enquete</small><strong data-pergunta></strong><span data-opcoes></span></p>
-        <button type="button" class="pf-mini-bt" data-copiar>Copiar</button>
-      </div>
-      <p class="pf-stories-msg" data-msg role="status"></p>
+      <h2 id="pf-stories-t"></h2>
+      <p class="pf-stories-nota"></p>
+      <div class="pf-stories-previa" data-previa><p>Preparando o card…</p></div>
       <div class="pf-stories-acoes">
         <button type="button" class="an-btn" data-share hidden>Compartilhar nos Stories</button>
         <a class="an-btn-2" data-baixar hidden>Baixar imagem</a>
         <button type="button" class="an-btn-2" data-fechar>Fechar</button>
       </div>
+      <p class="pf-stories-msg" data-msg role="status"></p>
     </div>`;
+  dlg.querySelector("h2").textContent = titulo;
+  dlg.querySelector(".pf-stories-nota").textContent = nota;
   document.body.append(dlg);
-  const $ = (nome) => dlg.querySelector(`[data-${nome}]`);
-  const [previa, outra, enquete, copiar, share, baixar, msg] = ["previa", "outra", "enquete", "copiar", "share", "baixar", "msg"].map($);
-  const passos = {}; // toques em "Outra frase", por ângulo
-  let angulo = "lente";
-  let atual = null; // { card, arquivo } que está na tela
   let url = "";
-  let vez = 0; // só o último pedido de desenho vale
-
-  const aviso = (texto) => {
-    const p = document.createElement("p");
-    p.textContent = texto;
-    previa.replaceChildren(p);
-  };
-
-  async function mostrar() {
-    const minha = ++vez;
-    atual = null;
-    msg.textContent = "";
-    for (const b of [outra, enquete, share, baixar]) b.hidden = true;
-    previa.classList.remove("vazia");
-    dlg.querySelectorAll("[data-angulo]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.angulo === angulo)));
-    aviso("Preparando o card…");
-    try {
-      if (angulo === "semana" && !carga.semana) {
-        const semana = await lerSemana();
-        if (minha !== vez) return;
-        carga = { ...carga, semana };
-      }
-      const card = cardDoAngulo(angulo, carga, passos[angulo] || 0);
-      if (card.vazio) {
-        previa.classList.add("vazia");
-        aviso(card.vazio);
-        return;
-      }
-      const blob = await blobDe(await gerarCanvasStories(lente, card));
-      if (minha !== vez || !dlg.isConnected) return;
-      if (!blob) throw new Error("sem imagem");
-      if (url) URL.revokeObjectURL(url);
-      url = URL.createObjectURL(blob);
-      const nomeArq = `${angulo}-ciclo-${cicloNum}-${lente.slug}.png`;
-      const img = document.createElement("img");
-      img.src = url;
-      img.alt = `${card.selo}. ${card.titulo}, ${card.subtitulo}. ${card.frase}`;
-      previa.replaceChildren(img);
-      atual = { card, arquivo: new File([blob], nomeArq, { type: "image/png" }) };
-
-      outra.hidden = card.total < 2;
-      outra.textContent = `Outra frase (${card.indice + 1}/${card.total})`;
-      if (card.enquete) {
-        enquete.hidden = false;
-        copiar.textContent = "Copiar";
-        $("pergunta").textContent = card.enquete.p;
-        $("opcoes").textContent = card.enquete.o.join(" / ");
-      }
-      baixar.href = url;
-      baixar.download = nomeArq;
-      baixar.hidden = false;
-      share.hidden = !navigator.canShare?.({ files: [atual.arquivo] });
-      if (share.hidden) msg.textContent = "Neste aparelho, baixe a imagem e poste pelo Instagram.";
-    } catch (_) {
-      if (minha !== vez) return;
-      previa.replaceChildren();
-      msg.textContent = "Não deu para gerar o card agora. Tente de novo em instantes.";
-    }
-  }
-
+  const fechar = () => dlg.close();
   dlg.addEventListener("close", () => {
-    vez++;
     if (url) URL.revokeObjectURL(url);
     dlg.remove();
   });
-  dlg.addEventListener("click", (e) => {
-    if (e.target === dlg) return dlg.close();
-    const aba = e.target.closest("[data-angulo]");
-    if (!aba || (aba.dataset.angulo === angulo && atual)) return;
-    angulo = aba.dataset.angulo;
-    aba.scrollIntoView({ inline: "center", block: "nearest" });
-    mostrar();
-  });
-  $("fechar").addEventListener("click", () => dlg.close());
-  outra.addEventListener("click", () => {
-    passos[angulo] = (passos[angulo] || 0) + 1;
-    mostrar();
-  });
-  copiar.addEventListener("click", async () => {
-    if (!atual) return;
-    const { p, o } = atual.card.enquete;
-    try {
-      await navigator.clipboard.writeText(`${p}\n${o.join("\n")}`);
-      copiar.textContent = "Copiado";
-    } catch (_) {
-      msg.textContent = "Não deu para copiar agora. Segure o dedo no texto da enquete para copiar.";
-    }
-  });
-  share.addEventListener("click", async () => {
-    if (!atual) return;
-    try {
-      await navigator.share({ files: [atual.arquivo], title: atual.card.selo });
-    } catch (e) {
-      if (e?.name !== "AbortError") msg.textContent = "Não deu para abrir o compartilhamento. Use “Baixar imagem” e poste pelo Instagram.";
-    }
-  });
+  dlg.addEventListener("click", (e) => e.target === dlg && fechar());
+  dlg.querySelector("[data-fechar]").addEventListener("click", fechar);
   dlg.showModal();
-  await mostrar();
+  registrar("aberto");
+
+  const msg = dlg.querySelector("[data-msg]");
+  try {
+    const cv = await gerar();
+    const blob = await blobDe(cv);
+    if (!blob) throw new Error("sem imagem");
+    url = URL.createObjectURL(blob);
+    const img = document.createElement("img");
+    img.src = url;
+    img.alt = alt;
+    dlg.querySelector("[data-previa]").replaceChildren(img);
+
+    const baixar = dlg.querySelector("[data-baixar]");
+    baixar.href = url;
+    baixar.download = nomeArq;
+    baixar.hidden = false;
+    baixar.addEventListener("click", () => registrar("baixado"));
+
+    const arquivo = new File([blob], nomeArq, { type: "image/png" });
+    const share = dlg.querySelector("[data-share]");
+    if (navigator.canShare && navigator.canShare({ files: [arquivo] })) {
+      share.hidden = false;
+      share.addEventListener("click", async () => {
+        try {
+          await navigator.share({ files: [arquivo], title: compartilhar });
+          registrar("compartilhado");
+        } catch (e) {
+          if (e?.name !== "AbortError") msg.textContent = "Não deu para abrir o compartilhamento. Use “Baixar imagem” e poste pelo Instagram.";
+        }
+      });
+    } else {
+      msg.textContent = "Neste aparelho, baixe a imagem e poste pelo Instagram.";
+    }
+  } catch (_) {
+    dlg.querySelector("[data-previa]").replaceChildren();
+    msg.textContent = "Não deu para gerar o card agora. Tente de novo em instantes.";
+  }
+}
+
+/** Card para Stories: só a Lente do Ciclo, com a frase dela. */
+export function abrirCardStories(lente, cicloNum = 1, registrar) {
+  return abrirPreviaStories({
+    titulo: "Card para Stories",
+    nota: "Gerado aqui no seu aparelho. Mostra só a sua lente e a frase dela: nada do seu perfil, do Caderno ou do Cofre.",
+    alt: `Card da Lente do Ciclo ${cicloNum}: ${lente.nome}, ${lente.subtitulo}.`,
+    arquivo: `lente-ciclo-${cicloNum}-${lente.slug}.png`,
+    compartilhar: `Lente do Ciclo ${cicloNum} · ${lente.nome}`,
+    gerar: () => gerarCanvasStories(lente, cicloNum),
+    registrar,
+  });
 }
