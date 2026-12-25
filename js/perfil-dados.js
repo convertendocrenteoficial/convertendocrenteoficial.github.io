@@ -117,7 +117,7 @@ export const INFLUENCIAS = [
 // habito: como o item aparece no perfil, sempre como prática a treinar, nunca como rótulo.
 export const BLOCO_B = [
   { k: "i6", n: 6, reverso: true, t: "Quando alguém critica uma convicção importante minha, costumo sentir como um ataque pessoal.", habito: "Separar a crítica à ideia de uma crítica a você" },
-  { k: "i7", n: 7, t: "Quando ouço um argumento contra a minha posição, procuro reconstruir a melhor versão dele antes de responder.", habito: "Reconstruir a melhor versão do argumento contrário antes de responder" },
+  { k: "i7", n: 7, t: "Antes de rebater quem discorda de mim, busco entender o ponto mais forte do argumento dessa pessoa.", habito: "Entender o ponto mais forte do argumento contrário antes de rebater" },
   { k: "i8", n: 8, t: "Exijo das ideias com que concordo o mesmo nível de prova que exijo das ideias de que discordo.", habito: "Usar a mesma régua para as ideias de que gosta e para as de que discorda" },
   { k: "i9", n: 9, t: "Consigo dizer claramente que tipo de evidência ou argumento me faria revisar uma convicção importante.", habito: "Dizer com clareza o que faria você revisar uma convicção" },
   { k: "i10", n: 10, reverso: true, t: "Se uma crença me traz paz ou sentido, isso já pesa mais para mim do que saber se ela se sustenta.", habito: "Separar o conforto de uma crença da pergunta sobre se ela se sustenta" },
@@ -185,43 +185,51 @@ export const CCMET = [
 export const ESCALA_CCMET = [1, 2, 3, 4, 5];
 
 /* ---------- Etapa 4 · Bloco D ---------- */
+// `d` é o subtítulo do botão. Textos do dono da página: não reescrever.
 export const HABILIDADES = [
   {
-    v: "ouvir",
-    t: "Ouvir o outro lado",
-    trilha: "Ouvir sem Armadura",
-    caminho: "ouvir o outro lado sem armadura",
-    frase: "Neste ciclo, cada conversa difícil é treino: primeiro entender, depois responder.",
-  },
-  {
     v: "argumentar",
-    t: "Argumentar melhor",
+    t: "Construir argumentos mais sólidos e claros",
+    d: "Organizar minhas razões, testar a lógica e identificar falhas de raciocínio.",
     trilha: "Afiar a Argumentação",
     caminho: "afiar a sua argumentação",
     frase: "Neste ciclo, o foco é deixar cada razão no lugar certo: clara, relevante e forte o bastante para a conclusão.",
   },
   {
     v: "fontes",
-    t: "Checar fontes",
+    t: "Checar fontes e medir até onde um dado vai",
+    d: "Ir à fonte original, separar fato de exagero e respeitar o limite da evidência.",
     trilha: "Curadoria de Fontes",
     caminho: "fazer a curadoria das suas fontes",
     frase: "Neste ciclo, cada dado que aparecer passa por uma pergunta simples: de onde veio e até onde ele vai.",
   },
   {
-    v: "duvida",
-    t: "Lidar com dúvida",
-    trilha: "Habitar a Dúvida",
-    caminho: "aprender a habitar a dúvida com calma",
-    frase: "Neste ciclo, dúvida não é ameaça: é o lugar onde o pensamento trabalha.",
+    v: "ouvir",
+    t: "Ouvir quem discorda sem entrar na defensiva",
+    d: "Entender o ponto mais forte do outro lado antes de reagir ou responder.",
+    trilha: "Ouvir sem Armadura",
+    caminho: "ouvir quem discorda sem armadura",
+    frase: "Neste ciclo, cada conversa difícil é treino: primeiro entender o ponto mais forte, depois responder.",
   },
   {
     v: "mudar_sem_culpa",
-    t: "Mudar de ideia sem culpa",
+    t: "Sustentar dúvidas e revisar convicções sem culpa",
+    d: 'Ficar no "ainda não sei" sem pressa e mudar de ideia com honestidade quando fizer sentido.',
     trilha: "Revisar sem Culpa",
-    caminho: "revisar ideias sem culpa",
-    frase: "Neste ciclo, manter, restringir ou mudar uma convicção valem o mesmo: o que conta é a honestidade do caminho.",
+    caminho: "sustentar dúvidas e revisar ideias sem culpa",
+    frase: 'Neste ciclo, ficar no "ainda não sei", restringir ou mudar uma convicção valem o mesmo: o que conta é a honestidade do caminho.',
+  },
+  {
+    v: "piloto_automatico",
+    t: "Sair do piloto automático e aplicar no dia a dia",
+    d: "Frear respostas prontas do meu grupo e transformar o método em hábito real na rotina.",
+    trilha: "Fora do Piloto Automático",
+    caminho: "sair do piloto automático e aplicar o método no dia a dia",
+    frase: "Neste ciclo, pensar bem sai da teoria: cada semana é treino de constância e pensamento próprio na rotina.",
   },
 ];
+/** Habilidade-foco de um valor salvo; "duvida" (aposentada em 25/12/2026) virou "mudar_sem_culpa". null se não existe. */
+export const habilidadeDe = (v) => achar(HABILIDADES, v === "duvida" ? "mudar_sem_culpa" : v);
 
 /* ---------- Cofre · Protocolo de 5 Passos + Hipótese Concorrente ---------- */
 export const PROTOCOLO = [
@@ -424,7 +432,7 @@ export function proximoPasso(tempo, objetivo) {
 
 export function fraseTrilha(objetivo, habilidade) {
   const obj = objetivoDe(objetivo);
-  const hab = achar(HABILIDADES, habilidade);
+  const hab = habilidadeDe(habilidade);
   if (!hab) return "";
   const inicio = obj ? `Você chegou querendo ${obj.frase}, e o caminho até lá passa por ${hab.caminho}.` : "";
   return [inicio, hab.frase].filter(Boolean).join(" ");
@@ -553,7 +561,7 @@ export const MURAL_TEXTO_MAX = 1200;
    Frases de card travadas (aprovadas pelo dono da página em 20/12/2026). */
 export const LENTES = [
   { slug: "socrates", nome: "Sócrates", subtitulo: "Arquiteto da Pergunta", contraponto_slug: "aristoteles",
-    criterio_gatilho: "Força inferencial e critérios perto da referência; habilidade-foco em argumentar ou lidar com dúvida.",
+    criterio_gatilho: "Força inferencial e critérios perto da referência; habilidade-foco em argumentar ou sair do piloto automático.",
     treina: "Fazer a segunda pergunta antes de aceitar uma conclusão.",
     frase_card: "Você tem certeza absoluta ou só ninguém te fez a segunda pergunta ainda?",
     pergunta_contraponto: "Se você tivesse que escrever sua tese principal em duas premissas e uma conclusão, qual palavra precisaria definir primeiro?",
@@ -569,7 +577,7 @@ export const LENTES = [
     video: "assets/popper/frase-card.mp4",
     video_capa: "assets/popper/frase-card-capa.webp", quadro_vivo: "assets/popper/", quadro: { ar: 0.465, olho: 21.5, pescoco: 38.2 } },
   { slug: "tomas-de-aquino", nome: "Tomás de Aquino", subtitulo: "Advogado da Melhor Objeção", contraponto_slug: "nietzsche",
-    criterio_gatilho: "Hábito firme de reconstruir a melhor versão do argumento contrário (item 7).",
+    criterio_gatilho: "Hábito firme de entender o ponto mais forte do argumento contrário (item 7).",
     treina: "Defender a tese do outro melhor do que ele antes de discordar.",
     frase_card: "Se eu não consigo defender a sua tese melhor do que você, ainda não ganhei o direito de discordar.",
     pergunta_contraponto: "Essa síntese que parece resolver o conflito realmente se sustenta ou só alivia a tensão rápido demais?",
@@ -593,7 +601,7 @@ export const LENTES = [
     video: "assets/hume/frase-card.mp4",
     video_capa: "assets/hume/frase-card-capa.webp", quadro_vivo: "assets/hume/", quadro: { ar: 0.683, olho: 19.1, pescoco: 34.6 } },
   { slug: "arendt", fem: true, nome: "Hannah Arendt", subtitulo: "Antídoto ao Automático", contraponto_slug: "hipatia",
-    criterio_gatilho: "Hábito firme de usar a mesma régua para as ideias de que gosta e as de que discorda (item 8).",
+    criterio_gatilho: "Hábito firme de usar a mesma régua para as ideias de que gosta e as de que discorda (item 8); habilidade-foco em sair do piloto automático.",
     treina: "Pensar por conta própria em vez de repetir a frase pronta do grupo.",
     frase_card: "Você pensou nisso sozinho ou só deu Ctrl+C na frase pronta do seu grupo?",
     pergunta_contraponto: "Para além de sair do bordão do grupo, qual fonte primária concreta sustenta o que você quer afirmar?",
@@ -601,7 +609,7 @@ export const LENTES = [
     video: "assets/arendt/frase-card.mp4",
     video_capa: "assets/arendt/frase-card-capa.webp", quadro_vivo: "assets/arendt/", quadro: { ar: 0.393, olho: 23.0, pescoco: 37.8 } },
   { slug: "montaigne", nome: "Michel de Montaigne", subtitulo: "Ensaísta da Cautela", contraponto_slug: "popper",
-    criterio_gatilho: "Habilidade-foco em lidar com dúvida; cautela maior que a confiança na calibração.",
+    criterio_gatilho: "Habilidade-foco em sustentar dúvidas e revisar convicções; cautela maior que a confiança na calibração.",
     treina: "Sustentar o “ainda não sei” sem ansiedade.",
     frase_card: "Opinião forte sobre tudo em 15 segundos? Prefiro o luxo raro de dizer 'ainda não sei'.",
     pergunta_contraponto: "Mesmo com cautela, qual critério objetivo te faria sair do 'ainda não sei' e descartar uma das hipóteses?",
@@ -626,7 +634,7 @@ export const LENTES = [
     video: "assets/spinoza/frase-card.mp4",
     video_capa: "assets/spinoza/frase-card-capa.webp", quadro_vivo: "assets/spinoza/", quadro: { ar: 0.45, olho: 18.9, pescoco: 35.6 } },
   { slug: "beauvoir", fem: true, nome: "Simone de Beauvoir", subtitulo: "Investigadora da Dúvida", contraponto_slug: "spinoza",
-    criterio_gatilho: "Habilidade-foco em mudar de ideia sem culpa.",
+    criterio_gatilho: "Habilidade-foco em sustentar dúvidas e revisar convicções sem culpa.",
     treina: "Revisar uma ideia sem tratar isso como traição.",
     frase_card: "Mudar de ideia não é traição — às vezes é só a primeira vez que você pensou sem o roteiro pronto.",
     pergunta_contraponto: "Tirando o peso emocional da mudança, quais razões permanecem de pé quando você olha o argumento de fora?",
@@ -670,13 +678,14 @@ export const foraDosDebates = (slug) => slug === SLUG_ATRITO || /^(contraponto|e
 
 // Hábito do Bloco B -> lente que ele alimenta (e que puxa como contraponto quando está fraco).
 const LENTE_DO_HABITO = { i6: "spinoza", i7: "tomas-de-aquino", i8: "arendt", i9: "popper", i10: "nietzsche", i11: "hume", i12: "hipatia" };
-// Bloco D (habilidade-foco) -> [lente principal, lente secundária]
+// Bloco D (habilidade-foco) -> pontos por lente. "mudar_sem_culpa" juntou duas opções antigas e por isso soma 8, não 4.
+// Beauvoir vale 4 ali porque empataria com Montaigne, que vem antes na ordem de desempate.
 const LENTE_DA_HABILIDADE = {
-  ouvir: ["spinoza", "peirce"],
-  argumentar: ["aristoteles", "socrates"],
-  fontes: ["hipatia", "hume"],
-  duvida: ["montaigne", "socrates"],
-  mudar_sem_culpa: ["beauvoir", "popper"],
+  argumentar: { aristoteles: 3, socrates: 1 },
+  fontes: { hipatia: 3, hume: 1 },
+  ouvir: { spinoza: 3, peirce: 1 },
+  mudar_sem_culpa: { beauvoir: 4, montaigne: 3, popper: 1 },
+  piloto_automatico: { arendt: 3, socrates: 1 },
 };
 // Critério CC-MET -> lente que treina aquele critério
 const LENTE_DO_CRITERIO = { clareza: "aristoteles", relevancia: "nietzsche", suficiencia: "popper", forca_inferencial: "socrates", exatidao: "hipatia" };
@@ -718,7 +727,7 @@ const PROVOCACOES = {
   },
   i7: {
     p: "Pense em alguém de quem você discorda. Como você explicaria a posição dessa pessoa a ponto de ela dizer: 'é isso mesmo que eu penso'?",
-    campo: habitoTestado("e escreva a melhor versão do argumento do outro."),
+    campo: habitoTestado("e escreva o ponto mais forte do argumento do outro."),
   },
   i8: {
     p: "Lembre de uma notícia ou argumento que você aceitou rápido porque combinava com o seu lado. Que prova você teria exigido se viesse do lado oposto?",
@@ -787,11 +796,9 @@ export function calcularLenteDoCiclo(perfil, ciclo, calibracoes = []) {
   }
 
   // Bloco D: habilidade-foco do ciclo.
-  const hab = HABILIDADES.find((h) => h.v === perfil?.habilidade_foco);
-  if (hab && LENTE_DA_HABILIDADE[hab.v]) {
-    const [a, b] = LENTE_DA_HABILIDADE[hab.v];
-    somar(a, 3, `A habilidade que você escolheu treinar neste ciclo: ${hab.t}.`);
-    somar(b, 1, `A habilidade que você escolheu treinar neste ciclo: ${hab.t}.`);
+  const hab = habilidadeDe(perfil?.habilidade_foco);
+  if (hab) {
+    for (const [slug, p] of Object.entries(LENTE_DA_HABILIDADE[hab.v])) somar(slug, p, `A habilidade que você escolheu treinar neste ciclo: ${hab.t}.`);
   }
 
   // Bloco C: prática (alcance e critérios CC-MET, cada um separado).

@@ -151,6 +151,12 @@
 @keyframes an-reflexo{0%{opacity:1;transform:translateX(-120%) skewX(-14deg)}100%{opacity:1;transform:translateX(330%) skewX(-14deg)}}
 :is(.an-card,.an-pilula,.an-seg label):has(input:focus-visible),.an-card-bt:focus-visible{outline:2px solid var(--safira);outline-offset:3px}
 .an-card:has(input:disabled){cursor:not-allowed}
+/* Alternativa com subtítulo (16a) */
+.an-card:has(small){align-items:flex-start;padding-block:14px}
+.an-card-txt{display:grid;gap:4px;min-width:0}
+.an-card-txt b{font-weight:600}
+.an-card-txt small{color:#C9D5EA;font:400 13.5px/1.4 var(--f-texto)}
+.an-card:has(input:checked) .an-card-txt small{color:#F5E6B8}
 /* Objetivo: até 2 escolhas, com o papel de cada uma num selo */
 .an-card-bt{width:100%;margin:0;text-align:left;-webkit-appearance:none;appearance:none}
 .an-card-bt.segundo{border-color:rgba(251,191,36,.55) rgba(251,191,36,.55) var(--ouro-labio);background:linear-gradient(180deg,#3B3423,#262A33);box-shadow:var(--brilho),0 10px 18px -8px rgba(0,0,0,.6)}

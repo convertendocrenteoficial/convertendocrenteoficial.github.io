@@ -12,8 +12,8 @@
 
 import { initAuth, getClient, getState, getDisplayName, traduzirErro } from "./auth.js";
 import {
-  CCMET, CICLO_DIAS, HABILIDADES, LEITURAS_ESPELHO, PROTOCOLO, SELOS, ESTAGIOS, nomeEstagio, posEstagio, slugCofre, CHAVE_ADIADA,
-  achar, avatarDe, buscarTurma, calmo, diaDoCiclo, diasCorridos, espelho, fraseTrilha, guardarLocal, iniciais, objetivoDe, objetivosDoPerfil, proximoPasso, textoRico,
+  CCMET, CICLO_DIAS, LEITURAS_ESPELHO, PROTOCOLO, SELOS, ESTAGIOS, nomeEstagio, posEstagio, slugCofre, CHAVE_ADIADA,
+  avatarDe, buscarTurma, calmo, diaDoCiclo, diasCorridos, espelho, fraseTrilha, guardarLocal, habilidadeDe, iniciais, objetivoDe, objetivosDoPerfil, proximoPasso, textoRico,
   LEITURAS_MICRO, microDe, direcaoCalibracao, MURAL_TAGS,
   lenteDe, calcularLenteDoCiclo, contrapontoDe, imagemLente, SLUG_CONTRAPONTO, LENTES, SLUG_ATRITO, GATILHOS_ATRITO, gatilhoAtrito, foraDosDebates,
 } from "./perfil-dados.js";
@@ -1072,7 +1072,7 @@ function cardCadencia() {
     })
   );
   aoAparecer(grade, () => grade.classList.add("acesa"));
-  const hab = achar(HABILIDADES, perfil?.habilidade_foco);
+  const hab = habilidadeDe(perfil?.habilidade_foco);
   return card(
     "pf-cadencia-card",
     el("p", { class: "pf-rotulo", text: "Cadência do Ciclo · 12 semanas" }),
