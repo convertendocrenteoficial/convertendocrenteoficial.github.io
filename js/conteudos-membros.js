@@ -1,4 +1,4 @@
-// Página Conteúdos: vitrine pública (deslogado) + Biblioteca do app (logado): Análises por turma, Guias & Áudio e Aprovações.
+// Página Conteúdos: vitrine pública (deslogado) + Biblioteca do app (logado): Análises por turma, Guias & Áudio e Comunidade (só admin, js/comunidade-admin.js).
 // O visual da Biblioteca está em css/biblioteca.css e só vale com html.bib-app (navegacao.js).
 // Toda renderização de dados vindos do Supabase usa textContent (evita XSS).
 // Documentos HTML ficam isolados em <iframe sandbox="allow-scripts"> (sem allow-same-origin);
@@ -18,10 +18,11 @@ import {
   temSessaoLocal,
 } from "./auth.js";
 import { botaoSair, cardTrava, carregarAcesso, ehTabelaAusente, nomeDaTurma, renderEstadoNaoAutorizado } from "./acesso-turma.js";
+import { contarPedidos, montarComunidade } from "./comunidade-admin.js";
 import { montarMidia } from "./molde-midia.js";
 import { CCMET, ALCANCES, ESCALA_CCMET, LEITURAS_MICRO, microDe, semanaIso, comparaCriterio, direcaoCalibracao } from "./perfil-dados.js";
 import { tocar } from "./sons.js";
-import { somAba, somAcao, somConquista } from "./ui-sons.js";
+import { somAba, somAcao } from "./ui-sons.js";
 import { icone3d } from "./icones-3d.js";
 import { montarMural } from "./mural.js";
 import { SCRIPT_CHECKPOINTS, CHAVES_CHECKPOINT, metaDoLeitor, montarSync, progressoDe } from "./leitor-percurso.js";
@@ -64,7 +65,6 @@ let filtroTurma = "todas";
 let filtroCategoria = "todas";
 let filtroGuia = "todas";
 let buscaGuia = "";
-let filtroAdmin = "pendente";
 let leitorEl = null;
 
 /* ===================== UTILITÁRIOS ===================== */
@@ -1110,20 +1110,16 @@ function cardGuia(g, i) {
   return card;
 }
 
-/* ===================== APROVAÇÕES (ADMIN) ===================== */
+/* ===================== COMUNIDADE (ADMIN) ===================== */
 
 function pintarPendencias(n) {
   pintarConta("admin", n);
-  elTabAdmin?.setAttribute("aria-label", n ? `Aprovações, ${n} ${n === 1 ? "pendente" : "pendentes"}` : "Aprovações");
-}
-// Número do selo da aba antes de o admin abrir o painel.
-async function contarPendencias() {
-  const { data, error } = await getClient().from("turma_membros").select("id").eq("status", "pendente");
-  if (!error) pintarPendencias((data || []).length);
+  elTabAdmin?.setAttribute("aria-label", n ? `Comunidade, ${n} ${n === 1 ? "pedido pendente" : "pedidos pendentes"}` : "Comunidade");
 }
 
+let comunidade = null;
 let painelAdminMontado = false;
-async function carregarAdmin() {
+function carregarAdmin() {
   if (!painelAdminMontado && elAdminGamificacao) {
     painelAdminMontado = true;
     buscarConteudos().then((cs) =>
@@ -1135,80 +1131,8 @@ async function carregarAdmin() {
     );
   }
   if (!elListaAdmin) return;
-  elListaAdmin.replaceChildren(vazio("Carregando solicitações…"));
-  const client = getClient();
-  const { data, error } = await client.from("turma_membros").select("*").order("created_at", { ascending: false });
-  if (error) {
-    elListaAdmin.replaceChildren(vazio(ehTabelaAusente(error) ? "Rode o SQL da Área de Membros no Supabase para ativar as aprovações por turma." : traduzirErro(error)));
-    return;
-  }
-  const todas = data || [];
-  const linhas = filtroAdmin === "todas" ? todas : todas.filter((r) => r.status === filtroAdmin);
-  const nPend = todas.filter((r) => r.status === "pendente").length;
-  pintarPendencias(nPend);
-
-  const topo = el(
-    "div",
-    { class: "admin-topo" },
-    el(
-      "div",
-      { class: "bib-linha", role: "group", "aria-label": "Filtrar solicitações" },
-      chip(`Pendentes (${nPend})`, filtroAdmin === "pendente", () => ((filtroAdmin = "pendente"), carregarAdmin())),
-      chip("Aprovadas", filtroAdmin === "aprovada", () => ((filtroAdmin = "aprovada"), carregarAdmin())),
-      chip("Todas", filtroAdmin === "todas", () => ((filtroAdmin = "todas"), carregarAdmin()))
-    ),
-    el("button", { type: "button", class: "btn-secundario", text: "Atualizar", onClick: carregarAdmin })
-  );
-
-  if (!linhas.length) {
-    elListaAdmin.replaceChildren(topo, vazio("Nada por aqui."));
-    return;
-  }
-
-  const cards = linhas.map((row) => {
-    const msg = el("p", { class: "auth-status", role: "status", "aria-live": "polite" });
-    const decidir = async (decisao, botoes) => {
-      msg.textContent = "";
-      botoes.forEach((b) => (b.disabled = true));
-      const { error: e } = await client.rpc("cc_decidir_turma", { p_membro_id: row.id, p_decisao: decisao });
-      if (e) {
-        msg.textContent = traduzirErro(e);
-        msg.dataset.tipo = "erro";
-        botoes.forEach((b) => (b.disabled = false));
-      } else {
-        somConquista();
-        carregarAdmin();
-      }
-    };
-    const acoes = el("div", { class: "admin-acoes" });
-    if (row.status !== "aprovada") {
-      const ap = el("button", { type: "button", class: "btn-admin btn-aprovar", text: "Aprovar" });
-      const re = el("button", { type: "button", class: "btn-admin btn-recusar", text: "Recusar", hidden: row.status === "recusada" });
-      ap.addEventListener("click", () => decidir("aprovada", [ap, re]));
-      re.addEventListener("click", () => decidir("recusada", [ap, re]));
-      acoes.append(ap, re);
-    } else {
-      const rv = el("button", { type: "button", class: "btn-admin btn-recusar", text: "Revogar acesso" });
-      rv.addEventListener("click", () => decidir("recusada", [rv]));
-      acoes.append(rv);
-    }
-    const rotuloStatus = { pendente: "Pendente", aprovada: "Aprovada", recusada: "Recusada" }[row.status] || row.status;
-    const dados = [
-      ["Turma", nomeTurma(row.turma_id) || `#${row.turma_id}`],
-      ["E-mail", row.email || "—"],
-      ["WhatsApp", row.whatsapp || "Não informado"],
-      ["Pedido em", formatarData(row.created_at)],
-    ];
-    return el(
-      "article",
-      { class: "bib-card admin-card" },
-      el("div", { class: "admin-card-head" }, el("h3", { text: row.nome || "Sem nome informado" }), el("span", { class: `status-pill status-${row.status}`, text: rotuloStatus })),
-      el("dl", { class: "admin-dados" }, ...dados.map(([k, v]) => el("div", {}, el("dt", { text: k }), el("dd", { text: v })))),
-      acoes,
-      msg
-    );
-  });
-  elListaAdmin.replaceChildren(topo, ...cards);
+  comunidade ||= montarComunidade(elListaAdmin, { aoContar: pintarPendencias });
+  comunidade.carregar();
 }
 
 /* ===================== ANAMNESE (PRIMEIRO ACESSO) ===================== */
@@ -1402,7 +1326,7 @@ async function atualizarTudo(st, { forcar = false } = {}) {
   carregarAnalises();
   carregarGuias();
   carregarGamificacao();
-  if (st.role === "admin") contarPendencias();
+  if (st.role === "admin") contarPedidos().then((n) => n !== null && pintarPendencias(n));
   if (mostrarTour) agendarTour(() => tourIntro(falta));
   else agendarGuia(falta);
 }

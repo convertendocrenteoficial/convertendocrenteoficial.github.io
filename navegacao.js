@@ -348,8 +348,32 @@ function ccLerUsuario() {
       '<button type="button" class="conta-botao conta-mais" aria-expanded="false" aria-haspopup="true"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><path d="M5 7h14M5 12h14M5 17h14"/></svg></button>' +
       '<div class="conta-menu" hidden><p class="conta-menu-nome"></p><a href="meu-perfil.html#lente">Meu Perfil</a><a href="index.html">Página inicial do site</a><a href="o-fruto.html">Fruto</a><a href="perguntas.html">Perguntas</a><a href="privacidade.html">Privacidade</a><button type="button" class="conta-sair">Sair</button></div>';
 
+    // Atalho "Comunidade": só aparece depois que a página confirma no banco que a conta é admin (js/comunidade-admin.js).
+    let comunidade = null;
+    const pintarComunidade = () => {
+      const menu = conta.querySelector(".conta-menu");
+      if (!menu || !comunidade) return;
+      let a = menu.querySelector(".conta-comunidade");
+      if (!a) {
+        a = document.createElement("a");
+        a.className = "conta-comunidade";
+        a.href = "conteudos.html#admin";
+        a.addEventListener("click", fechar);
+        menu.querySelector(".conta-menu-nome").after(a);
+      }
+      const n = comunidade.pedidos;
+      a.textContent = "Comunidade";
+      if (n) {
+        const b = document.createElement("b");
+        b.textContent = n;
+        a.append(b);
+      }
+      a.setAttribute("aria-label", n ? "Comunidade, " + n + (n === 1 ? " pedido pendente" : " pedidos pendentes") : "Comunidade");
+    };
+
     const render = (u) => {
       if (!u) {
+        comunidade = null;
         conta.innerHTML = '<a class="conta-entrar" href="conteudos.html#entrar" aria-label="Entrar na Área de Membros" title="Entrar na Área de Membros">' + iconePessoa + '<span>Entrar</span></a>';
         return;
       }
@@ -391,6 +415,7 @@ function ccLerUsuario() {
         menu.hidden = !abrir;
         botao.setAttribute("aria-expanded", String(abrir));
       });
+      pintarComunidade();
       const sair = conta.querySelector(".conta-sair");
       sair.addEventListener("click", () => {
         sair.disabled = true;
@@ -410,6 +435,7 @@ function ccLerUsuario() {
     addEventListener("cc-auth", (e) => render(e.detail && e.detail.user));
     addEventListener("storage", (e) => { if (!e.key || e.key.startsWith("sb-") || e.key === "cc-membros-perfil") render(lerUsuario()); });
     addEventListener("cc-perfil", () => render(lerUsuario()));
+    addEventListener("cc-comunidade", (e) => { comunidade = e.detail && e.detail.admin ? e.detail : null; pintarComunidade(); });
     render(lerUsuario());
   }
 }
