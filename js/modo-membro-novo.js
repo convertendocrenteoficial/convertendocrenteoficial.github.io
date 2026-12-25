@@ -131,6 +131,7 @@ const COMPARTILHADAS = {
   conteudos: (q, t) => q.eq("publicado", true).neq("role_minima", "admin").or(`turma.is.null,turma.eq.${t.slug},is_public_sample.eq.true`),
   analises_debates: (q, t) => q.eq("turma_id", t.id),
   conteudos_guias: (q, t) => q.or(`turma_id.is.null,turma_id.eq.${t.id}`),
+  desafios_acervo: (q) => q.eq("status", "aprovado"),
   pautas_votacao: (q, t) => q.eq("ativa", true).or(`turma_id.is.null,turma_id.eq.${t.id}`),
 };
 
@@ -393,6 +394,7 @@ export function clienteDoModo(real) {
     },
     async rpc(nome, args = {}) {
       if (nome === "cc_mural_listar" || nome === "destaques_mesa_listar") return lerDaTurma(real, nome, args);
+      if (nome === "obter_estatisticas_desafio") return real.rpc(nome, args); // só leitura, números somados
       if (FUNCOES[nome]) return { data: await FUNCOES[nome](args), error: null };
       return { data: null, error: { message: `Sem efeito no modo membro novo: ${nome}` } };
     },
