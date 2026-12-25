@@ -191,6 +191,14 @@ class Consulta {
     this.filtros.push((l) => String(l[coluna]) === String(valor));
     return this;
   }
+  neq(coluna, valor) {
+    this.filtros.push((l) => String(l[coluna]) !== String(valor));
+    return this;
+  }
+  gte(coluna, valor) {
+    this.filtros.push((l) => l[coluna] >= valor);
+    return this;
+  }
   order(coluna, { ascending = true } = {}) {
     this.ordens.push([coluna, ascending ? 1 : -1]);
     return this;
