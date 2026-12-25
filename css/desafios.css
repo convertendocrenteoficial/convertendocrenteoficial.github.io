@@ -1,0 +1,56 @@
+/* Desafios de Pensamento Crítico: aba da Biblioteca, card para Stories e Fábrica (admin). */
+.ds-abas{display:flex;gap:8px;margin:18px 0 14px}
+.ds-aba{flex:1;min-height:44px;padding:8px;border:1px solid var(--linha-2);border-radius:12px;background:transparent;color:var(--texto-corpo);font:600 14px/1.2 var(--f-texto);cursor:pointer}
+.ds-aba[aria-pressed="true"]{background:var(--texto);border-color:var(--texto);color:var(--preto)}
+.ds-desafio{display:grid;gap:10px;padding:20px 16px;border:1px solid var(--linha-2);border-radius:18px;background:var(--pf-surface,var(--grafite))}
+.ds-desafio p,.ds-desafio h3{margin:0}
+.ds-desafio h3{font-size:24px}
+.ds-enunciado{color:var(--texto);font:400 17px/1.55 var(--f-texto)}
+.ds-desafio p.ds-kicker,.ds-kicker{margin:8px 0 0;color:var(--texto-2);font:700 12px/1.3 var(--f-texto);letter-spacing:.08em;text-transform:uppercase}
+.ds-corpo,.ds-cena,.ds-opcoes,.ds-turma{display:grid;gap:10px;min-width:0}
+.ds-cena{animation:ds-entra .35s ease both}
+@keyframes ds-entra{from{opacity:0;transform:translateX(14px)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){.ds-cena{animation:none}}
+.ds-corpo[aria-busy]{opacity:.6;pointer-events:none}
+.ds-opcao{min-height:52px;padding:12px 14px;border:1px solid var(--linha-2);border-radius:14px;background:transparent;color:var(--texto);font:500 15.5px/1.35 var(--f-texto);text-align:left;cursor:pointer}
+.ds-opcao:active{background:rgba(255,255,255,.08)}
+.ds-valor{justify-self:center;color:var(--texto);font:600 34px/1.2 var(--f-texto)}
+.ds-range{width:100%;height:44px;accent-color:#E8A33D;touch-action:pan-y}
+.ds-veredito{font:700 18px/1.3 var(--f-texto)}
+.ds-veredito.certo{color:#4ADE80}
+.ds-veredito.errado{color:#F6B04A}
+.ds-lado{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.ds-lado>div{display:grid;align-content:start;gap:8px;padding:12px;border:1px solid var(--linha);border-radius:12px;font-size:14px}
+.ds-barra{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 10px;font-size:14px}
+.ds-barra i{grid-column:1/-1;height:6px;border-radius:6px;background:#E8A33D}
+.ds-nota{margin:0;color:var(--texto-2);font:400 13.5px/1.5 var(--f-texto)}
+.ds-nota:empty{display:none}
+.ds-vazio{padding:28px 8px;color:var(--texto-2);text-align:center}
+.ds-bt{display:inline-flex;align-items:center;justify-content:center;min-height:46px;padding:10px 18px;border:1px solid var(--linha-2);border-radius:999px;background:transparent;color:var(--texto);font:600 14.5px/1.2 var(--f-texto);text-decoration:none;cursor:pointer}
+.ds-bt[hidden]{display:none}
+.ds-bt:disabled{opacity:.6}
+.ds-bt-forte{border-color:var(--texto);background:var(--texto);color:var(--preto)}
+.ds-link{display:block;min-height:44px;margin:14px auto 0;border:0;background:none;color:var(--texto-2);font:500 13.5px var(--f-texto);text-decoration:underline;cursor:pointer}
+.ds-acoes{display:flex;flex-wrap:wrap;gap:10px;justify-content:center}
+
+.ds-card,.ds-fabrica{padding:0;border:1px solid var(--linha-2);border-radius:18px;background:var(--preto);color:var(--texto-corpo)}
+.ds-card{width:min(440px,94vw);max-height:94vh}
+.ds-card::backdrop,.ds-fabrica::backdrop{background:rgba(0,0,0,.8)}
+.ds-card-caixa{display:grid;gap:12px;padding:18px}
+.ds-card h2,.ds-fabrica h2{margin:0;font-size:22px}
+.ds-card-previa{display:grid;place-items:center;aspect-ratio:9/16;height:50vh;max-width:100%;margin-inline:auto;overflow:hidden;border:1px solid var(--linha-2);border-radius:12px;background:#000}
+.ds-card-previa :is(img,canvas){display:block;width:100%;height:100%;object-fit:contain}
+
+.ds-fabrica{width:min(640px,96vw);max-height:92vh;overflow:auto}
+.ds-fabrica[open]{display:grid;align-content:start;gap:12px;padding:16px}
+.ds-fab-topo{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.ds-contador{margin:0;color:var(--texto);font:600 14px/1.5 var(--f-texto)}
+.ds-fab-form,.ds-form,.ds-fila{display:grid;gap:10px;min-width:0}
+.ds-campo{display:grid;gap:4px;color:var(--texto-2);font:500 12.5px var(--f-texto)}
+.ds-campo[hidden]{display:none}
+.ds-campo :is(input,select,textarea){width:100%;min-height:44px;padding:10px;border:1px solid var(--linha-2);border-radius:10px;background:#05080F;color:#E6E1DA;font:400 16px/1.4 var(--f-texto)}
+.ds-rascunho{border:1px solid var(--linha-2);border-radius:12px;padding:0 12px}
+.ds-rascunho summary{display:grid;gap:2px;padding:12px 0;cursor:pointer}
+.ds-rascunho summary span{color:var(--texto-2);font-size:12.5px}
+.ds-form{padding-bottom:14px}
+.bib-aba[data-aba="desafios"]{--cor:#940008;--fundo:#4D0004}

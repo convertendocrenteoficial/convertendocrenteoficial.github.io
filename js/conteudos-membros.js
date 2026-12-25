@@ -25,7 +25,7 @@ import { tocar } from "./sons.js";
 import { somAba, somAcao } from "./ui-sons.js";
 import { icone3d } from "./icones-3d.js";
 import { montarMural } from "./mural.js";
-import { botaoMomento, calarFilosofo, momentosDisponiveis, treinoDaCalibracao } from "./momento-filosofo.js";
+import { abrirFabrica, montarDesafios } from "./desafios.js";
 import { SCRIPT_CHECKPOINTS, CHAVES_CHECKPOINT, metaDoLeitor, montarSync, progressoDe } from "./leitor-percurso.js";
 import { registrarEvento, marcoDeDebate, marcoMicro, sincronizarJornada, gamificacaoDisponivel, SEMENTES_DO_CHECKPOINT } from "./telemetria.js";
 import { montarDestaquesMesa, montarPautas, montarPainelAdmin } from "./gamificacao.js";
@@ -58,7 +58,7 @@ const elDestaques = $("[data-destaques-mesa]");
 const elPautas = $("[data-pautas]");
 const elAdminGamificacao = $("[data-admin-gamificacao]");
 
-let abaAtiva = "analises";
+let abaAtiva = "desafios";
 let acesso = null; // { turmas, minhas, liberadas:Set<id>, autorizado, semTabela }
 let analisesCache = [];
 let guiasCache = [];
@@ -194,7 +194,6 @@ function limparLeitor() {
   }
   microCtl = null;
   muralCtl = null;
-  calarFilosofo();
   leitorEl?.querySelector("[data-leitor-corpo]")?.replaceChildren();
 }
 
@@ -551,7 +550,6 @@ async function montarMicro(item) {
   const pintarEstado = () => (estado.textContent = salva ? "Feita · ver resumo" : "3 passos rápidos");
   pintarEstado();
   const abrirFechar = (abrir) => {
-    if (!abrir) calarFilosofo();
     painel.hidden = !abrir;
     barra.setAttribute("aria-expanded", String(abrir));
     caixa.classList.toggle("aberta", abrir);
@@ -593,7 +591,6 @@ async function montarMicro(item) {
   const focar = () => painel.querySelector(".micro-kicker, h3")?.focus?.();
 
   function passo(n) {
-    calarFilosofo();
     painel.scrollTop = 0;
     if (n === 1) {
       const seguir = bt("Continuar", () => (tocar("avancar"), passo(2)));
@@ -708,7 +705,6 @@ async function montarMicro(item) {
         el("h4", { text: leitura.t }),
         el("p", { text: leitura.d })
       ),
-      momentosDisponiveis() ? botaoMomento({ rotulo: "Ouvir comentário do filósofo", pedido: () => ({ gatilho: "debate", referencia: slug, ...treinoDaCalibracao(salva) }) }) : "",
       el(
         "div",
         { class: "micro-rodape" },
@@ -1229,7 +1225,7 @@ function renderBarra(st) {
 
 function selecionarAba(nome, { atualizarHash = true } = {}) {
   const ehAdmin = getState().role === "admin";
-  const alvo = nome === "admin" && ehAdmin ? "admin" : nome === "guias" ? "guias" : "analises";
+  const alvo = nome === "admin" && ehAdmin ? "admin" : nome === "guias" ? "guias" : nome === "desafios" ? "desafios" : "analises";
   abaAtiva = alvo;
   document.querySelectorAll("[data-aba]").forEach((tab) => {
     const ativa = tab.dataset.aba === alvo;
@@ -1239,6 +1235,7 @@ function selecionarAba(nome, { atualizarHash = true } = {}) {
   document.querySelectorAll("[data-painel]").forEach((sec) => (sec.hidden = sec.dataset.painel !== alvo));
   if (atualizarHash && location.hash !== `#${alvo}`) history.replaceState(null, "", `#${alvo}`);
   if (alvo === "admin") carregarAdmin();
+  if (alvo === "desafios" && elHub && !elHub.hidden) montarDesafios($("[data-desafios]"));
 }
 
 // Atalho vindo do Meu Perfil (Caderno de Fricção): conteudos.html#ler=<slug> abre o conteúdo direto.
@@ -1265,6 +1262,7 @@ function lerHash() {
   else if (h === "#pautas") abaAtiva = "analises";
   else if (h === "#admin") abaAtiva = "admin";
   else if (h === "#analises" || h === "#debates") abaAtiva = "analises";
+  else if (h === "#desafios") abaAtiva = "desafios";
   if (h === "#entrar") openAuthModal("entrar");
   else if (h === "#cadastro") openAuthModal("cadastro");
 }
@@ -1341,6 +1339,8 @@ async function atualizarTudo(st, { forcar = false } = {}) {
   carregarAnalises();
   carregarGuias();
   carregarGamificacao();
+  // Só admin: conteudos.html?fabrica=1 abre a Fábrica de Conteúdo.
+  if (st.role === "admin" && new URLSearchParams(location.search).get("fabrica") === "1") abrirFabrica();
   if (st.role === "admin") contarPedidos().then((n) => n !== null && pintarPendencias(n));
   if (mostrarTour) agendarTour(() => tourIntro(falta));
   else agendarGuia(falta);
