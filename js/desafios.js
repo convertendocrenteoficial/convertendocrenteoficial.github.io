@@ -9,22 +9,27 @@ let modo = "hoje";
 let dados = null; // { acervo, atribuicoes, respostas }
 let vez = 0; // descarta carregamentos atrasados
 
+async function ler() {
+  const c = getClient();
+  const uid = getState().user?.id;
+  const [a, t, r] = await Promise.all([
+    c.from("desafios_acervo").select("*").eq("status", "aprovado"),
+    c.from("desafios_atribuicoes").select("*").eq("user_id", uid),
+    c.from("desafios_respostas").select("*").eq("user_id", uid),
+  ]);
+  const erro = a.error || t.error || r.error;
+  if (erro) throw erro;
+  return { uid, acervo: a.data || [], atribuicoes: t.data || [], respostas: r.data || [] };
+}
+
 export async function montarDesafios(container) {
   caixa = container;
   const minha = ++vez;
   if (!dados) caixa.replaceChildren(el("p", { class: "ds-nota", text: "Carregando os desafios…" }));
   try {
-    const c = getClient();
-    const uid = getState().user?.id;
-    const [a, t, r] = await Promise.all([
-      c.from("desafios_acervo").select("*").eq("status", "aprovado"),
-      c.from("desafios_atribuicoes").select("*").eq("user_id", uid),
-      c.from("desafios_respostas").select("*").eq("user_id", uid),
-    ]);
-    const erro = a.error || t.error || r.error;
-    if (erro) throw erro;
+    const lidos = await ler();
     if (minha !== vez) return;
-    dados = { uid, acervo: a.data || [], atribuicoes: t.data || [], respostas: r.data || [] };
+    dados = lidos;
     desenhar();
   } catch (e) {
     if (minha !== vez) return;
@@ -55,20 +60,33 @@ export async function abrirFabrica(aoFechar = () => caixa && montarDesafios(caix
   m.abrirFabrica(aoFechar);
 }
 
-/** Só admin (Meu Perfil): os desafios aprovados com a mesma tela do membro. Nada é gravado. */
-export async function montarExemplo(container) {
-  container.replaceChildren(el("p", { class: "ds-nota", text: "Carregando o exemplo…" }));
+/** Meu Perfil: em que pé está o desafio de hoje, sem sortear ainda ("lacrado", "aberto", "feito" ou "vazio"). */
+export async function estadoDoDia() {
+  dados = await ler();
+  const atual = dados.atribuicoes.find((a) => a.data_ref === hojeBrasilia());
+  if (!atual) return { estado: livresDoDia().length ? "lacrado" : "vazio" };
+  const d = dados.acervo.find((x) => x.id === atual.desafio_id);
+  if (!d) return { estado: "vazio" };
+  return { estado: dados.respostas.some((r) => r.desafio_id === d.id) ? "feito" : "aberto", titulo: d.titulo_curto };
+}
+
+/** Meu Perfil: sorteia (só agora, no toque) e mostra o desafio de hoje. */
+export async function abrirDoDia(palco) {
+  try {
+    dados ||= await ler();
+    mostrar(palco, await doDia(), "O desafio de hoje não está mais disponível. Amanhã tem outro.");
+  } catch (e) {
+    palco.replaceChildren(el("p", { class: "ds-nota", text: traduzirErro(e) }), el("button", { type: "button", class: "ds-bt", text: "Tentar de novo", onclick: () => abrirDoDia(palco) }));
+  }
+}
+
+let proximoExemplo = 0;
+/** Só admin (Meu Perfil): um desafio aprovado por vez, na mesma tela do membro. Nada é gravado. */
+export async function mostrarExemplo(palco) {
   const { data, error } = await getClient().from("desafios_acervo").select("*").eq("status", "aprovado").order("created_at", { ascending: false });
-  if (error) return container.replaceChildren(el("p", { class: "ds-nota", text: traduzirErro(error) }));
+  if (error) return palco.replaceChildren(el("p", { class: "ds-nota", text: traduzirErro(error) }));
   const lista = data || [];
-  let i = 0;
-  const palco = el("div", { class: "ds-palco" });
-  const pintar = () => mostrar(palco, lista[i], "Ainda não há desafio aprovado.", true);
-  container.replaceChildren(
-    palco,
-    lista.length > 1 ? el("button", { type: "button", class: "ds-bt ds-bt-outro", text: "Ver outro exemplo", onclick: () => ((i = (i + 1) % lista.length), pintar()) }) : ""
-  );
-  pintar();
+  mostrar(palco, lista[proximoExemplo++ % (lista.length || 1)], "Ainda não há desafio aprovado.", true);
 }
 
 function daSemana() {
@@ -76,6 +94,11 @@ function daSemana() {
   return dados.acervo
     .filter((d) => d.modo_entrega === "semanal" && (!d.semana_ref || d.semana_ref <= agora))
     .sort((a, b) => String(b.semana_ref || "").localeCompare(String(a.semana_ref || "")) || String(b.created_at).localeCompare(String(a.created_at)))[0];
+}
+
+function livresDoDia() {
+  const usados = new Set([...dados.atribuicoes, ...dados.respostas].map((x) => x.desafio_id));
+  return dados.acervo.filter((d) => d.modo_entrega === "diario" && !usados.has(d.id));
 }
 
 let sorteio = null; // evita dois sorteios ao mesmo tempo
@@ -90,8 +113,7 @@ async function sortear() {
   const atual = dados.atribuicoes.find((a) => a.data_ref === hoje);
   if (atual && porId.has(atual.desafio_id)) return porId.get(atual.desafio_id);
   if (atual) return null; // o desafio de hoje foi arquivado: não troca no mesmo dia
-  const usados = new Set([...dados.atribuicoes, ...dados.respostas].map((x) => x.desafio_id));
-  const livres = dados.acervo.filter((d) => d.modo_entrega === "diario" && !usados.has(d.id));
+  const livres = livresDoDia();
   if (!livres.length) return null;
   const ultimo = [...dados.atribuicoes].sort((a, b) => b.data_ref.localeCompare(a.data_ref))[0];
   const categoria = porId.get(ultimo?.desafio_id)?.categoria;
@@ -140,7 +162,12 @@ function perguntar(corpo, d, ensaio) {
     corpo.removeAttribute("aria-busy");
     enviando = false;
     if (error && error.code !== "23505") return void (aviso.textContent = `Não deu para guardar. ${traduzirErro(error)}`);
-    if (error) return void montarDesafios(caixa); // respondido em outro aparelho
+    if (error) {
+      // Respondido em outro aparelho: vale a resposta que está gravada.
+      const palco = corpo.closest(".ds-palco");
+      dados = await ler().catch(() => dados);
+      return void (palco && mostrar(palco, d, ""));
+    }
     dados.respostas.push({ user_id: dados.uid, desafio_id: d.id, resposta });
     revelar(corpo, d, resposta);
   };
