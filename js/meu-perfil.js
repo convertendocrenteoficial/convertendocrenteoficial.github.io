@@ -28,6 +28,7 @@ import { icone3d, emblema3d, seloVerificado } from "./icones-3d.js";
 import { iniciarModoMembroNovo } from "./modo-membro-novo.js";
 import { abrirMapa, abrirTour, agendarTour, cancelarAgendado, linhaComo, tourPedido, tourVisto } from "./tour-onboarding.js";
 import { carregarAcesso, renderEstadoNaoAutorizado } from "./acesso-turma.js";
+import { contarPedidos } from "./comunidade-admin.js";
 import { montarVitrine } from "./vitrine-perfil.js";
 import { manterAcimaDoTeclado } from "./teclado-campo.js";
 import { registrarEvento, sincronizarJornada, TETO_SEMANAL } from "./telemetria.js";
@@ -2234,6 +2235,22 @@ function desenharReavaliacao(c) {
   );
 }
 
+// Só admin: atalho para o menu Comunidade (pedidos e membros), na Biblioteca.
+function cardComunidade() {
+  const pedidos = el("p", { role: "status", text: "Veja quem pediu para entrar e todos os membros, por turma." });
+  contarPedidos().then((n) => {
+    if (n) pedidos.textContent = n === 1 ? "1 pedido de entrada esperando a sua resposta." : `${n} pedidos de entrada esperando a sua resposta.`;
+    else if (n === 0) pedidos.textContent = "Nenhum pedido de entrada esperando resposta.";
+  });
+  return card(
+    "pf-novo",
+    el("p", { class: "pf-rotulo", text: "Administrador" }),
+    el("h3", { text: "Comunidade" }),
+    pedidos,
+    el("a", { class: "an-btn-2", href: "conteudos.html#admin", text: "Abrir a Comunidade" })
+  );
+}
+
 // Só admin: percorre o primeiro acesso de um membro, do tour à Lente, sem tocar em dado real (js/modo-membro-novo.js).
 function cardMembroNovo() {
   document.querySelector("dialog.pf-dialog-novo")?.remove();
@@ -2476,7 +2493,7 @@ function montarDossie() {
     ),
     painel("regua", linhaComo("regua", () => abrirGuia("regua")), cardCadencia(), cardRegua(), cardIndicadores(), cardEstagio(), cardSelos(), slotExpedicoes()),
     painel("cofre", linhaComo("cofre", () => abrirGuia("cofre")), cardCofre(), cardCaderno()),
-    painel("conta", ...(ehAdmin() ? [cardMembroNovo()] : []), cardMinhasMural(), cardPreferencias(), cardReavaliacao(), rodapeLgpd())
+    painel("conta", ...(ehAdmin() ? [cardComunidade(), cardMembroNovo()] : []), cardMinhasMural(), cardPreferencias(), cardReavaliacao(), rodapeLgpd())
   );
   pintarChipEstagio();
   ativarAba(abaDoHash() || abaAtiva, { hash: Boolean(abaDoHash()) });
