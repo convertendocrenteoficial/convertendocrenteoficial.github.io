@@ -38,9 +38,9 @@ function desenhar() {
   const palco = el("div", { class: "ds-palco" });
   const admin = getState().role === "admin";
   caixa.replaceChildren(
+    admin ? el("button", { type: "button", class: "ds-bt ds-bt-admin", text: "Fábrica de Conteúdo", onclick: () => abrirFabrica() }) : "",
     el("div", { class: "ds-abas", role: "group", "aria-label": "Qual desafio" }, aba("hoje", "Desafio de Hoje"), aba("semana", "Desafio da Semana")),
-    palco,
-    admin ? el("button", { type: "button", class: "ds-link", text: "Fábrica de Conteúdo", onclick: abrirFabrica }) : ""
+    palco
   );
   if (modo === "semana") return mostrar(palco, daSemana(), "Ainda não há Desafio da Semana publicado.");
   palco.replaceChildren(el("p", { class: "ds-nota", text: "Sorteando o seu desafio…" }));
@@ -50,9 +50,25 @@ function desenhar() {
   );
 }
 
-export async function abrirFabrica() {
+export async function abrirFabrica(aoFechar = () => caixa && montarDesafios(caixa)) {
   const m = await import("./desafios-fabrica.js");
-  m.abrirFabrica(() => montarDesafios(caixa));
+  m.abrirFabrica(aoFechar);
+}
+
+/** Só admin (Meu Perfil): os desafios aprovados com a mesma tela do membro. Nada é gravado. */
+export async function montarExemplo(container) {
+  container.replaceChildren(el("p", { class: "ds-nota", text: "Carregando o exemplo…" }));
+  const { data, error } = await getClient().from("desafios_acervo").select("*").eq("status", "aprovado").order("created_at", { ascending: false });
+  if (error) return container.replaceChildren(el("p", { class: "ds-nota", text: traduzirErro(error) }));
+  const lista = data || [];
+  let i = 0;
+  const palco = el("div", { class: "ds-palco" });
+  const pintar = () => mostrar(palco, lista[i], "Ainda não há desafio aprovado.", true);
+  container.replaceChildren(
+    palco,
+    lista.length > 1 ? el("button", { type: "button", class: "ds-bt ds-bt-outro", text: "Ver outro exemplo", onclick: () => ((i = (i + 1) % lista.length), pintar()) }) : ""
+  );
+  pintar();
 }
 
 function daSemana() {
@@ -99,21 +115,23 @@ async function sortear() {
 const opcoesDe = (d, i = 0) => (Array.isArray(d.etapas?.[i]?.opcoes) ? d.etapas[i].opcoes : []);
 const textoOpcao = (d, id, i = 0) => opcoesDe(d, i).find((o) => o.id === id)?.texto || "—";
 
-function mostrar(palco, d, vazio) {
+// ensaio: mostra e revela igual ao membro, sem ler nem gravar resposta.
+function mostrar(palco, d, vazio, ensaio = false) {
   if (!d) return palco.replaceChildren(el("p", { class: "ds-vazio", text: vazio }));
-  const feita = dados.respostas.find((r) => r.desafio_id === d.id);
+  const feita = !ensaio && dados.respostas.find((r) => r.desafio_id === d.id);
   const corpo = el("div", { class: "ds-corpo" });
   palco.replaceChildren(
     el("article", { class: "ds-desafio" }, el("p", { class: "ds-kicker", text: CATEGORIAS[d.categoria] || "" }), el("h3", { text: d.titulo_curto }), el("p", { class: "ds-enunciado", text: d.enunciado }), corpo)
   );
   if (feita) revelar(corpo, d, feita.resposta);
-  else perguntar(corpo, d);
+  else perguntar(corpo, d, ensaio);
 }
 
-function perguntar(corpo, d) {
+function perguntar(corpo, d, ensaio) {
   const aviso = el("p", { class: "ds-nota", role: "status" });
   let enviando = false;
   const enviar = async (resposta) => {
+    if (ensaio) return revelar(corpo, d, resposta, true);
     if (enviando) return;
     enviando = true;
     corpo.setAttribute("aria-busy", "true");
@@ -149,7 +167,7 @@ function perguntar(corpo, d) {
   } else corpo.replaceChildren(botoes(0, (id) => enviar({ escolha: id })), aviso);
 }
 
-function revelar(corpo, d, resposta) {
+function revelar(corpo, d, resposta, ensaio = false) {
   const r = d.revelacao || {};
   const itens = [];
   if (d.tipo === "pegadinha") {
@@ -182,7 +200,7 @@ function revelar(corpo, d, resposta) {
       type: "button",
       class: "ds-bt ds-bt-forte",
       text: "Gerar Card para Stories",
-      onclick: () => abrirCardDesafio(d.card_texto, (acao) => registrarEvento("stories_gerado", null, { modo: "desafio", acao })),
+      onclick: () => abrirCardDesafio(d.card_texto, (acao) => !ensaio && registrarEvento("stories_gerado", null, { modo: "desafio", acao })),
     })
   );
   estatisticas(turma, d);

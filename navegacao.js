@@ -359,7 +359,11 @@ function ccLerUsuario() {
         a.className = "conta-comunidade";
         a.href = "conteudos.html#admin";
         a.addEventListener("click", fechar);
-        menu.querySelector(".conta-menu-nome").after(a);
+        const fabrica = document.createElement("a");
+        fabrica.href = "conteudos.html?fabrica=1#desafios";
+        fabrica.textContent = "Fábrica de Conteúdo";
+        fabrica.addEventListener("click", fechar);
+        menu.querySelector(".conta-menu-nome").after(a, fabrica);
       }
       const n = comunidade.pedidos;
       a.textContent = "Comunidade";

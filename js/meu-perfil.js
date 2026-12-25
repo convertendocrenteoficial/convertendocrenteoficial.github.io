@@ -29,6 +29,7 @@ import { iniciarModoMembroNovo } from "./modo-membro-novo.js";
 import { abrirMapa, abrirTour, agendarTour, cancelarAgendado, linhaComo, tourPedido, tourVisto } from "./tour-onboarding.js";
 import { carregarAcesso, renderEstadoNaoAutorizado } from "./acesso-turma.js";
 import { contarPedidos } from "./comunidade-admin.js";
+import { abrirFabrica, montarExemplo } from "./desafios.js";
 import { montarVitrine } from "./vitrine-perfil.js";
 import { manterAcimaDoTeclado } from "./teclado-campo.js";
 import { registrarEvento, sincronizarJornada, TETO_SEMANAL } from "./telemetria.js";
@@ -2270,6 +2271,20 @@ function cardComunidade() {
   );
 }
 
+// Só admin: a Fábrica de Conteúdo e um desafio na mesma tela que o membro usa na Biblioteca (sem gravar resposta).
+function cardDesafiosAdmin() {
+  const exemplo = el("div", { class: "pf-desafio-exemplo" });
+  montarExemplo(exemplo);
+  return card(
+    "pf-novo",
+    el("p", { class: "pf-rotulo", text: "Administrador" }),
+    el("h3", { text: "Desafios" }),
+    el("p", { text: "É assim que o membro vê. Aqui é só teste: a sua resposta não é gravada." }),
+    el("button", { type: "button", class: "ds-bt ds-bt-admin", text: "Fábrica de Conteúdo", onClick: () => abrirFabrica(() => montarExemplo(exemplo)) }),
+    exemplo
+  );
+}
+
 // Só admin: percorre o primeiro acesso de um membro, do tour à Lente, sem tocar em dado real (js/modo-membro-novo.js).
 function cardMembroNovo() {
   document.querySelector("dialog.pf-dialog-novo")?.remove();
@@ -2505,6 +2520,7 @@ function montarDossie() {
     montarAbas(),
     painel(
       "lente",
+      ...(ehAdmin() ? [cardDesafiosAdmin()] : []),
       cardProximoPasso(),
       ...[faixaPartida()].filter(Boolean),
       detalhes,

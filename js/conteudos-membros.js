@@ -1339,8 +1339,12 @@ async function atualizarTudo(st, { forcar = false } = {}) {
   carregarAnalises();
   carregarGuias();
   carregarGamificacao();
-  // Só admin: conteudos.html?fabrica=1 abre a Fábrica de Conteúdo.
-  if (st.role === "admin" && new URLSearchParams(location.search).get("fabrica") === "1") abrirFabrica();
+  // Só admin: conteudos.html?fabrica=1 (atalho do menu) abre a Fábrica de Conteúdo.
+  // O endereço volta ao normal em seguida, para o atalho funcionar de novo e recarregar não reabrir.
+  if (st.role === "admin" && new URLSearchParams(location.search).get("fabrica") === "1") {
+    history.replaceState(null, "", `${location.pathname}#desafios`);
+    abrirFabrica();
+  }
   if (st.role === "admin") contarPedidos().then((n) => n !== null && pintarPendencias(n));
   if (mostrarTour) agendarTour(() => tourIntro(falta));
   else agendarGuia(falta);
