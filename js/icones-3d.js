@@ -12,10 +12,10 @@ const TONS = {
   selo: ["#F3E8FF", "#A855F7", "#581C87"],
   protocolo: ["#CFFAFE", "#06B6D4", "#0E5468"],
   // Trilha de Maturação: cor própria por estágio, e o Fruto em rubi
+  grao: ["#FFF1D2", "#CFA263", "#5E3A16"],
   raiz: ["#FDE3B0", "#D9822B", "#6B3206"],
   broto: ["#D1FAE5", "#34D399", "#0B6B4B"],
   tronco: ["#F6D7B0", "#B4743A", "#54290D"],
-  copa: ["#BBF7D0", "#22C55E", "#0F5C2E"],
   fruto: ["#FFD0A8", "#EF3340", "#7A0A1C"],
   lente: ["var(--pf-accent-soft)", "var(--pf-accent)", "var(--pf-accent-forte)"],
 };
@@ -34,7 +34,7 @@ function defs(id, [luz, base, sombra]) {
 }
 
 const FORMAS = {
-  // Semente com o broto de duas folhas
+  // Moeda Sementes: semente com o broto de duas folhas (o estágio Semente usa "grao")
   semente: (id) =>
     `<path d="M24 25C23 16 17 10 7.5 9.5 8 18.5 14 24.5 24 25z" fill="url(#${id}c)"/>` +
     `<path d="M24.5 22C25 12.5 31 6 41 5c0 10-6.5 16.5-16.5 17z" fill="url(#${id}c)"/>` +
@@ -62,10 +62,15 @@ const FORMAS = {
     `<path d="M24 8.5l12 4.2v9.4c0 8-4.7 13.7-12 17z" fill="#06283B" fill-opacity=".2"/>` +
     `<path d="M16.5 24l5.3 5.3L32 18.5" stroke="#fff" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round" fill="none"/>` +
     `<path d="M12 12.3L23 8.5" stroke="#fff" stroke-opacity=".7" stroke-width="2.2" stroke-linecap="round"/>`,
-  // Raízes abertas embaixo da terra, com o primeiro talo
+  // Estágio Semente: grão fechado, ainda sem folha
+  grao: (id) =>
+    `<path d="M33.500 5.500C22 6.500 10 16.500 9.500 29.500 9.200 38 15 43 22.500 42.500 34.500 41.500 42 28 38.500 13.500 37.700 9.500 36.500 6.500 33.500 5.500z" fill="url(#${id}c)"/>` +
+    `<path d="M33 8.500C31 20 25 32 14.500 39.500" stroke="#5E3A16" stroke-opacity=".5" stroke-width="2" stroke-linecap="round"/>` +
+    `<ellipse cx="19.5" cy="19" rx="7" ry="3.2" fill="url(#${id}b)" transform="rotate(-48 19.5 19)"/>`,
+  // Raízes abertas embaixo da terra, saindo do grão. O verde só nasce no Broto.
   raiz: (id) =>
-    `<path d="M24 5v15" stroke="#4ADE80" stroke-width="4" stroke-linecap="round"/>` +
-    `<path d="M24.5 12C25 6.5 29 3.6 35 3.5 35 9.5 31 12.5 24.5 12z" fill="#4ADE80"/>` +
+    `<path d="M24 5c5.500 3 7.500 8 6.500 14h-13C16.500 13 18.500 8 24 5z" fill="url(#${id}c)"/>` +
+    `<path d="M24 9v9" stroke="#6B3206" stroke-opacity=".5" stroke-width="1.6" stroke-linecap="round"/>` +
     `<path d="M24 20v24M24 24C20 31 13 29 8 37M24 24c4 7 11 5 16 13M24 31c-2 6-7 6-9 12M24 31c2 6 7 6 9 12" stroke="url(#${id}u)" stroke-width="4.4" stroke-linecap="round" stroke-linejoin="round"/>` +
     `<ellipse cx="24" cy="20" rx="15" ry="5.5" fill="url(#${id}c)"/>` +
     `<ellipse cx="20" cy="18" rx="8" ry="2" fill="url(#${id}b)"/>`,
@@ -83,12 +88,6 @@ const FORMAS = {
     `<ellipse cx="24" cy="14.5" rx="7.5" ry="3.4" stroke="#54290D" stroke-opacity=".55" stroke-width="1.5"/>` +
     `<ellipse cx="24" cy="14.5" rx="3" ry="1.3" fill="#54290D" fill-opacity=".55"/>` +
     `<path d="M36 25c.5-5.5 4-8.5 10-8.5 0 6-3.7 9-10 8.500z" fill="#4ADE80"/>`,
-  // Copa cheia sobre o tronco
-  copa: (id) =>
-    `<path d="M20.5 28h7l1.5 17H19z" fill="#8A4B1C"/>` +
-    `<path d="M14 34.500a10 10 0 0 1-4.5-18.800A14.5 14.5 0 0 1 38 15.200a10 10 0 0 1-3.5 19.300z" fill="url(#${id}c)"/>` +
-    `<path d="M13 25.500c3.5 3.5 9 3.5 11.5 0 3 3.5 8 3.5 11 .5" stroke="#0B4A25" stroke-opacity=".45" stroke-width="2" stroke-linecap="round"/>` +
-    `<ellipse cx="19.5" cy="10" rx="7" ry="3.4" fill="url(#${id}b)" transform="rotate(-22 19.5 10)"/>`,
   // Fruto: a maçã madura da marca
   fruto: (id) =>
     `<path d="M24 13.500c-5-4.5-18-3.5-18 10.5 0 10 6.5 20.5 12.5 20.5 2.5 0 3.5-1.2 5.5-1.200s3 1.2 5.5 1.200C35.5 44.5 42 34 42 24c0-14-13-15-18-10.500z" fill="url(#${id}c)"/>` +

@@ -12,7 +12,7 @@
 
 import { initAuth, getClient, getState, getDisplayName, traduzirErro } from "./auth.js";
 import {
-  CCMET, CICLO_DIAS, HABILIDADES, LEITURAS_ESPELHO, PROTOCOLO, SELOS, ESTAGIOS, nomeEstagio, slugCofre, CHAVE_ADIADA,
+  CCMET, CICLO_DIAS, HABILIDADES, LEITURAS_ESPELHO, PROTOCOLO, SELOS, ESTAGIOS, nomeEstagio, posEstagio, slugCofre, CHAVE_ADIADA,
   achar, avatarDe, buscarTurma, calmo, diaDoCiclo, diasCorridos, espelho, fraseTrilha, guardarLocal, iniciais, proximoPasso,
   LEITURAS_MICRO, microDe, direcaoCalibracao, MURAL_TAGS,
   lenteDe, calcularLenteDoCiclo, contrapontoDe, imagemLente, SLUG_CONTRAPONTO, LENTES, SLUG_ATRITO, GATILHOS_ATRITO, gatilhoAtrito, foraDosDebates,
@@ -1229,13 +1229,14 @@ function cardIndicadores() {
 
 /* ---------- Estágio do membro e frutos ---------- */
 // Vem do banco (função meu_estagio). Até a resposta chegar, ou se ela falhar, vale o que o Perfil já carregou:
-// o último estágio guardado e os passos que dá para ver daqui.
+// o último estágio guardado e os passos que dá para ver daqui. `nivel` é a posição em ESTAGIOS (1 a 5).
 let estagioAtual = null;
 function estagioInicial() {
   const ativos = selosAtivos();
+  const nivel = Math.max(posEstagio("raiz"), posEstagio(perfil?.estagio)); // esta página só abre com a Anamnese feita
   return {
-    nivel: Math.max(1, ESTAGIOS.findIndex((e) => e.k === perfil?.estagio) + 1), // esta página só abre com a Anamnese feita
-    estagio: nomeEstagio(perfil?.estagio) ? perfil.estagio : ESTAGIOS[0].k,
+    nivel,
+    estagio: ESTAGIOS[nivel - 1].k,
     frutos: 0,
     passos: {
       anamnese: true,
@@ -1249,11 +1250,10 @@ function estagioInicial() {
   };
 }
 
-// Só admin: ?estagio=raiz|broto|tronco|copa (ou fruto) mostra a tela naquele estágio, sem gravar nada.
+// Só admin: ?estagio=semente|raiz|broto|tronco|fruto mostra a tela naquele estágio, sem gravar nada.
 function estagioPrevia() {
   if (!ehAdmin()) return null;
-  const pedido = new URLSearchParams(location.search).get("estagio");
-  const nivel = ESTAGIOS.findIndex((e) => e.k === (pedido === "fruto" ? "copa" : pedido)) + 1;
+  const nivel = posEstagio(new URLSearchParams(location.search).get("estagio"));
   if (!nivel) return null;
   const passos = Object.fromEntries(ESTAGIOS.flatMap((e, i) => e.passos.map(([k]) => [k, i < nivel || (i === nivel && ["caderno", "micro"].includes(k))])));
   return { nivel, estagio: ESTAGIOS[nivel - 1].k, frutos: nivel === ESTAGIOS.length ? 1 : 0, passos, previa: true };
@@ -1303,7 +1303,7 @@ async function atualizarEstagio(zerar = false) {
   try {
     const { data, error } = await getClient().rpc("meu_estagio", zerar ? { p_zerar: true } : {});
     if (error || !data?.passos) return;
-    estagioAtual = data;
+    estagioAtual = { ...data, nivel: posEstagio(data.estagio) || 1 };
   } catch (_) {
     return;
   }
@@ -1361,7 +1361,7 @@ function desenharEstagio(c) {
         "p",
         {},
         el("strong", { text: frutos === 1 ? "fruto" : "frutos" }),
-        "A copa é a parte da árvore que dá fruto. Quando você chega nela, cada ciclo de 90 dias fechado com a reavaliação gera um fruto. Só você vê esse número."
+        "O Fruto é o quinto estágio. Cada ciclo de 90 dias fechado com a reavaliação gera um fruto. Só você vê esse número."
       )
     )
   );
@@ -2570,9 +2570,9 @@ document.addEventListener("click", (e) => {
   const revelando = revelarLente;
   estagioAtual = estagioInicial();
   montarDossie();
-  // Só admin: ?celebrar=broto|tronco|copa|fruto mostra a festa daquele estágio.
+  // Só admin: ?celebrar=broto|tronco|fruto|novo-fruto mostra a festa daquele estágio.
   const festa = ehAdmin() && new URLSearchParams(location.search).get("celebrar");
-  if (["broto", "tronco", "copa", "fruto"].includes(festa)) trilha.testarFesta(festa);
+  if (["broto", "tronco", "fruto", "novo-fruto"].includes(festa)) trilha.testarFesta(festa);
   if (!revelando) tirarVeu();
   // O guia da sala espera o vídeo da Lente fechar, quando a pessoa chega da Anamnese.
   const pedido = tourPedido();

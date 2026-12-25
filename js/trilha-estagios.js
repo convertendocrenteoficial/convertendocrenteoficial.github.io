@@ -1,15 +1,14 @@
 // Trilha de Maturação do Meu Perfil: barra tátil entre o Palco e a Faixa Bento, checklist dos estágios e celebração.
-// Os estágios (Raiz, Broto, Tronco e Copa) e as regras são os de ESTAGIOS, em js/perfil-dados.js, e quem decide
+// Os estágios (Semente, Raiz, Broto, Tronco e Fruto) e as regras são os de ESTAGIOS, em js/perfil-dados.js, e quem decide
 // o nível é o banco (função meu_estagio). Aqui só se mostra: nada é gravado fora do aparelho.
-// O Fruto fica na ponta da barra, mas não é estágio: é o que a Copa dá a cada ciclo de 90 dias fechado.
+// O Fruto é o último estágio e também conta: cada ciclo de 90 dias fechado com a reavaliação dá mais um.
 
-import { ESTAGIOS, CICLO_DIAS, PROTOCOLO, calmo } from "./perfil-dados.js";
+import { ESTAGIOS, nomeEstagio, CICLO_DIAS, PROTOCOLO, calmo } from "./perfil-dados.js";
 import { icone3d } from "./icones-3d.js";
 import { somAba, somAcao, somConquista } from "./ui-sons.js";
 
-const NOS = [...ESTAGIOS.map(({ k, t }) => ({ k, t })), { k: "fruto", t: "Fruto" }];
-const COPA = ESTAGIOS.length;
-const CHAVE_CELEBRADO = "fruto_estagio_celebrado_v1"; // { [user_id]: { n: nível, f: frutos } }, só neste aparelho
+const icoEstagio = (k) => icone3d(k === "semente" ? "grao" : k); // o ícone "semente" é o da moeda
+const CHAVE_CELEBRADO = "fruto_estagio_celebrado_v1"; // { [user_id]: { n: estágios depois da Semente, f: frutos } }, só neste aparelho
 
 function el(tag, attrs = {}, ...filhos) {
   const n = document.createElement(tag);
@@ -38,13 +37,13 @@ export function progressoTrilha({ nivel, passos }, dia) {
   const prox = ESTAGIOS[nivel] || null;
   if (!prox) return { prox: null, pct: 100, faltam: 0 };
   const faltam = prox.passos.filter(([k]) => !passos[k]).length;
-  // A Copa tem um passo só, que abre no dia 90: sem contar os dias, a barra ficaria parada em 0% por semanas.
-  const pct = prox.k === "copa" ? Math.min(99, Math.round((dia / CICLO_DIAS) * 100)) : Math.round(((prox.passos.length - faltam) / prox.passos.length) * 100);
+  // O Fruto tem um passo só, que abre no dia 90: sem contar os dias, a barra ficaria parada em 0% por semanas.
+  const pct = prox.k === "fruto" ? Math.min(99, Math.round((dia / CICLO_DIAS) * 100)) : Math.round(((prox.passos.length - faltam) / prox.passos.length) * 100);
   return { prox, pct, faltam };
 }
 
 /**
- * @param ctx.estado  () => { nivel, frutos, passos, previa } ou null
+ * @param ctx.estado  () => { nivel (posição em ESTAGIOS, de 1 a 5), frutos, passos, previa } ou null
  * @param ctx.dia     () => dia do ciclo em curso
  * @param ctx.cofre   () => passos do Cofre feitos no ciclo em curso
  * @param ctx.acao    (passo) => { rotulo, ir }, o botão que leva até onde o passo se faz
@@ -61,31 +60,31 @@ export function criarTrilha(ctx) {
     const { prox, pct } = progressoTrilha(e, ctx.dia());
     const atual = ESTAGIOS[e.nivel - 1];
     const pilula = prox ? `${pct}% para ${prox.t}` : "100% · Ciclo consolidado";
-    // Cada trecho vale um intervalo entre dois nós. Na Copa, o primeiro fruto já veio: a trilha chega ao fim.
-    const cheio = prox ? Math.max(0, e.nivel - 1 + (e.nivel ? pct / 100 : 0)) / (NOS.length - 1) : 1;
-    barra.setAttribute("aria-label", `Trilha de maturação. Seu estágio: ${atual?.t || "ainda não começou"}. ${pilula}. Ver o que falta`);
+    // Cada trecho vale um intervalo entre dois nós. No Fruto, a trilha chega ao fim.
+    const cheio = prox ? (e.nivel - 1 + pct / 100) / (ESTAGIOS.length - 1) : 1;
+    barra.setAttribute("aria-label", `Trilha de maturação. Seu estágio: ${atual.t}. ${pilula}. Ver o que falta`);
     barra.style.setProperty("--cheio", cheio.toFixed(3));
     barra.replaceChildren(
       el(
         "span",
         { class: "pf-trilha-cab" },
         el("span", { class: "pf-trilha-rot", text: e.previa ? "Prévia de teste" : "Trilha de maturação" }),
-        atual ? el("span", { class: "pf-trilha-badge", text: atual.t }) : null,
+        el("span", { class: "pf-trilha-badge", text: atual.t }),
         el("span", { class: "pf-trilha-pilula" }, pilula, icone("pf-trilha-seta", SETA))
       ),
       el(
         "span",
         { class: "pf-trilha-nos" },
         el("span", { class: "pf-trilha-linha" }, el("i")),
-        ...NOS.map((n, i) => {
-          const fruto = n.k === "fruto";
-          const feito = fruto ? e.frutos > 0 : i < e.nivel;
+        ...ESTAGIOS.map((n, i) => {
+          const contaFruto = n.k === "fruto" && e.frutos > 0;
+          const feito = i < e.nivel;
           const aqui = i === e.nivel - 1;
           return el(
             "span",
             { class: `pf-no no-${n.k}${feito ? " feito" : ""}${aqui ? " atual" : ""}` },
-            icone("pf-no-ico", icone3d(n.k)),
-            feito && !aqui ? (fruto ? el("b", { class: "pf-no-selo", text: String(e.frutos) }) : icone("pf-no-selo", CHECK)) : null,
+            icone("pf-no-ico", icoEstagio(n.k)),
+            contaFruto ? el("b", { class: "pf-no-selo", text: String(e.frutos) }) : feito && !aqui ? icone("pf-no-selo", CHECK) : null,
             el("span", { class: "pf-no-nome", text: n.t })
           );
         })
@@ -124,18 +123,16 @@ export function criarTrilha(ctx) {
     );
 
   function corpoDo(i, e) {
-    if (NOS[i].k === "fruto") {
-      return [
-        el("p", { text: "A copa é a parte da árvore que dá fruto. Quando você chega nela, cada ciclo de 90 dias fechado com a reavaliação gera um fruto. Só você vê esse número." }),
-        el(
-          "ul",
-          { class: "pf-itens" },
-          item({ t: "Chegar à Copa", conta: e.nivel >= COPA ? "Feito" : "Pendente", ok: e.nivel >= COPA }),
-          item({ t: "Seus frutos", conta: String(e.frutos || 0), ok: e.frutos > 0 })
-        ),
-      ];
-    }
-    return [el("ul", { class: "pf-itens" }, ...ESTAGIOS[i].passos.map((p) => item(situacaoDe(p, i < e.nivel || Boolean(e.passos[p[0]]), e))))];
+    const fruto = ESTAGIOS[i].k === "fruto";
+    return [
+      fruto ? el("p", { text: "O Fruto é o quinto estágio. Cada ciclo de 90 dias fechado com a reavaliação gera um fruto. Só você vê esse número." }) : "",
+      el(
+        "ul",
+        { class: "pf-itens" },
+        ...ESTAGIOS[i].passos.map((p) => item(situacaoDe(p, i < e.nivel || Boolean(e.passos[p[0]]), e))),
+        fruto ? item({ t: "Seus frutos", conta: String(e.frutos || 0), ok: e.frutos > 0 }) : null
+      ),
+    ];
   }
 
   function abrir() {
@@ -147,7 +144,7 @@ export function criarTrilha(ctx) {
     const d = janela("pf-trilha-dlg", "pf-trilha-t");
 
     const painel = el("div", { class: "pf-trilha-painel", role: "tabpanel", id: "pf-trilha-painel", tabindex: "0" });
-    const abas = NOS.map((n, i) =>
+    const abas = ESTAGIOS.map((n, i) =>
       el(
         "button",
         {
@@ -155,10 +152,10 @@ export function criarTrilha(ctx) {
           role: "tab",
           id: `pf-trilha-aba-${n.k}`,
           "aria-controls": "pf-trilha-painel",
-          class: `pf-no no-${n.k}${(n.k === "fruto" ? e.frutos > 0 : i < e.nivel) ? " feito" : ""}`,
+          class: `pf-no no-${n.k}${i < e.nivel ? " feito" : ""}`,
           onClick: () => (somAba(), escolher(i)),
         },
-        icone("pf-no-ico", icone3d(n.k)),
+        icone("pf-no-ico", icoEstagio(n.k)),
         el("span", { class: "pf-no-nome", text: n.t })
       )
     );
@@ -168,9 +165,9 @@ export function criarTrilha(ctx) {
         a.tabIndex = i === j ? 0 : -1;
       });
       if (foco) abas[i].focus();
-      const situacao = i === e.nivel - 1 ? "Você está aqui" : i === e.nivel && i < COPA ? "Próximo" : i < e.nivel ? "Conquistado" : "";
+      const situacao = i === e.nivel - 1 ? "Você está aqui" : i === e.nivel ? "Próximo" : i < e.nivel ? "Conquistado" : "";
       painel.setAttribute("aria-labelledby", abas[i].id);
-      painel.replaceChildren(el("h3", {}, NOS[i].t, situacao ? el("small", { text: situacao }) : ""), ...corpoDo(i, e));
+      painel.replaceChildren(el("h3", {}, ESTAGIOS[i].t, situacao ? el("small", { text: situacao }) : ""), ...corpoDo(i, e));
     };
     const lista = el("div", { class: "pf-trilha-abas", role: "tablist", "aria-label": "Estágios" }, ...abas);
     lista.addEventListener("keydown", (ev) => {
@@ -186,16 +183,16 @@ export function criarTrilha(ctx) {
     const pendente = prox ? prox.passos.find(([k]) => !e.passos[k])?.[0] : "reavaliacao";
     const acao = pendente ? ctx.acao(pendente) : null;
     const resumo = !prox
-      ? "Você chegou à Copa. O próximo fruto vem na próxima reavaliação."
-      : prox.k === "copa"
-        ? "Falta 1 passo para Copa: a reavaliação do fim do ciclo."
+      ? "Você chegou ao Fruto. O próximo vem na próxima reavaliação."
+      : prox.k === "fruto"
+        ? "Falta 1 passo para Fruto: a reavaliação do fim do ciclo."
         : `${faltam === 1 ? "Falta 1 passo" : `Faltam ${faltam} passos`} para ${prox.t}.`;
 
     d.append(
       el(
         "div",
         { class: "pf-trilha-topo" },
-        el("div", {}, el("p", { class: "pf-trilha-rot", text: e.previa ? "Prévia de teste" : "Trilha de maturação" }), el("h2", { id: "pf-trilha-t", text: atual ? `Seu estágio: ${atual.t}` : "Seu estágio" })),
+        el("div", {}, el("p", { class: "pf-trilha-rot", text: e.previa ? "Prévia de teste" : "Trilha de maturação" }), el("h2", { id: "pf-trilha-t", text: `Seu estágio: ${atual.t}` })),
         (() => {
           const b = icone("pf-trilha-x-ico", FECHAR);
           return el("button", { type: "button", class: "pf-trilha-x", "aria-label": "Fechar", onClick: () => (somAba(), d.close()) }, b);
@@ -216,7 +213,7 @@ export function criarTrilha(ctx) {
           )
         : ""
     );
-    escolher(prox ? e.nivel : COPA);
+    escolher(prox ? e.nivel : ESTAGIOS.length - 1);
     document.body.append(d);
     d.showModal();
   }
@@ -236,18 +233,19 @@ export function criarTrilha(ctx) {
     } catch (_) {}
   };
 
+  // k = estágio a que a pessoa chegou, ou "novo-fruto" para quem já estava no Fruto e fechou mais um ciclo.
   function festejar(k, { frutos = 1 } = {}) {
-    const no = NOS.find((n) => n.k === k);
-    const titulo = k === "fruto" ? "Seu novo fruto" : `Você chegou ${k === "copa" ? "à" : "ao"} ${no.t}`;
+    const chave = k === "novo-fruto" ? "fruto" : k;
+    const titulo = k === "novo-fruto" ? "Seu novo fruto" : `Você chegou ao ${nomeEstagio(k)}`;
+    const conta = frutos === 1 ? "Você tem 1 fruto" : `Você tem ${frutos} frutos`;
     const texto = {
       broto: "Você salvou uma reflexão no Caderno e concluiu um debate.",
       tronco: "Você fez os 6 passos do Cofre, uma microcalibração e investigou a contribuição de um colega.",
-      copa: "Você fechou o ciclo de 90 dias com a reavaliação. A sua Copa já deu o primeiro fruto.",
-      fruto: `Mais um ciclo de 90 dias fechado com a reavaliação. ${frutos === 1 ? "Você tem 1 fruto" : `Você tem ${frutos} frutos`}.`,
+      fruto: `Você fechou o ciclo de 90 dias com a reavaliação. ${frutos > 1 ? conta : "É o seu primeiro fruto"}.`,
+      "novo-fruto": `Mais um ciclo de 90 dias fechado com a reavaliação. ${conta}.`,
     }[k];
-    const d = janela(`pf-festa no-${k}${calmo() ? " parada" : ""}`, "pf-festa-t");
-    const arte = el("div", { class: "pf-festa-arte", "aria-hidden": "true" }, icone("pf-festa-ico", icone3d(k)));
-    if (k === "copa") arte.append(icone("pf-festa-fruto", icone3d("fruto")));
+    const d = janela(`pf-festa no-${chave}${calmo() ? " parada" : ""}`, "pf-festa-t");
+    const arte = el("div", { class: "pf-festa-arte", "aria-hidden": "true" }, icone("pf-festa-ico", icoEstagio(chave)));
     for (let i = 0; i < 12; i++) {
       const a = (i / 12) * Math.PI * 2 + 0.26;
       const r = 78 + ((i * 29) % 34);
@@ -289,16 +287,17 @@ export function criarTrilha(ctx) {
   /** Compara com o último estágio celebrado neste aparelho e festeja se subiu. Só com o estágio que veio do banco. */
   function conferir() {
     const e = ctx.estado();
-    if (!e || e.previa || !e.nivel) return;
+    if (!e || e.previa || e.nivel < 2) return;
+    const subiu = (x) => x.nivel - 1; // a contagem guardada no aparelho começa na Raiz (1)
     const antes = lerCelebrados()[ctx.uid()] || { n: 1, f: 0 }; // a Raiz não tem festa: a Anamnese já revela a Lente
-    if (e.nivel <= antes.n && e.frutos <= antes.f) {
-      if (e.nivel < antes.n || e.frutos < antes.f) gravarCelebrado(e.nivel, e.frutos); // "Apagar tudo" recalcula o estágio
+    if (subiu(e) <= antes.n && e.frutos <= antes.f) {
+      if (subiu(e) < antes.n || e.frutos < antes.f) gravarCelebrado(subiu(e), e.frutos); // "Apagar tudo" recalcula o estágio
       return;
     }
     quandoLivre(() => {
       const agora = ctx.estado() || e;
-      gravarCelebrado(agora.nivel, agora.frutos);
-      festejar(agora.nivel > antes.n ? ESTAGIOS[agora.nivel - 1].k : "fruto", { frutos: agora.frutos });
+      gravarCelebrado(subiu(agora), agora.frutos);
+      festejar(subiu(agora) > antes.n ? ESTAGIOS[agora.nivel - 1].k : "novo-fruto", { frutos: agora.frutos });
     });
   }
 
