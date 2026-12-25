@@ -296,12 +296,13 @@ const FUNCOES = {
     return { ...plantaDoEnsaio(lerEnsaio()), ok: true };
   },
   async meu_estagio() {
-    const { ESTAGIOS, foraDosDebates } = await import("./perfil-dados.js"); // só aqui: perfil-dados.js importa auth.js, que importa este arquivo
+    const { ESTAGIOS, posEstagio, foraDosDebates } = await import("./perfil-dados.js"); // só aqui: perfil-dados.js importa auth.js, que importa este arquivo
     const e = lerEnsaio();
     const t = (nome) => e.tabelas[nome] || [];
     const evento = (tipo) => t("eventos_jornada").some((x) => x.tipo === tipo);
     const perfil = t("perfis_membros")[0];
     const passos = {
+      turma: true, // o ensaio começa com o membro já aprovado
       anamnese: perfil?.anamnese_ciclo_atual >= 1,
       caderno: evento("caderno_salvo") || t("caderno_friccao").some((x) => String(x.texto || "").trim() && !foraDosDebates(x.conteudo_slug)),
       debate: evento("exercicio_transferencia_ok"),
@@ -311,14 +312,14 @@ const FUNCOES = {
       reavaliacao: t("ciclos_historico").some((x) => x.numero_ciclo >= 2),
     };
     const falta = ESTAGIOS.findIndex((s) => !s.passos.every(([k]) => passos[k]));
-    const nivel = Math.max(falta < 0 ? ESTAGIOS.length : falta, ESTAGIOS.findIndex((s) => s.k === perfil?.estagio) + 1);
-    const estagio = ESTAGIOS[nivel - 1]?.k || null;
-    if (perfil && estagio) {
+    const pos = Math.max(falta < 0 ? ESTAGIOS.length : falta, posEstagio(perfil?.estagio));
+    const estagio = ESTAGIOS[pos - 1].k;
+    if (perfil) {
       perfil.estagio = estagio;
       gravarEnsaio(e);
     }
-    const frutos = nivel === ESTAGIOS.length ? t("ciclos_historico").filter((x) => x.numero_ciclo >= 2).length : 0;
-    return { estagio, nivel, frutos, passos };
+    const frutos = pos === ESTAGIOS.length ? t("ciclos_historico").filter((x) => x.numero_ciclo >= 2).length : 0;
+    return { estagio, nivel: pos - 1, frutos, passos }; // como no banco: 0 na Semente, 4 no Fruto
   },
   async receber_semente_boas_vindas() {
     const e = lerEnsaio();

@@ -1,9 +1,9 @@
 /* Trilha de Maturação do Meu Perfil (js/trilha-estagios.js): barra, checklist e celebração.
    Usa os tokens de relevo e texto do bloco "PR E" de perfil.css. */
+.no-semente{--no:#E3BE85}
 .no-raiz{--no:#F0A24B}
 .no-broto{--no:#34D399}
 .no-tronco{--no:#D69A5C}
-.no-copa{--no:#22C55E}
 .no-fruto{--no:#FF6B57}
 
 /* ---------- Barra ---------- */
@@ -21,7 +21,7 @@
 .pf-trilha-nos{position:relative;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));margin-top:9px}
 /* Vai do centro do primeiro nó ao centro do último (metade de uma coluna de cada lado) */
 .pf-trilha-linha{position:absolute;top:15px;left:10%;right:10%;height:5px;border-radius:9px;background:rgba(255,255,255,.14);box-shadow:inset 0 1px 2px rgba(0,0,0,.5);overflow:hidden}
-.pf-trilha-linha i{display:block;height:100%;border-radius:9px;background:linear-gradient(90deg,#F0A24B,#34D399 50%,#22C55E 78%,#FF6B57);clip-path:inset(0 calc((1 - var(--cheio,0)) * 100%) 0 0 round 9px);transition:clip-path .8s var(--ease-editorial)}
+.pf-trilha-linha i{display:block;height:100%;border-radius:9px;background:linear-gradient(90deg,#E3BE85,#F0A24B 25%,#34D399 50%,#D69A5C 75%,#FF6B57);clip-path:inset(0 calc((1 - var(--cheio,0)) * 100%) 0 0 round 9px);transition:clip-path .8s var(--ease-editorial)}
 .pf-no{position:relative;display:grid;justify-items:center;gap:4px;min-width:0}
 .pf-no-ico{position:relative;z-index:1;display:block;width:35px;height:35px;padding:4px;border:1.5px solid rgba(255,255,255,.2);border-radius:50%;background:#16223B;box-sizing:border-box}
 .pf-no-ico .i3d{opacity:.5;filter:grayscale(.75)}
@@ -83,14 +83,12 @@ html:has(.pf-trilha-dlg[open]){overflow:hidden}
 .pf-pagina .pf-festa{width:min(90vw,380px);padding:26px 22px 24px;border:1px solid color-mix(in srgb,var(--no) 55%,rgba(255,255,255,.14));border-radius:22px;background:radial-gradient(260px 220px at 50% 84px,color-mix(in srgb,var(--no) 38%,transparent),transparent),#131E35;box-shadow:var(--brilho),0 24px 60px rgba(0,0,0,.6);text-align:center}
 .pf-festa-arte{position:relative;display:grid;place-items:center;height:138px}
 .pf-festa-ico{width:104px;height:104px}
-.pf-festa-fruto{position:absolute;top:66px;left:calc(50% + 20px);width:38px;height:38px}
 .pf-festa-arte i{position:absolute;top:50%;left:50%;width:7px;height:7px;margin:-3px;border-radius:50%;background:color-mix(in srgb,var(--no) 45%,#fff);transform:translate(var(--x),var(--y));opacity:.55}
 .pf-festa h2{margin:10px 0 0;color:#fff;font:700 27px/1.15 var(--f-titulo);text-wrap:balance}
 .pf-festa p{margin:10px 0 0;color:var(--texto-corpo);font:400 15.5px/1.5 var(--f-texto);text-wrap:pretty}
 .pf-festa-acoes{display:grid;gap:12px;margin-top:20px}
 .pf-festa-acoes button{width:100%}
 .pf-festa:not(.parada) .pf-festa-ico{animation:festa-cresce .8s cubic-bezier(.2,1.5,.4,1) both}
-.pf-festa:not(.parada) .pf-festa-fruto{animation:festa-cresce .6s .7s cubic-bezier(.2,1.5,.4,1) both}
 .pf-festa:not(.parada) .pf-festa-arte i{animation:festa-brilho 1.1s calc(.25s + var(--d)) ease-out both}
 @keyframes festa-cresce{from{opacity:0;transform:scale(.3)}}
 @keyframes festa-brilho{0%{opacity:0;transform:none}40%{opacity:1}100%{opacity:.55;transform:translate(var(--x),var(--y))}}
