@@ -3,9 +3,9 @@
 import { calmo, lenteDe, nomeEstagio } from "./perfil-dados.js";
 import {
   ABERTURAS, ABERTURAS_CURTAS, ANCORAS, AREAS, CANAIS, FRASES, MOTIVOS, NIVEIS, NIVEIS_EXPLICA, NIVEIS_RETORNO, PERGUNTAS, REFERENCIAS,
-  api, avatar, avisar, ehAdmin, el, icone, local, mensagemErro, nomeTipo, opcoes,
+  api, avatar, avisar, ehAdmin, el, icone, local, mensagemErro, modoTeste, nomeTipo, opcoes,
 } from "./agora-dados.js";
-import { caixaExemplo } from "./agora-exemplos.js";
+import { caixaExemplo, caixaTeste } from "./agora-exemplos.js";
 import { abrirAvatar, editorFotos, recortes } from "./agora-fotos.js";
 import { apagarArquivos } from "./agora-midia.js";
 import { campoCidade } from "./agora-cidade.js";
@@ -297,7 +297,7 @@ function montarAcao(c, status) {
 export function abrirFio(cardId, post) {
   return folhaCom("Puxar fio", () => api.abrir(cardId, minhaLente), (c) => {
     const status = el("p", { class: "ag-status", role: "status" });
-    const cabeca = el("div", { class: "ag-pessoa" }, avatar(c.nome, c.avatar), el("p", { text: `Para ${c.nome}` }));
+    const cabeca = el("div", { class: "ag-pessoa" }, avatar(c.nome, c.avatar), el("p", { text: `Para ${c.nome}` }), c.exemplo ? selo() : null);
     if (c.fio !== "nenhum") return void abrirFolha("Puxar fio", cabeca, nota(RESPOSTA_FIO[c.fio]));
     const txt = campoTexto(280, 4);
     abrirFolha("Puxar fio", cabeca, el("blockquote", { class: "ag-citado", text: post.content }), rotulo("Sua nota", txt), contador(txt),
@@ -305,7 +305,7 @@ export function abrirFio(cardId, post) {
         if (!txt.value.trim()) return txt.focus();
         const r = await api.puxarFio(cardId, "mesa", txt.value);
         if (r.ok) somEnvio();
-        await abrirCard(cardId, r.ok ? "Fio enviado." : RESPOSTA_FIO[r.motivo]);
+        await abrirCard(cardId, r.ok ? `Fio enviado${c.exemplo ? " (prévia: nada foi enviado)" : ""}.` : RESPOSTA_FIO[r.motivo]);
       }),
       status);
   });
@@ -523,7 +523,8 @@ function montarMeuCard({ perfil, card, midia }, recado = "") {
 export const abrirCaixa = () =>
   folhaCom("Caixa de Sinais", api.caixa, async (d) => {
     const vazia = !["ressonancias", "fios", "enviados", "indicacoes"].some((k) => d[k].length);
-    montarCaixa(vazia ? caixaExemplo() : d, vazia);
+    if (modoTeste()) montarCaixa(caixaTeste(d), false);
+    else montarCaixa(vazia ? caixaExemplo() : d, vazia);
     if (!vazia) {
       await api.marcarLidos().catch(() => {});
       mudou();

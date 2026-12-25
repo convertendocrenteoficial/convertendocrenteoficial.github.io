@@ -58,6 +58,28 @@ export const local = (c) => [c?.cidade, c?.uf === "EX" ? "Exterior" : c?.uf].fil
 export const lugarDoBanco = (t) => String(t || "").replace(/\/EX$/, "/Exterior");
 export const ehAdmin = () => getState().role === "admin";
 
+// Membros de exemplo para o admin testar a Ágora com o próprio card ligado. Só ele vê, e nada vai ao banco.
+const CHAVE_TESTE = "cc-agora-exemplos";
+let testeDesligado = null;
+/** O admin pode usar o teste? No "Ver como membro novo", não: ali a Ágora aparece como o membro a encontra. */
+export const podeTestar = () => ehAdmin() && !modoMembroNovo();
+export function modoTeste() {
+  if (testeDesligado === null) {
+    try {
+      testeDesligado = localStorage.getItem(CHAVE_TESTE) === "desligado";
+    } catch (_) {
+      testeDesligado = false;
+    }
+  }
+  return podeTestar() && !testeDesligado;
+}
+export function ligarTeste(sim) {
+  testeDesligado = !sim;
+  try {
+    localStorage.setItem(CHAVE_TESTE, sim ? "ligado" : "desligado");
+  } catch (_) {}
+}
+
 /* ---------- Peças de tela ---------- */
 export function el(tag, attrs = {}, ...filhos) {
   const n = document.createElement(tag);
@@ -169,7 +191,7 @@ const filtros = (f) => ({ p_area: f.area || null, p_uf: f.uf || null, p_cidade: 
 export const api = {
   mapa: (f) => rpc("agora_mapa", filtros(f)),
   listar: (f, pular = 0) => rpc("agora_listar_cards", { ...filtros(f), p_lente: f.lente || null, p_pular: pular }),
-  abrir: async (card, minhaLente) => (ehExemplo(card) ? apiExemplo.abrir(card, minhaLente) : rpc("agora_abrir_card", { p_card: card })),
+  abrir: async (card, minhaLente) => (ehExemplo(card) ? apiExemplo.abrir(card, minhaLente, modoTeste()) : rpc("agora_abrir_card", { p_card: card })),
   meuCard: () => rpc("agora_meu_card"),
   salvar: (dados) => rpc("agora_salvar_card", { p_dados: dados }),
   // As fotos saem primeiro: se o Storage falhar, o card fica e a pessoa pode tentar de novo.
@@ -184,7 +206,7 @@ export const api = {
   caixa: () => rpc("agora_caixa"),
   marcarLidos: () => rpc("agora_marcar_lidos"),
   ressoar: async (card, motivo) => (ehExemplo(card) ? apiExemplo.ressoar(card, motivo) : rpc("agora_ressoar", { p_card: card, p_motivo: motivo })),
-  puxarFio: async (card, ancora, texto) => (ehExemplo(card) ? apiExemplo.puxarFio(card) : rpc("agora_puxar_fio", { p_card: card, p_ancora: ancora, p_texto: texto })),
+  puxarFio: async (card, ancora, texto) => (ehExemplo(card) ? apiExemplo.puxarFio(card, ancora, texto, modoTeste()) : rpc("agora_puxar_fio", { p_card: card, p_ancora: ancora, p_texto: texto })),
   responderFio: async (fio, aceitar) => (ehExemplo(fio) ? apiExemplo.responderFio(fio, aceitar) : rpc("agora_responder_fio", { p_fio: fio, p_aceitar: aceitar })),
   indicar: async (card, tipo, titulo, nota, meta = null) => (ehExemplo(card) ? { ok: true } : rpc("agora_indicar", { p_card: card, p_tipo: tipo, p_titulo: titulo, p_nota: nota, ...(meta && { p_meta: meta }) })),
   musicaTema: (faixa) => rpc("agora_musica_tema", { p_faixa: faixa }),
