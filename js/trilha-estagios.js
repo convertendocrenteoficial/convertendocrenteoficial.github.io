@@ -47,7 +47,6 @@ export function progressoTrilha({ nivel, passos }, dia) {
  * @param ctx.dia     () => dia do ciclo em curso
  * @param ctx.cofre   () => passos do Cofre feitos no ciclo em curso
  * @param ctx.acao    (passo) => { rotulo, ir }, o botão que leva até onde o passo se faz
- * @param ctx.verCard () => abre o Card para Stories
  * @param ctx.uid     () => id do membro
  */
 export function criarTrilha(ctx) {
@@ -258,8 +257,7 @@ export function criarTrilha(ctx) {
       el(
         "div",
         { class: "pf-festa-acoes" },
-        el("button", { type: "button", class: "an-btn", text: "Continuar", onClick: () => (somAba(), d.close()) }),
-        el("button", { type: "button", class: "an-btn-2", text: "Ver meu Card", onClick: () => { somAcao(); d.close(); ctx.verCard(); } })
+        el("button", { type: "button", class: "an-btn", text: "Continuar", onClick: () => (somAba(), d.close()) })
       )
     );
     document.body.append(d);

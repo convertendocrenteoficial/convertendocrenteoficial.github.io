@@ -30,7 +30,7 @@
 <link rel="preload" href="inter-400.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="style.css">
 <link rel="stylesheet" href="membros.css">
-<link rel="stylesheet" href="css/momentos.css">
+<link rel="stylesheet" href="css/desafios.css">
 <link rel="stylesheet" href="css/tour-onboarding.css">
 <link rel="stylesheet" href="css/semente-festa.css">
 <link rel="stylesheet" href="css/biblioteca.css">
@@ -136,13 +136,19 @@ try{for(var i=0;i<localStorage.length;i++){var k=localStorage.key(i);if(/^sb-.+-
   <div class="wrap">
     <div class="como-linha"><button type="button" class="como-bt" data-como="biblioteca">? Como funciona</button></div>
     <div class="bib-abas" role="tablist" aria-label="Áreas da Biblioteca">
-      <button type="button" class="bib-aba" role="tab" id="tab-analises" data-aba="analises" aria-controls="analises" aria-selected="true"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 5h11v8H9.5L6 16v-3H4z"/><path d="M18 9h2v8h-2v3l-3.5-3H11"/></svg><span>Análises</span><b class="bib-conta" data-conta="analises" hidden></b></button>
+      <button type="button" class="bib-aba" role="tab" id="tab-desafios" data-aba="desafios" aria-controls="desafios" aria-selected="true"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="3.5"/></svg><span>Desafios</span></button>
+      <button type="button" class="bib-aba" role="tab" id="tab-analises" data-aba="analises" aria-controls="analises" aria-selected="false" tabindex="-1"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 5h11v8H9.5L6 16v-3H4z"/><path d="M18 9h2v8h-2v3l-3.5-3H11"/></svg><span>Análises</span><b class="bib-conta" data-conta="analises" hidden></b></button>
       <button type="button" class="bib-aba" role="tab" id="tab-guias" data-aba="guias" aria-controls="guias" aria-selected="false" tabindex="-1"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 14v-2a8 8 0 0 1 16 0v2"/><rect x="3.5" y="13.5" width="4.5" height="6.5" rx="1.8"/><rect x="16" y="13.5" width="4.5" height="6.5" rx="1.8"/></svg><span>Guias &amp; Áudio</span><b class="bib-conta" data-conta="guias" hidden></b></button>
       <button type="button" class="bib-aba" role="tab" id="tab-admin" data-aba="admin" aria-controls="admin" aria-selected="false" aria-label="Comunidade" tabindex="-1" hidden><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 3.5l7 2.6v5.4c0 4.4-2.9 7.5-7 9-4.100-1.5-7-4.6-7-9V6.100z"/><path d="M8.8 12l2.300 2.300 4.2-4.5"/></svg><span>Comunidade</span><b class="bib-conta" data-conta="admin" hidden></b></button>
     </div>
   </div>
 
-  <section class="bib-painel wrap" id="analises" role="tabpanel" aria-labelledby="tab-analises" data-painel="analises">
+  <section class="bib-painel wrap" id="desafios" role="tabpanel" aria-labelledby="tab-desafios" data-painel="desafios">
+    <h2 class="vh">Desafios de Pensamento Crítico</h2>
+    <div data-desafios></div>
+  </section>
+
+  <section class="bib-painel wrap" id="analises" role="tabpanel" aria-labelledby="tab-analises" data-painel="analises" hidden>
     <h2 class="vh">Análises</h2>
     <div class="bib-turmas" data-turmas role="group" aria-label="Escolher turma"></div>
     <div class="bib-filtros" data-filtros-analises></div>

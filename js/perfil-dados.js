@@ -659,6 +659,12 @@ export const LENTES = [
     video_capa: "assets/peirce/frase-card-capa.webp", quadro_vivo: "assets/peirce/", quadro: { ar: 0.813, olho: 14.2, pescoco: 27.6 } },
 ];
 export const lenteDe = (slug) => LENTES.find((l) => l.slug === slug) || null;
+export function iniciaisLente(nome) {
+  const partes = String(nome || "").split(/\s+/).filter((p) => !/^(de|da|do|of|s\.)$/i.test(p));
+  const ult = partes[partes.length - 1] || "";
+  return ((partes[0]?.[0] || "") + (partes.length > 1 ? ult[0] : "")).toUpperCase();
+}
+
 export const imagemLente = (slug) => `assets/filosofos/${slug}.webp`;
 // A pergunta "na voz" de um pensador Y é a pergunta_contraponto da lente cujo contraponto é Y
 // (os 12 pares formam uma troca completa). Assim qualquer par lente × contraponto (132) tem pergunta.
