@@ -280,6 +280,16 @@ addEventListener("DOMContentLoaded",function(){
   t.addEventListener("blur",function(){if(tm[id])enviar(id)})});
  msg({tipo:"pronto",caixas:Object.keys(cx)});
 });
+// Links do índice ("#secao"): num documento srcdoc eles apontam para o endereço da página do site,
+// e o clique carregaria a Biblioteca (deslogada) dentro do leitor. Aqui só rola até a seção.
+addEventListener("click",function(e){
+ if(e.defaultPrevented||e.button)return;var a=e.target&&e.target.closest?e.target.closest("a[href]"):null;if(!a)return;
+ var h=a.getAttribute("href")||"";if(h.charAt(0)!=="#")return;e.preventDefault();
+ var id=h.slice(1);try{id=decodeURIComponent(id)}catch(x){}
+ if(!id){scrollTo(0,0);return}
+ try{location.hash=id}catch(x){}
+ var s=document.getElementById(id);if(s)s.scrollIntoView({block:"start"});
+});
 addEventListener("message",function(e){if(e.source!==P)return;var d=e.data;if(!d||typeof d!=="object"||d.cc!=="site")return;
  if(d.tipo==="tema"&&(d.tema==="papel"||d.tema==="escuro"))tema(d.tema);
  else if(d.tipo==="carregar"&&d.caixas&&typeof d.caixas==="object"){for(var k in cx){var v=d.caixas[k];if(typeof v==="string"&&v){cx[k].value=v;var n=cx[k].closest("details.note");if(n)n.open=true;st(cx[k],"Salvo no seu Caderno de Fricção")}}}

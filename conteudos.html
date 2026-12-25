@@ -38,6 +38,9 @@
 /* Conta aberta neste aparelho: a Biblioteca já nasce com a cara do app, sem piscar a página pública (navegacao.js confirma depois) */
 try{for(var i=0;i<localStorage.length;i++){var k=localStorage.key(i);if(/^sb-.+-auth-token$/.test(k)){var v=JSON.parse(localStorage.getItem(k)||"null"),u=v&&(v.user||(v.currentSession&&v.currentSession.user));if(u&&u.id)document.documentElement.classList.add("bib-app")}}}catch(e){}
 </script>
+<!-- Aberta dentro de um quadro (leitor), a página não mostra o convite para quem é de fora. -->
+<script>if(window.self!==window.top||/[?&]embed=1\b/.test(location.search))document.documentElement.classList.add("embutida")</script>
+<style>.embutida .faixa,.embutida .barra{display:none!important}</style>
 </head>
 <body>
 <a class="pular" href="#conteudo">Pular para o conteúdo</a>
