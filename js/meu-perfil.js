@@ -13,7 +13,7 @@
 import { initAuth, getClient, getState, getDisplayName, traduzirErro } from "./auth.js";
 import {
   CCMET, CICLO_DIAS, HABILIDADES, LEITURAS_ESPELHO, PROTOCOLO, SELOS, ESTAGIOS, nomeEstagio, posEstagio, slugCofre, CHAVE_ADIADA,
-  achar, avatarDe, buscarTurma, calmo, diaDoCiclo, diasCorridos, espelho, fraseTrilha, guardarLocal, iniciais, proximoPasso,
+  achar, avatarDe, buscarTurma, calmo, diaDoCiclo, diasCorridos, espelho, fraseTrilha, guardarLocal, iniciais, objetivoDe, objetivosDoPerfil, proximoPasso, textoRico,
   LEITURAS_MICRO, microDe, direcaoCalibracao, MURAL_TAGS,
   lenteDe, calcularLenteDoCiclo, contrapontoDe, imagemLente, SLUG_CONTRAPONTO, LENTES, SLUG_ATRITO, GATILHOS_ATRITO, gatilhoAtrito, foraDosDebates,
 } from "./perfil-dados.js";
@@ -731,6 +731,41 @@ function irParaAcao({ acao, expedicao }) {
   if (acao === "expedicoes") {
     irParaBloco("regua", expedicao ? `[data-expedicao="${expedicao}"]` : '[data-slot="expedicoes-friccao"]');
   }
+}
+
+/* ---------- Seu ponto de partida na comunidade: só nos primeiros 7 dias do ciclo ---------- */
+const DIAS_PARTIDA = 7;
+const CHAVE_PARTIDA = () => `cc-partida-vista-${usuario?.id || ""}-${perfil?.anamnese_ciclo_atual || 1}`;
+function faixaPartida() {
+  const [principal, complementar] = objetivosDoPerfil(perfil);
+  if (!principal || !inicioCiclo() || diaDoCiclo(inicioCiclo()) > DIAS_PARTIDA) return null;
+  try {
+    if (localStorage.getItem(CHAVE_PARTIDA())) return null;
+  } catch (_) {}
+  const { partida, atalho } = objetivoDe(principal);
+  const fechar = () => {
+    try {
+      localStorage.setItem(CHAVE_PARTIDA(), "1");
+    } catch (_) {}
+    somAba();
+    faixa.remove();
+    paineis.get("lente")?.focus({ preventScroll: true });
+  };
+  const ir = (e) => {
+    somAcao();
+    if (!atalho.href.endsWith("#cofre")) return;
+    e.preventDefault(); // o Cofre é uma aba desta mesma página
+    ativarAba("cofre", { rolar: true });
+  };
+  const faixa = card(
+    "pf-partida",
+    el("button", { type: "button", class: "pf-partida-x", "aria-label": "Fechar: seu ponto de partida", text: "×", onClick: fechar }),
+    el("p", { class: "pf-rotulo", text: "Seu ponto de partida na comunidade" }),
+    el("p", {}, ...textoRico(partida)),
+    complementar ? el("p", { class: "pf-partida-2" }, ...textoRico(objetivoDe(complementar).segundo)) : null,
+    el("div", { class: "pf-partida-acoes" }, el("a", { class: "pf-partida-link", href: atalho.href, text: `${atalho.cta} →`, onClick: ir }), el("button", { type: "button", class: "pf-partida-ok", text: "Entendi", onClick: fechar }))
+  );
+  return faixa;
 }
 
 let dadosLente = null;
@@ -2485,6 +2520,7 @@ function montarDossie() {
     painel(
       "lente",
       cardProximoPasso(),
+      ...[faixaPartida()].filter(Boolean),
       detalhes,
       cardEspelho(),
       contadorLentes(),

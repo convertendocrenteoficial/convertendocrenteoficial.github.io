@@ -19,13 +19,72 @@ export const TEMPOS = [
   { v: "mais_2h", t: "Mais de 2h" },
 ];
 
+// Textos do dono da página: não reescrever. `partida` e `segundo` aceitam **negrito** (ver textoRico).
+// O objetivo só orienta por onde começar: nunca entra em Lente, Contraponto, Trilha Adaptativa ou critérios CC-MET.
+const VER_COFRE = { cta: "Abrir meu Cofre", href: "meu-perfil.html#cofre" };
+const VER_DEBATE = { cta: "Abrir o Debate 03", href: "conteudos.html#ler=debate-03-a-mesma-regua" };
 export const OBJETIVOS = [
-  { v: "argumentar", t: "Aprender a argumentar", frase: "aprender a argumentar" },
-  { v: "entender_fe", t: "Entender minha fé/visão", frase: "entender melhor a sua fé ou a sua visão" },
-  { v: "conversar_diferente", t: "Conversar com quem pensa diferente", frase: "conversar com quem pensa diferente" },
-  { v: "sair_duvidas", t: "Sair de dúvidas", frase: "sair de dúvidas" },
-  { v: "repertorio", t: "Montar repertório", frase: "montar repertório" },
+  {
+    v: "entender_fe", t: "Examinar minha fé ou visão de mundo", frase: "examinar sua fé ou visão de mundo",
+    gancho: "Leia pensando na sua própria visão: onde ela aparece ali, e com que régua.",
+    partida: "Seu ponto de partida: guarde uma convicção no **Cofre** (100% privado) e abra o **Debate 03** na Biblioteca testando a sua própria régua.",
+    segundo: "Segundo foco: quando quiser, guarde uma convicção no **Cofre** (privado) para testar ao longo do ciclo.",
+    atalho: VER_COFRE,
+  },
+  {
+    v: "repertorio", t: "Aprofundar bagagem e repertório de estudos", frase: "aprofundar sua bagagem e repertório de estudos",
+    gancho: "Guarde as fontes e os estudos citados: eles entram no seu repertório do ciclo.",
+    partida: "Seu ponto de partida: comece pelas análises e fontes do **Debate 03** na Biblioteca e fique de olho nas enquetes do **Clube de Fontes e Leitura** nos Avisos.",
+    segundo: "Segundo foco: acompanhe as fontes do **Debate 03** na Biblioteca e as enquetes do **Clube de Fontes e Leitura** nos Avisos.",
+    atalho: VER_DEBATE,
+  },
+  {
+    v: "conversar_diferente", t: "Debater e trocar fora da minha bolha", frase: "debater e trocar fora da sua bolha",
+    gancho: "Repare como os dois lados podem ser ouvidos com a mesma régua antes de responder.",
+    partida: "Seu ponto de partida: entre no **Mural da Turma** dentro do Debate 03 para trocar objeções com a mesma régua e participe do **Debate temático de terça às 19h na turma**.",
+    segundo: "Segundo foco: passe no **Mural da Turma** e participe do **Debate temático de terça às 19h na turma**.",
+    atalho: VER_DEBATE,
+  },
+  {
+    v: "conexoes_reais", t: "Conhecer pessoas e criar conexões reais", frase: "conhecer pessoas e criar conexões reais",
+    gancho: "Repare nos pontos que rendem boa conversa — eles são ótimo gancho para trocar na Ágora.",
+    partida: "Seu ponto de partida: monte seu card na **Ágora** para encontrar gente na mesma sintonia (amizades, trocas e vínculos reais), ver o **Quórum da sua cidade** e usar **Afinidade** ou **Fio** — seus contatos ficam trancados até a conexão.",
+    segundo: "Segundo foco: quando quiser abrir espaço para vínculos reais, monte seu card na **Ágora** (contatos trancados até a conexão).",
+    atalho: { cta: "Montar meu card na Ágora", href: "agora.html" },
+  },
+  {
+    v: "transicao_conflito", t: "Atravessar uma fase de transição ou conflito", frase: "atravessar uma fase de transição ou conflito",
+    gancho: "Anote no seu Cofre o que mexeu com você — sem pressa de fechar conclusão agora.",
+    partida: "Seu ponto de partida: use o **Cofre** para organizar o que está vivendo em sigilo — e, se quiser um espaço fechado para compartilhar histórias, vivências e desabafar com quem passa por fase parecida (fora de debate ou análise), conheça a **Escuta Ativa** (entrada própria; não substitui terapia).",
+    segundo: "Segundo foco: use o **Cofre** em sigilo ou conheça a **Escuta Ativa**, espaço fechado para trocar vivências e desabafar fora do formato de debate (entrada própria; não substitui terapia).",
+    atalho: VER_COFRE,
+  },
+  {
+    v: "acompanhar_ritmo", t: "Acompanhar os debates no meu próprio ritmo", frase: "acompanhar os debates no seu próprio ritmo",
+    gancho: "Leia no seu tempo e guarde só o ponto que fizer sentido testar esta semana.",
+    partida: "Seu ponto de partida: acompanhe os resumos nos **Avisos** e leia a síntese escrita da **Biblioteca** no seu tempo, sem pressão de entrar ao vivo.",
+    segundo: "Segundo foco: sem pressa — os resumos nos **Avisos** e as sínteses escritas deixam você seguir no seu tempo.",
+    atalho: { cta: "Ir para a Biblioteca", href: "conteudos.html#analises" },
+  },
 ];
+// Valores aposentados em 25/12/2026: registro ou histórico antigo continua sendo lido.
+const OBJETIVOS_ANTIGOS = { argumentar: "repertorio", sair_duvidas: "transicao_conflito" };
+/** Opção atual para um valor salvo (antigo ou novo); null se ele não existe mais. */
+export const objetivoDe = (v) => achar(OBJETIVOS, OBJETIVOS_ANTIGOS[v] || v);
+/** [principal, complementar] do perfil, já válidos. Sem principal válido, a seleção fica vazia. */
+export function objetivosDoPerfil(perfil) {
+  const a = objetivoDe(perfil?.objetivo_comunidade)?.v || "";
+  const b = objetivoDe(perfil?.objetivo_secundario)?.v || "";
+  return [a, a && b !== a ? b : ""];
+}
+/** Um toque na opção `v`: marca, troca a complementar, desmarca ou promove. Devolve [principal, complementar]. */
+export function alternarObjetivo([principal, complementar], v) {
+  if (v === principal) return [complementar, ""];
+  if (v === complementar) return [principal, ""];
+  return principal ? [principal, v] : [v, ""];
+}
+/** Texto com **negrito** em nós de DOM (sem HTML). */
+export const textoRico = (t) => t.split("**").map((x, i) => (i % 2 ? Object.assign(document.createElement("strong"), { textContent: x }) : x));
 
 export const POSICOES = [
   { v: "crente_praticante", t: "Crente praticante" },
@@ -338,15 +397,7 @@ export const LEITURAS_ESPELHO = {
 
 // Próximo passo pelo tempo semanal (item 4) e objetivo (item 5).
 export function proximoPasso(tempo, objetivo) {
-  const obj = achar(OBJETIVOS, objetivo);
-  const ganchos = {
-    argumentar: "Observe como cada lado monta as razões, e onde elas ficam fortes ou fracas.",
-    entender_fe: "Leia pensando na sua própria visão: onde ela aparece ali, e com que régua.",
-    conversar_diferente: "Repare como os dois lados podem ser ouvidos com a mesma régua.",
-    sair_duvidas: "Anote uma dúvida sua que o debate toca. Ela vai para o seu Cofre depois.",
-    repertorio: "Guarde os estudos citados: eles entram no seu repertório do ciclo.",
-  };
-  const gancho = ganchos[obj?.v] || "Leia com a régua CC-MET em mãos.";
+  const gancho = objetivoDe(objetivo)?.gancho || "Leia com a régua CC-MET em mãos.";
   if (tempo === "menos_30") {
     return {
       kicker: "Cabe em 15 minutos",
@@ -372,7 +423,7 @@ export function proximoPasso(tempo, objetivo) {
 }
 
 export function fraseTrilha(objetivo, habilidade) {
-  const obj = achar(OBJETIVOS, objetivo);
+  const obj = objetivoDe(objetivo);
   const hab = achar(HABILIDADES, habilidade);
   if (!hab) return "";
   const inicio = obj ? `Você chegou querendo ${obj.frase}, e o caminho até lá passa por ${hab.caminho}.` : "";

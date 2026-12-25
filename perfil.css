@@ -1232,3 +1232,15 @@ html.pf-chegou body::after{opacity:0}
   .pl-semente,.pl-completa .pl-fruto-halo,.pl-plantando .pl-semente,.pl-plantando .pl-onda,.pl-regando .pl-onda,.pl-gota{animation:none!important}
   .pl-dobra,.pl-dobra.aberta,.pl-bt{transition:none}
 }
+
+/* ---------- Seu ponto de partida na comunidade (faixa dos primeiros 7 dias) ---------- */
+.pf-pagina .pf-partida{position:relative;padding:14px 16px 8px}
+.pf-pagina [data-perfil] .pf-partida p:not(.pf-rotulo){margin:0;color:var(--texto-corpo);font-size:14.5px;line-height:1.5}
+.pf-pagina [data-perfil] .pf-partida .pf-rotulo{margin:0 40px 6px 0}
+.pf-partida strong{color:#fff;font-weight:600}
+.pf-pagina [data-perfil] .pf-partida p.pf-partida-2{margin-top:8px;font-size:13.5px}
+.pf-partida-x{position:absolute;top:2px;right:2px;width:44px;height:44px;border:0;background:none;color:var(--texto-corpo);font:400 22px/1 var(--f-texto);cursor:pointer}
+.pf-partida-acoes{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:0 16px;margin-top:4px}
+.pf-partida-link,.pf-partida-ok{display:inline-flex;align-items:center;min-height:44px;font:600 14.5px/1.2 var(--f-texto)}
+.pf-partida-link{color:#fff;text-underline-offset:4px}
+.pf-partida-ok{padding:0 6px;border:0;background:none;color:var(--texto-corpo);cursor:pointer}
