@@ -147,6 +147,7 @@ const UNICAS = {
   expedicoes_membro: ["user_id", "slug"],
   ciclos_historico: ["user_id", "numero_ciclo"],
   mural_sementes_envios: ["remetente_id", "post_id"],
+  planta_progresso: ["user_id"],
 };
 const PADROES = {
   perfis_membros: { estagio: "semente", anamnese_ciclo_atual: 0 },
@@ -273,7 +274,27 @@ const EVENTO_DO_MOTIVO = {
   exercicio_transferencia: "exercicio_transferencia_ok",
 };
 
+// Planta de 90 regas: no ensaio tudo acontece no mesmo dia, então dá para plantar, e a rega fica para "amanhã".
+const MARCOS_PRATICA = new Set([...Object.values(EVENTO_DO_MOTIVO), "video_parte_concluida", "leitura_engajada", "cofre_revisitado", "expedicao_concluida", "mural_postado"]);
+function plantaDoEnsaio(e) {
+  const t = (nome) => e.tabelas[nome] || [];
+  return {
+    plantada: t("planta_progresso").length > 0, ciclo_numero: 1, regas_no_ciclo: 0, frutos_colhidos: 0, regada_hoje: false, rega_liberada: false,
+    praticou_hoje: t("caderno_friccao").some((x) => String(x.texto || "").trim()) || t("calibracoes").length > 0 || t("eventos_jornada").some((x) => MARCOS_PRATICA.has(x.tipo)),
+    acao_origem: null, acao_ontem: null,
+  };
+}
+
 const FUNCOES = {
+  async planta_estado() {
+    return plantaDoEnsaio(lerEnsaio());
+  },
+  async registrar_rega_planta({ acao }) {
+    const e = lerEnsaio();
+    if (acao !== "plantar") return { ...plantaDoEnsaio(e), ok: false, motivo: "sem_pratica" };
+    await new Consulta("planta_progresso").upsert({ user_id: e.uid }, { onConflict: "user_id" });
+    return { ...plantaDoEnsaio(lerEnsaio()), ok: true };
+  },
   async meu_estagio() {
     const { ESTAGIOS, foraDosDebates } = await import("./perfil-dados.js"); // só aqui: perfil-dados.js importa auth.js, que importa este arquivo
     const e = lerEnsaio();

@@ -43,6 +43,15 @@ export function somConquista() {
   });
 }
 
+/** Gota na terra (~190 ms), bem baixa: a rega e o plantio da planta do Perfil. */
+export function somGota() {
+  soar((tom) => {
+    tom({ freq: 1040, ate: 430, dur: 0.07, vol: 0.03, ataque: 0.004 });
+    tom({ freq: 520, ate: 1180, dur: 0.08, vol: 0.022, ataque: 0.006, ini: 0.075 });
+    tom({ freq: 760, ate: 1500, dur: 0.05, vol: 0.012, ataque: 0.005, ini: 0.17 });
+  });
+}
+
 /** Semente ganha (~1,6 s), no ritmo da animação de js/semente-festa.js: cai, quica, brota e brilha. */
 export function somSemente(parado = false) {
   soar((tom) => {
