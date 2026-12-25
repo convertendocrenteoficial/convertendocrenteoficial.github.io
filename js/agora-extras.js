@@ -2,9 +2,10 @@
 // Cada faixa se esconde sozinha se não houver o que mostrar; nenhuma delas trava a página.
 
 import { lenteDe } from "./perfil-dados.js";
-import { AREAS, api, avatar, el, local, lugarDoBanco } from "./agora-dados.js";
-import { abrirCard, abrirFolha, definirLeituras } from "./agora-card.js";
+import { AREAS, api, avatar, el, local, lugarDoBanco, modoTeste } from "./agora-dados.js";
+import { abrirCard, abrirFolha, definirLeituras, selo } from "./agora-card.js";
 import { comNivel2, nivel } from "./agora-entrada.js";
+import { exemplos, leiturasExemplo, paresExemplo } from "./agora-exemplos.js";
 import { somEnvio } from "./agora-sons.js";
 
 const CHAVE_PARES = "cc-agora-pares";
@@ -51,11 +52,11 @@ export function criarExtras() {
         el("button", { type: "button", class: "ag-bt-2", text: "Completar", onClick: () => comNivel2(() => dispatchEvent(new CustomEvent("cc-agora-mudou"))) }))]);
       return;
     }
-    const lista = await api.pares();
+    const lista = [...(await api.pares()), ...(modoTeste() ? paresExemplo(eu.lente, lenteDe(eu.lente)?.contraponto_slug) : [])];
     if (minha !== vez || !lista.length) return;
     faixaPares("Pares da Semana", [el("div", { class: "ag-trilho-h" }, lista.map((p) =>
       el("button", { type: "button", class: "ag-mini", onClick: () => abrirCard(p.card_id) },
-        el("span", { class: "ag-mini-selo", text: SELOS[p.tipo] }),
+        el("span", { class: "ag-mini-selo", text: SELOS[p.tipo] }), p.exemplo ? selo() : null,
         el("span", { class: "ag-mini-quem" }, avatar(p.nome, p.avatar), el("span", {}, el("strong", { text: p.nome }), el("small", { text: lenteDe(p.lente)?.nome || "" }))),
         el("span", { class: "ag-mini-linha", text: motivo(p, eu) }))))]);
   }
@@ -84,7 +85,7 @@ export function criarExtras() {
   }
 
   async function desenharLendo(minha) {
-    const todos = await api.leituras();
+    const todos = [...(await api.leituras()), ...(modoTeste() ? leiturasExemplo() : [])];
     if (minha !== vez) return false;
     const antes = definirLeituras(todos);
     const mesmos = todos.filter((x) => x.mesmo);
@@ -92,17 +93,17 @@ export function criarExtras() {
     lendo.replaceChildren(el("button", { type: "button", class: "ag-chip", text: "📖 Lendo o mesmo que você", onClick: () =>
       abrirFolha("Lendo o mesmo que você", el("ul", { class: "ag-sinais" }, mesmos.map((x) =>
         el("li", {}, el("button", { type: "button", class: "ag-sinal-quem", onClick: () => abrirCard(x.card_id) }, avatar(x.nome, x.avatar),
-          el("span", {}, el("strong", { text: x.nome }), el("small", { text: `📖 ${x.titulo}` }))))))) }));
+          el("span", {}, el("strong", { text: x.nome }), el("small", { text: `📖 ${x.titulo}` })), x.exemplo ? selo() : null))))) }));
     return antes;
   }
 
   async function desenharRecentes(minha) {
-    const cards = (await api.listar({}, 0)).filter((c) => !c.e_meu).slice(0, 6);
+    const cards = [...(await api.listar({}, 0)).filter((c) => !c.e_meu), ...(modoTeste() ? exemplos(true) : [])].slice(0, 6);
     if (minha !== vez) return;
     recentes.hidden = !cards.length;
     recentes.replaceChildren(el("h2", { class: "ag-h2", text: "Recém-chegados na Ágora" }), el("div", { class: "ag-trilho-h" }, cards.map((c) =>
       el("button", { type: "button", class: "ag-mini", onClick: () => abrirCard(c.card_id) },
-        el("span", { class: "ag-mini-quem" }, avatar(c.nome, c.avatar), el("span", {}, el("strong", { text: c.nome }), el("small", { text: lenteDe(c.lente)?.nome || "" }))),
+        el("span", { class: "ag-mini-quem" }, avatar(c.nome, c.avatar), el("span", {}, el("strong", { text: c.nome }), el("small", { text: lenteDe(c.lente)?.nome || "" }))), c.exemplo ? selo() : null,
         el("span", { class: "ag-mini-linha", text: c.profissao || AREAS[c.area] || local(c) })))));
   }
 

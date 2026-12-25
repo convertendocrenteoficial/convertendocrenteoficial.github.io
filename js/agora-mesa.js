@@ -1,9 +1,10 @@
 // Ágora · Mesa Aberta: pedidos e ofertas que valem 7 dias.
 
 import { lenteDe } from "./perfil-dados.js";
-import { api, avatar, el, local, mensagemErro } from "./agora-dados.js";
-import { abrirCard, abrirFio, abrirFolha, campoTexto, contador, fecharFolha, rotulo } from "./agora-card.js";
+import { api, avatar, el, local, mensagemErro, modoTeste } from "./agora-dados.js";
+import { abrirCard, abrirFio, abrirFolha, campoTexto, contador, fecharFolha, rotulo, selo } from "./agora-card.js";
 import { comNivel2 } from "./agora-entrada.js";
+import { mesaExemplo } from "./agora-exemplos.js";
 import { somEnvio, somFiltro } from "./agora-sons.js";
 
 export const CATEGORIAS = { troca_profissional: "Troca profissional", debate: "Debate", cafe_encontro: "Café/Encontro", indicacao: "Indicação" };
@@ -40,11 +41,11 @@ export function criarMesa(aoContar) {
             b.textContent = mensagemErro(err);
           }
         } })
-      : el("button", { type: "button", class: "ag-bt-2", text: "Puxar Fio", onClick: () => comNivel2(() => abrirFio(p.card_id, p)) });
+      : el("button", { type: "button", class: "ag-bt-2", text: "Puxar Fio", onClick: () => (p.exemplo ? abrirFio(p.card_id, p) : comNivel2(() => abrirFio(p.card_id, p))) });
     return el("article", { class: "ag-aviso-mesa" },
       el("header", {},
         el("button", { type: "button", class: "ag-autor", "aria-label": `Abrir o card de ${p.nome}`, onClick: () => abrirCard(p.card_id) }, avatar(p.nome, p.avatar), el("span", { text: p.nome })),
-        el("span", { class: "ag-pilula", text: lenteDe(p.lente)?.nome || "" }),
+        el("span", { class: "ag-pilula", text: lenteDe(p.lente)?.nome || "" }), p.exemplo ? selo() : null,
         el("span", { class: "ag-categoria", text: CATEGORIAS[p.category] })),
       el("p", { class: "ag-mesa-texto", text: p.content }),
       el("footer", {}, el("small", { text: `Expira em ${dias}d${p.city_normalized && p.cidade ? ` · ${local(p)}` : ""}` }), acao));
@@ -78,7 +79,7 @@ export function criarMesa(aoContar) {
   }
   async function carregar() {
     try {
-      posts = await api.mesa();
+      posts = [...(await api.mesa()), ...(modoTeste() ? mesaExemplo() : [])];
       desenhar();
     } catch (err) {
       posts = [];

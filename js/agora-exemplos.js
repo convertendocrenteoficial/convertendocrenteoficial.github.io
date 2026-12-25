@@ -2,6 +2,8 @@
 // Vivem só aqui, no navegador: nada disto vai ao banco, entra em contagem ou aparece no Radar de verdade.
 // Pessoas fictícias, sempre com o selo "Prévia". Só aparecem para quem ainda não ativou o próprio card,
 // e somem da lente assim que ela tiver um membro real.
+// Exceção: o modo de teste do admin (modoTeste, em js/agora-dados.js) mostra os 12 sempre, com o card completo,
+// e eles respondem à Afinidade e ao fio. Tudo fica na memória da página: recarregar zera.
 
 // Mesmos textos gravados por supabase/migrations/20261224120000_agora.sql. Valem enquanto o banco não responde
 // (antes da migration) e no modo "Ver como membro novo"; depois, quem manda é o banco.
@@ -56,21 +58,46 @@ export const EXEMPLOS = LINHAS.map((l, i) => {
   return { card_id: PREFIXO + lente, exemplo: true, lente, nome, avatar: null, estagio, area, profissao, formacao, cidade, uf, frase_tipo, frase, posso_ajudar, buscando, referencia_tipo, referencia, aberturas, resposta, retribui, fotos: fotosExemplo(i), e_meu: false, mutuo: false };
 });
 const por = (id) => EXEMPLOS.find((e) => e.card_id === id);
-export const respostasExemplo = (lente) => EXEMPLOS.filter((e) => e.lente === lente).map((e) => ({ ...e, id: e.card_id, texto: e.resposta }));
+export const respostasExemplo = (lente, teste) => exemplos(teste).filter((e) => e.lente === lente).map((e) => ({ ...e, id: e.card_id, texto: e.resposta }));
+
+/* ---------- Modo de teste do admin: card completo ---------- */
+// Rostos desenhados: [pele, cabelo, roupa, contorno do cabelo]
+const CURTO = "M35 45c-3-22 10-30 25-30s28 8 25 30c-3-9-8-13-25-13s-22 4-25 13z";
+const LONGO = "M32 84c-6-46 2-68 28-68s34 22 28 68H76V46c-3-8-8-12-16-12s-13 4-16 12v38z";
+const CACHOS = "M33 52c-9-6-5-17 1-19-1-10 9-15 15-12 5-8 17-8 22 0 7-3 16 3 15 12 6 3 9 13 1 19-3-10-7-15-27-15s-24 5-27 15z";
+const ROSTOS = {
+  socrates: ["#C98F6B", "#3A2A24", "#7A4A3A", LONGO], popper: ["#E3B796", "#4A3527", "#35507A", CURTO], "tomas-de-aquino": ["#8A5A3E", "#1E1716", "#5C4A78", CACHOS],
+  aristoteles: ["#D9A883", "#2B211E", "#3F6457", CURTO], hume: ["#7A4C34", "#17110F", "#8A5A2B", CACHOS], arendt: ["#C08662", "#2A1E1B", "#4B5568", CURTO],
+  montaigne: ["#E6BE9F", "#6B4229", "#5A7A86", LONGO], nietzsche: ["#D6A27C", "#7A3E22", "#2F3A55", CACHOS], spinoza: ["#E2B493", "#A9A39C", "#6A3D4E", CURTO],
+  beauvoir: ["#B57B57", "#241A18", "#9A6B2F", LONGO], hipatia: ["#94613F", "#1B1413", "#3B5F7D", CURTO], peirce: ["#A86F4C", "#33241F", "#6C5B3A", CACHOS],
+};
+const rosto = ([pele, cabelo, roupa, contorno]) => `data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="400" height="400" viewBox="0 0 120 120"><path fill="#2A3450" d="M0 0h120v120H0z"/><path fill="${roupa}" d="M16 120c2-24 18-32 44-32s42 8 44 32z"/><path fill="${pele}" d="M51 72h18v18a9 9 0 0 1-18 0z"/><ellipse cx="60" cy="52" rx="23" ry="28" fill="${pele}"/><path fill="${cabelo}" d="${contorno}"/><g fill="none" stroke="#1B1413" stroke-width="2.4" stroke-linecap="round"><path d="M51 52v1M69 52v1M53 66c4 4 10 4 14 0"/></g></svg>`)}`;
+// A trilha do próprio site faz o papel da música-tema: o player toca de verdade.
+const musica = () => ({ kind: "music", provider: "link", title: "Música de exemplo", subtitle: "Trilha da Ágora", preview_url: new URL("assets/musicas/tour.mp3", document.baseURI).href });
+const LENDO = { socrates: "A República", hume: "O mundo assombrado pelos demônios", beauvoir: "Quarto de despejo" };
+const NO_TESTE = Object.fromEntries(EXEMPLOS.map((e) => [e.card_id, { ...e, avatar: rosto(ROSTOS[e.lente]), tem_musica: true }]));
 
 /* ---------- Efeitos de mentira: ficam só na memória desta página ---------- */
 const marcas = {}; // card -> motivo
 const fios = {}; // card -> situação
+const enviados = {}; // card -> { ancora, texto }
 const mutuo = (e) => Boolean(marcas[e.card_id] && e.retribui);
+const QUEM_PUXOU = "peirce"; // no teste, já chega com um fio para você responder
+const NAO_RESPONDE = "nietzsche"; // no teste, deixa o fio sem resposta, como pode acontecer de verdade
+const ESPERA_FIO = 6000;
+const situacao = (e, teste) => fios[e.card_id] || (teste && e.lente === QUEM_PUXOU ? "recebido" : "nenhum");
+
+/** Os 12 como aparecem agora: no teste, com foto, música e o sinal de Afinidade mútua. */
+export const exemplos = (teste) => (teste ? EXEMPLOS.map((e) => ({ ...NO_TESTE[e.card_id], mutuo: mutuo(e) })) : EXEMPLOS);
 
 export const apiExemplo = {
-  abrir(id, minhaLente) {
-    const e = por(id);
+  abrir(id, minhaLente, teste) {
+    const e = teste ? { ...NO_TESTE[id], featured_track: musica() } : por(id);
     const aberto = mutuo(e) || fios[id] === "aceito";
     return {
-      ...e, minha_lente: minhaLente, mutuo: mutuo(e), meu_motivo: marcas[id] || null, fio: fios[id] || "nenhum",
+      ...e, minha_lente: minhaLente, mutuo: mutuo(e), meu_motivo: marcas[id] || null, fio: situacao(e, teste),
       contatos: {
-        abertos: [{ canal: "instagram", nivel: "public" }, ...(aberto ? [{ canal: "whatsapp", nivel: "mutual_only" }] : [])],
+        abertos: [{ canal: "instagram", nivel: "public" }, ...(teste ? [{ canal: "linkedin", nivel: "public" }] : []), ...(aberto ? [{ canal: "whatsapp", nivel: "mutual_only" }] : [])],
         condicionais: aberto ? [] : ["whatsapp"],
       },
     };
@@ -80,8 +107,14 @@ export const apiExemplo = {
     else delete marcas[id];
     return { mutuo: mutuo(por(id)) };
   },
-  puxarFio(id) {
+  puxarFio(id, ancora, texto, teste) {
     fios[id] = "enviado";
+    enviados[id] = { ancora, texto };
+    if (teste && por(id).lente !== NAO_RESPONDE)
+      setTimeout(() => {
+        fios[id] = "aceito";
+        dispatchEvent(new CustomEvent("cc-agora-mudou"));
+      }, ESPERA_FIO);
     return { ok: true };
   },
   responderFio(id, aceitar) {
@@ -103,6 +136,39 @@ export function caixaExemplo() {
     indicacoes: [{ ...pessoa("arendt"), tipo: "livro", titulo: "Um livro de ensaios sobre pensar em público", nota: "Lembrei da sua frase de momento.", novo: true }],
   };
 }
+
+/** Caixa do teste: os sinais de verdade do admin primeiro, os de exemplo depois. */
+export function caixaTeste(real) {
+  const ex = caixaExemplo();
+  const comFoto = (x) => ({ ...x, avatar: NO_TESTE[x.card_id].avatar });
+  const meus = Object.entries(enviados).map(([id, f]) => ({ ...pessoa(por(id).lente), ...f, status: fios[id] }));
+  const partes = {
+    // Só quem retribui: assim o "mútuo" da caixa e o do card dizem a mesma coisa.
+    ressonancias: [["socrates", "visao", true], ["hume", "momento", false]].map(([l, motivo, novo]) => ({ ...pessoa(l), motivo, novo, mutuo: mutuo(por(PREFIXO + l)) })),
+    fios: ex.fios,
+    enviados: meus,
+    indicacoes: [...ex.indicacoes, { ...pessoa("popper"), tipo: "musica", titulo: "Música de exemplo", nota: "Para ouvir enquanto pensa.", novo: false, media_meta: musica() }],
+  };
+  return Object.fromEntries(Object.entries(partes).map(([k, v]) => [k, [...real[k], ...v.map(comFoto)]]));
+}
+
+/** Um aviso por categoria da Mesa. */
+export const mesaExemplo = () => [
+  ["popper", "troca_profissional", "Troco ajuda com planilhas e automação por uma revisão honesta de um texto meu.", 6],
+  ["arendt", "debate", "Alguém topa defender o lado contrário ao meu sobre voto obrigatório?", 4],
+  ["hipatia", "cafe_encontro", "Café no fim da tarde para falar de ciência, sem pressa.", 3],
+  ["spinoza", "indicacao", "Procuro um documentário bom sobre o fundo do mar.", 1],
+].map(([lente, category, content, dias]) => {
+  const { card_id, nome, avatar, cidade, uf } = NO_TESTE[PREFIXO + lente];
+  return { id: `exemplo-mesa-${lente}`, exemplo: true, card_id, nome, avatar, lente, cidade, uf, category, content, city_normalized: category === "cafe_encontro" ? "exemplo" : null, expires_at: new Date(Date.now() + dias * 864e5 - 6e4).toISOString() };
+});
+
+/** Pares da Semana: a mesma lente, uma troca prática e a lente do contraponto. */
+export function paresExemplo(minha, contraponto) {
+  const pratica = ["hume", "arendt", "popper"].find((l) => l !== minha && l !== contraponto);
+  return [["espelho", minha], ["ponte_pratica", pratica], ["contraste", contraponto]].filter(([, l]) => l && NO_TESTE[PREFIXO + l]).map(([tipo, l]) => ({ ...NO_TESTE[PREFIXO + l], tipo }));
+}
+export const leiturasExemplo = () => Object.entries(LENDO).map(([l, titulo], i) => ({ ...NO_TESTE[PREFIXO + l], titulo, mesmo: i === 0 }));
 
 export function radarExemplo() {
   return {

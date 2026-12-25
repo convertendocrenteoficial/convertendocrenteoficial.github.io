@@ -8,9 +8,9 @@
 import { initAuth, getState } from "./auth.js";
 import { botaoSom } from "./sons.js";
 import { calmo, imagemLente, lenteDe, LENTES } from "./perfil-dados.js";
-import { ABERTURAS, AREAS, api, avatar, avisar, ehAdmin, el, icone, local, mensagemErro, opcoes, semAcesso } from "./agora-dados.js";
+import { ABERTURAS, AREAS, api, avatar, avisar, ehAdmin, el, icone, ligarTeste, local, mensagemErro, modoTeste, opcoes, podeTestar, semAcesso } from "./agora-dados.js";
 import { abrirCaixa, abrirCard, abrirFolha, abrirMeuCard, campoTexto, contador, definirMinhaLente, fecharFolha, frenteDoCard, rotulo, selo } from "./agora-card.js";
-import { EXEMPLOS, respostasExemplo } from "./agora-exemplos.js";
+import { exemplos, respostasExemplo } from "./agora-exemplos.js";
 import { somEnvio, somFiltro } from "./agora-sons.js";
 import { parear } from "./agora-pares.js";
 import { criarMesa } from "./agora-mesa.js";
@@ -38,10 +38,10 @@ const lista = (slugs) => new Intl.ListFormat("pt-BR", { type: "conjunction" }).f
 const membros = (n) => (n === 1 ? "1 membro" : `${n} membros`);
 const temFiltro = () => Boolean(filtro.area || filtro.uf || filtro.abertura);
 const info = (slug) => mapa.lentes.find((l) => l.slug === slug);
-// A prévia só aparece para quem ainda não ativou o card, e só em lente sem membro real.
-const mostraPrevia = (slug) => !mapa.eu?.visivel && !reais[slug];
+// A prévia só aparece para quem ainda não ativou o card, e só em lente sem membro real. No teste do admin, sempre.
+const mostraPrevia = (slug) => modoTeste() || (!mapa.eu?.visivel && !reais[slug]);
 const previas = (slug) =>
-  EXEMPLOS.filter((e) => (!slug || e.lente === slug) && mostraPrevia(e.lente) && (!filtro.area || e.area === filtro.area) && (!filtro.uf || e.uf === filtro.uf) &&
+  exemplos(modoTeste()).filter((e) => (!slug || e.lente === slug) && mostraPrevia(e.lente) && (!filtro.area || e.area === filtro.area) && (!filtro.uf || e.uf === filtro.uf) &&
     (!filtro.cidade || e.cidade === filtro.cidade) && (!filtro.abertura || e.aberturas.includes(filtro.abertura)));
 
 /* ---------- Barra de cima ---------- */
@@ -67,6 +67,7 @@ const cabeca = el("header", { class: "ag-cabeca" }, titulo, conta);
 const pager = el("div", { class: "ag-pager" });
 const listaTodas = el("div", { class: "ag-todas", hidden: true });
 const aviso = el("div", { class: "ag-aviso", hidden: true });
+const teste = el("div", { class: "ag-teste", hidden: true });
 let paineis = []; // um por lente, na mesma ordem do carrossel
 
 /* ---------- Sub-abas: Lentes | Mesa Aberta ---------- */
@@ -107,7 +108,7 @@ function montar() {
   const acoes = el("div", { class: "ag-topo-acoes" }, btFiltro,
     ehAdmin() ? ferramenta("Radar", '<circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="4"/><path d="M12 12l6-6"/>', () => import("./agora-radar.js").then((m) => m.abrirRadar())) : null, btCaixa, btCard);
   const topo = el("header", { class: "ag-topo" }, el("div", { class: "ag-topo-nome" }, el("h1", { text: "Ágora" }), el("p", { class: "ag-sub", text: "Mapa das Lentes & Conexões" })), acoes);
-  raiz.replaceChildren(topo, abas, vistaLentes, mesa.no, aviso);
+  raiz.replaceChildren(topo, teste, abas, vistaLentes, mesa.no, aviso);
   // "? Como funciona": linha própria no celular; junto dos outros botões a partir de 760px.
   const largo = matchMedia("(min-width:760px)");
   const encaixar = () => (largo.matches ? acoes.prepend(como) : topo.after(como));
@@ -120,7 +121,7 @@ function abrirFiltros() {
   // Lugares que existem de verdade, mais os das prévias ainda na tela.
   const locais = {};
   const chave = (uf, cidade) => JSON.stringify([uf, cidade || ""]);
-  for (const x of [...mapa.locais, ...EXEMPLOS.filter((e) => mostraPrevia(e.lente)), ...(filtro.uf ? [filtro] : [])]) {
+  for (const x of [...mapa.locais, ...exemplos(modoTeste()).filter((e) => mostraPrevia(e.lente)), ...(filtro.uf ? [filtro] : [])]) {
     locais[chave(x.uf)] = x.uf === "EX" ? "Exterior" : x.uf;
     if (x.cidade) locais[chave(x.uf, x.cidade)] = local(x);
   }
@@ -166,6 +167,7 @@ async function carregar() {
     mesa.carregar();
     if (primeira) montarTrilhos();
     desenharTopo();
+    desenharTeste();
     for (const [i, l] of lentes.entries()) desenharLente(trilho.children[i], l);
     for (const p of paineis) {
       p.velho = true;
@@ -196,6 +198,21 @@ async function carregar() {
   }
 }
 addEventListener("cc-agora-mudou", carregar);
+
+// Faixa do admin: liga e desliga os membros de exemplo.
+function desenharTeste() {
+  teste.hidden = !podeTestar();
+  if (teste.hidden) return;
+  const ligado = modoTeste();
+  teste.replaceChildren(
+    el("p", { text: ligado ? "Modo de teste: 12 membros de exemplo. Só você vê, nada é gravado, e recarregar a página zera o teste." : "Membros de exemplo desligados." }),
+    el("button", { type: "button", class: "ag-link", text: ligado ? "Desligar" : "Ligar", onClick: () => {
+      ligarTeste(!ligado);
+      somFiltro();
+      carregar();
+      teste.querySelector("button")?.focus({ preventScroll: true });
+    } }));
+}
 
 function desenharTopo() {
   const { eu, nao_lidos: n } = mapa;
@@ -249,7 +266,7 @@ function desenharLente(b, l) {
   b.classList.toggle("minha", minha);
   b.querySelector(".ag-lente-selo")?.remove();
   if (selos) b.append(el("span", { class: "ag-lente-selo", text: selos }));
-  b.querySelector(".ag-lente-txt").replaceChildren(el("strong", { text: l.nome }), el("span", { class: "ag-sintese", text: x.sintese }), el("small", { text: x.censo.length ? `Mais comuns: ${lista(x.censo)}` : !reais[l.slug] ? "Lente aberta — seja o primeiro" : l.subtitulo }));
+  b.querySelector(".ag-lente-txt").replaceChildren(el("strong", { text: l.nome }), el("span", { class: "ag-sintese", text: x.sintese }), el("small", { text: x.censo.length ? `Mais comuns: ${lista(x.censo)}` : !reais[l.slug] ? modoTeste() ? "1 membro de exemplo" : "Lente aberta — seja o primeiro" : l.subtitulo }));
 }
 
 let encaixada = -1; // última posição que já tocou o clique
@@ -373,7 +390,7 @@ function vazio(slug) {
 
 /* ---------- Pergunta da Lente: recolhida, abre no lugar ---------- */
 function desenharPergunta(p) {
-  const chave = `${mapa.eu?.visivel}|${mapa.eu?.lente}|${reais[p.slug] || 0}`;
+  const chave = `${modoTeste()}|${mapa.eu?.visivel}|${mapa.eu?.lente}|${reais[p.slug] || 0}`;
   if (p.chave === chave) return; // não redesenha por cima do que a pessoa está escrevendo
   p.chave = chave;
   const id = `ag-resp-${p.slug}`;
@@ -400,7 +417,7 @@ async function desenharRespostas(caixa, lente, contar) {
   }
   if (!caixa.isConnected) return;
   const minha = r.find((x) => x.e_meu);
-  const todas = [...r, ...(mostraPrevia(lente) ? respostasExemplo(lente) : [])];
+  const todas = [...r, ...(mostraPrevia(lente) ? respostasExemplo(lente, modoTeste()) : [])];
   contar(r.filter((x) => !x.oculto).length, todas.length); // o número é só de respostas reais
   const status = el("p", { class: "ag-status", role: "status" });
   const itens = todas.map((x) =>
