@@ -11,7 +11,7 @@ import {
   CICLO_DIAS, diaDoCiclo,
   TEMPOS, OBJETIVOS, POSICOES, INFANCIA, INFLUENCIAS, BLOCO_B, ESCALA_B, CENARIO_13, ALCANCES, FRASES_13,
   ARGUMENTO_14, CCMET, ESCALA_CCMET, HABILIDADES, CHAVE_ADIADA, avatarDe, buscarTurma, calmo, guardarLocal,
-  alternarObjetivo, calcularLenteDoCiclo, objetivoDe, objetivosDoPerfil, textoRico,
+  alternarObjetivo, calcularLenteDoCiclo, habilidadeDe, objetivoDe, objetivosDoPerfil, textoRico,
 } from "./perfil-dados.js";
 import { tocar, somLigado, ligarSom } from "./sons.js";
 import {
@@ -110,7 +110,9 @@ function cartoes({ nome, opcoes, valor, multi = false, classe = "", onMudar, des
       if (multi) onMudar([...grupo.querySelectorAll("input:checked")].map((x) => x.value));
       else onMudar(o.v);
     });
-    grupo.append(el("label", { class: `an-card${multi ? " multi" : ""}` }, input, el("span", {}, ...o.t.split("/").flatMap((parte, k) => (k ? ["/", el("wbr"), parte] : [parte])))));
+    const titulo = o.t.split("/").flatMap((parte, k) => (k ? ["/", el("wbr"), parte] : [parte]));
+    const texto = o.d ? el("span", { class: "an-card-txt" }, el("b", {}, ...titulo), el("small", { text: o.d })) : el("span", {}, ...titulo);
+    grupo.append(el("label", { class: `an-card${multi ? " multi" : ""}` }, input, texto));
   });
   return grupo;
 }
@@ -806,7 +808,7 @@ function estado(texto, tipo = "") {
   if (perfilBase) {
     r.tempo = perfilBase.tempo_semanal || "";
     [r.objetivo, r.objetivo2] = objetivosDoPerfil(perfilBase);
-    r.habilidade = perfilBase.habilidade_foco || "";
+    r.habilidade = habilidadeDe(perfilBase.habilidade_foco)?.v || "";
   }
   montarTelas();
   montarCasca();
