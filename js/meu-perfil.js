@@ -21,6 +21,7 @@ import { tocar, botaoSom } from "./sons.js";
 import { somBento, somAba, somAcao, somConquista } from "./ui-sons.js";
 import { criarBoneco, abrirRevelacao, abrirVideoFrase } from "./boneco-nietzsche.js";
 import { abrirCardStories, iniciaisLente } from "./card-stories.js";
+import { montarCarga, sinaisDaSemana } from "./espelho-stories-dados.js";
 import { progressoDaConta, limparProgresso } from "./leitor-percurso.js";
 import { criarTrilha } from "./trilha-estagios.js";
 import { molduraPlanta, carregarPlanta, esquecerPlanta } from "./planta-perfil.js";
@@ -330,6 +331,31 @@ function acompanharVideo(botao) {
   mo.observe(document.body, { childList: true });
 }
 
+// Card para Stories: daqui só sai a carga fechada (js/espelho-stories-dados.js), nunca o perfil.
+const cardParaStories = ({ lente, cicloNum, cp: { pensador } }) =>
+  abrirCardStories(montarCarga({ cicloNum, lente, contraponto: pensador, habilidade: perfil?.habilidade_foco, ciclo: cicloAtual || ciclo }), lerSemana);
+
+// Sinais dos últimos 7 dias. Da planta vêm só os dias com prática fora do Cofre e a data da última rega.
+async function lerSemana() {
+  if (!jornada.disponivel) throw new Error("jornada ainda não carregada"); // melhor pedir para tentar de novo do que dizer "semana vazia"
+  const desde = new Date(Date.now() - 6 * DIA_MS).toLocaleDateString("en-CA", { timeZone: "America/Sao_Paulo" });
+  const client = getClient();
+  const [pr, pl] = await Promise.all([
+    client.from("planta_praticas").select("dia").eq("user_id", usuario.id).neq("origem", "cofre").gte("dia", desde).limit(1),
+    client.from("planta_progresso").select("ultima_rega_data").eq("user_id", usuario.id).maybeSingle(),
+  ]);
+  if (pr.error || pl.error) throw pr.error || pl.error;
+  return sinaisDaSemana({
+    eventos: jornada.eventos,
+    expedicoes: jornada.expedicoes,
+    calibracao,
+    posts: meusPosts,
+    caderno,
+    praticaSemCofre: Boolean(pr.data?.length),
+    regou: String(pl.data?.ultima_rega_data || "") >= desde,
+  });
+}
+
 function palcoLente(dados) {
   const { lente, previa, cicloNum } = dados;
   // Lente com boneco grande (boneco: true; hoje nenhuma usa): o .nz-palco de js/boneco-nietzsche.js.
@@ -357,7 +383,7 @@ function palcoLente(dados) {
       class: "pf-palco-bt pf-palco-stories",
       onClick: () => {
         somAcao();
-        abrirCardStories(lente, cicloNum);
+        cardParaStories(dados);
         if (!previa) registrarEvento("stories_gerado", lente.slug);
       },
     },
@@ -1324,7 +1350,7 @@ function barraTrilha() {
     dia: () => diaDoCiclo(inicioCiclo()),
     cofre: passosFeitos,
     acao: acaoDoPasso,
-    verCard: () => dadosLente && abrirCardStories(dadosLente.lente, dadosLente.cicloNum),
+    verCard: () => dadosLente && cardParaStories(dadosLente),
     uid: () => usuario.id,
   });
   return trilha.barra;
