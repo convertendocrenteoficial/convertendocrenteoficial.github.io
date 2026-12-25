@@ -14,7 +14,7 @@
 
 const CHAVE = "cc-membros-ensaio"; // prefixo "cc-membros": também some no "Sair" (limparDadosLocais)
 const DESVIO = `${CHAVE}:`;
-const DESVIADAS = /^(fruto_tour_|cc-progresso-debates$|cc-membros-perfil$|cc-membros-autopedido-|cc-cofre-visto-|fruto_estagio_celebrado_|cc-som$|cc-leitor-tema$)/;
+const DESVIADAS = /^(fruto_tour_|cc-progresso-debates$|cc-membros-perfil$|cc-membros-autopedido-|cc-cofre-visto-|cc-partida-vista-|fruto_estagio_celebrado_|cc-som$|cc-leitor-tema$)/;
 const DA_SESSAO = /^(cc-membros-ensaio|cc-membros-anamnese-adiada$|cc-membros-perfil-novo$|cc-membros-festa$|cc-jornada-|cc-lente-previa$)/;
 
 const nativo = { getItem: Storage.prototype.getItem, setItem: Storage.prototype.setItem, removeItem: Storage.prototype.removeItem };

@@ -11,7 +11,7 @@ import {
   CICLO_DIAS, diaDoCiclo,
   TEMPOS, OBJETIVOS, POSICOES, INFANCIA, INFLUENCIAS, BLOCO_B, ESCALA_B, CENARIO_13, ALCANCES, FRASES_13,
   ARGUMENTO_14, CCMET, ESCALA_CCMET, HABILIDADES, CHAVE_ADIADA, avatarDe, buscarTurma, calmo, guardarLocal,
-  calcularLenteDoCiclo,
+  alternarObjetivo, calcularLenteDoCiclo, objetivoDe, objetivosDoPerfil, textoRico,
 } from "./perfil-dados.js";
 import { tocar, somLigado, ligarSom } from "./sons.js";
 import {
@@ -30,7 +30,7 @@ const FEEDBACK = [
 
 // Respostas em memória até "Gerar meu perfil".
 const r = {
-  tempo: "", objetivo: "",
+  tempo: "", objetivo: "", objetivo2: "", // principal e complementar (opcional)
   consentimento: false, posicao: "", infancia: "", influencias: [],
   b: {}, alcance: {}, alcanceJust: "", ccmet: {}, confianca: 75,
   habilidade: "", conviccao: "", desfecho: "",
@@ -115,6 +115,33 @@ function cartoes({ nome, opcoes, valor, multi = false, classe = "", onMudar, des
   return grupo;
 }
 
+// Objetivo: até 2 escolhas. A regra dos toques está em alternarObjetivo (js/perfil-dados.js).
+function cartoesObjetivo() {
+  const aviso = el("p", { class: "so-leitor", role: "status" });
+  const botoes = OBJETIVOS.map((o, i) => {
+    const selo = el("span", { class: "an-card-selo" });
+    const bt = el("button", { type: "button", class: "an-card an-card-bt", onClick: () => {
+      somOpcao(i);
+      [r.objetivo, r.objetivo2] = alternarObjetivo([r.objetivo, r.objetivo2], o.v);
+      pintar();
+      aviso.textContent = [["Principal", r.objetivo], ["Também quero", r.objetivo2]].map(([t, v]) => v && `${t}: ${objetivoDe(v).t}.`).filter(Boolean).join(" ") || "Nenhuma opção escolhida.";
+      sincronizar();
+    } }, el("span", { text: o.t }), selo);
+    return { v: o.v, bt, selo };
+  });
+  const pintar = () => {
+    for (const { v, bt, selo } of botoes) {
+      const papel = v === r.objetivo ? "Principal" : v === r.objetivo2 ? "Também quero" : "";
+      bt.setAttribute("aria-pressed", String(Boolean(papel)));
+      bt.classList.toggle("segundo", v === r.objetivo2);
+      selo.textContent = papel;
+      selo.hidden = !papel;
+    }
+  };
+  pintar();
+  return el("div", { class: "an-cards" }, ...botoes.map((b) => b.bt), aviso);
+}
+
 function pergunta(texto, conteudo, dica = "") {
   return el("fieldset", { class: "an-pergunta" }, el("legend", { text: texto }), dica ? el("p", { class: "an-dica", text: dica }) : null, conteudo);
 }
@@ -186,7 +213,7 @@ const telaTempo = () => [
   palco(pergunta("Quanto tempo real por semana você consegue dedicar sem se frustrar?", cartoes({ nome: "tempo", opcoes: TEMPOS, valor: r.tempo, classe: "duas", onMudar: (v) => ((r.tempo = v), sincronizar()) }))),
 ];
 const telaObjetivo = () => [
-  palco(pergunta("O que você mais busca aqui dentro?", cartoes({ nome: "objetivo", opcoes: OBJETIVOS, valor: r.objetivo, onMudar: (v) => ((r.objetivo = v), sincronizar()) }))),
+  palco(pergunta("O que você busca aqui dentro?", cartoesObjetivo(), "Escolha até 2 — a primeira será seu ponto de partida.")),
 ];
 
 // Bloco opcional e trancado (LGPD).
@@ -558,6 +585,35 @@ function cerimonia() {
   return { fundo, minimo: new Promise((ok) => setTimeout(ok, PASSO_CERIMONIA * 3)) };
 }
 
+// Dossiê pronto: por onde começar na comunidade. A revelação da Lente continua guardada para a próxima visita ao Meu Perfil.
+function mostrarPartida(fundo) {
+  const { partida, atalho } = objetivoDe(r.objetivo);
+  const segundo = objetivoDe(r.objetivo2)?.segundo;
+  // A tela escurece antes de a próxima página abrir.
+  const seguir = (href) => (ev) => {
+    ev.preventDefault();
+    somAvancar();
+    fundo.classList.add("fim");
+    setTimeout(() => location.replace(href), 450);
+  };
+  const titulo = el("h2", { id: "an-partida-t", tabindex: "-1", text: "Seu ponto de partida na comunidade" });
+  const bloco = el(
+    "section",
+    { class: "an-palco an-partida", "aria-labelledby": "an-partida-t" },
+    titulo,
+    el("p", {}, ...textoRico(partida)),
+    el("a", { class: "an-btn", href: atalho.href, text: atalho.cta, onClick: seguir(atalho.href) }),
+    segundo && el("p", { class: "an-partida-2" }, ...textoRico(segundo)),
+    el("a", { class: "an-link", href: "meu-perfil.html", text: "Ver minha Lente", onClick: seguir("meu-perfil.html") })
+  );
+  for (const n of document.body.children) n.inert = n !== fundo;
+  fundo.removeAttribute("role");
+  fundo.removeAttribute("aria-live");
+  fundo.classList.add("com-partida");
+  fundo.querySelector(".an-frases").replaceWith(bloco);
+  titulo.focus({ preventScroll: true });
+}
+
 async function salvar() {
   if (cicloNovo) return salvarCicloNovo();
   const client = getClient();
@@ -573,6 +629,7 @@ async function salvar() {
     turma: turma || null,
     tempo_semanal: r.tempo,
     objetivo_comunidade: r.objetivo,
+    objetivo_secundario: r.objetivo2 || null,
     habilidade_foco: r.habilidade,
   };
   let res = await client.from("perfis_membros").upsert(base, { onConflict: "user_id" });
@@ -654,6 +711,7 @@ async function salvarCicloNovo() {
           habilidade_foco: perfilBase?.habilidade_foco || null,
           tempo_semanal: perfilBase?.tempo_semanal || null,
           objetivo_comunidade: perfilBase?.objetivo_comunidade || null,
+          objetivo_secundario: perfilBase?.objetivo_secundario || null,
         },
       },
       { onConflict: "user_id,numero_ciclo", ignoreDuplicates: true }
@@ -665,7 +723,7 @@ async function salvarCicloNovo() {
     user_id: uidAtual,
     numero_ciclo: n,
     lente_slug: lente.slug,
-    regua_snapshot: { bloco_b: blocoB, bloco_c: blocoC, habilidade_foco: r.habilidade, tempo_semanal: r.tempo, objetivo_comunidade: r.objetivo, desfecho_anterior: r.desfecho || null },
+    regua_snapshot: { bloco_b: blocoB, bloco_c: blocoC, habilidade_foco: r.habilidade, tempo_semanal: r.tempo, objetivo_comunidade: r.objetivo, objetivo_secundario: r.objetivo2 || null, desfecho_anterior: r.desfecho || null },
   });
   if (res.error && res.error.code !== "23505") throw res.error;
 
@@ -676,7 +734,7 @@ async function salvarCicloNovo() {
   // 4) Perfil aponta para o ciclo novo. anamnese_concluida_em (data da entrada) não muda.
   res = await client
     .from("perfis_membros")
-    .update({ tempo_semanal: r.tempo, objetivo_comunidade: r.objetivo, habilidade_foco: r.habilidade, anamnese_ciclo_atual: n, lente_atual: lente.slug })
+    .update({ tempo_semanal: r.tempo, objetivo_comunidade: r.objetivo, objetivo_secundario: r.objetivo2 || null, habilidade_foco: r.habilidade, anamnese_ciclo_atual: n, lente_atual: lente.slug })
     .eq("user_id", uidAtual);
   if (res.error) throw res.error;
 
@@ -699,9 +757,7 @@ async function gerar(botao, erro) {
     // Dossiê pronto: o acorde toca aqui (a próxima página ainda não teve toque para liberar áudio).
     fundo.classList.add("pronta");
     somRevelacaoDossie();
-    // A tela escurece antes da revelação da Lente, que abre no Meu Perfil.
-    setTimeout(() => fundo.classList.add("fim"), 800);
-    setTimeout(() => location.replace("meu-perfil.html"), 1250);
+    setTimeout(() => mostrarPartida(fundo), 900);
   } catch (err) {
     tocar("erro");
     iniciarTrilha(4);
@@ -749,7 +805,7 @@ function estado(texto, tipo = "") {
   }
   if (perfilBase) {
     r.tempo = perfilBase.tempo_semanal || "";
-    r.objetivo = perfilBase.objetivo_comunidade || "";
+    [r.objetivo, r.objetivo2] = objetivosDoPerfil(perfilBase);
     r.habilidade = perfilBase.habilidade_foco || "";
   }
   montarTelas();

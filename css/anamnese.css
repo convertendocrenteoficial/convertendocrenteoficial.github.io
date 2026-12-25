@@ -142,15 +142,22 @@
 @media (hover:hover){:is(.an-card,.an-pilula,.an-seg label):hover{border-color:rgba(251,191,36,.5) rgba(251,191,36,.5) var(--labio)}}
 /* Afunda: a borda perde 2px e o bloco desce 2px; a margem devolve a altura, nada em volta se mexe */
 :is(.an-card,.an-pilula,.an-seg label):not(:has(input:disabled)):active{transform:translateY(2px);border-bottom-width:2px;margin-bottom:2px;box-shadow:var(--brilho),0 3px 6px -3px rgba(0,0,0,.6)}
-:is(.an-card,.an-pilula,.an-seg label):has(input:checked){border-color:var(--ouro-claro) var(--ouro-claro) var(--ouro-labio);background:linear-gradient(180deg,#5A4212,#33270F);box-shadow:inset 0 1px 0 rgba(255,255,255,.3),0 0 0 1px rgba(251,191,36,.35),0 0 20px rgba(245,158,11,.3),0 10px 18px -8px rgba(0,0,0,.6)}
-.an-card:has(input:checked)::before{border-color:#FEF3C7;background:var(--check) center/13px no-repeat,linear-gradient(180deg,#FDE68A,#F59E0B);box-shadow:0 2px 0 var(--ouro-labio),0 0 10px rgba(251,191,36,.6);animation:an-pop .4s cubic-bezier(.34,1.56,.64,1)}
+:is(.an-card,.an-pilula,.an-seg label):has(input:checked),.an-card[aria-pressed="true"]{border-color:var(--ouro-claro) var(--ouro-claro) var(--ouro-labio);background:linear-gradient(180deg,#5A4212,#33270F);box-shadow:inset 0 1px 0 rgba(255,255,255,.3),0 0 0 1px rgba(251,191,36,.35),0 0 20px rgba(245,158,11,.3),0 10px 18px -8px rgba(0,0,0,.6)}
+.an-card:is(:has(input:checked),[aria-pressed="true"])::before{border-color:#FEF3C7;background:var(--check) center/13px no-repeat,linear-gradient(180deg,#FDE68A,#F59E0B);box-shadow:0 2px 0 var(--ouro-labio),0 0 10px rgba(251,191,36,.6);animation:an-pop .4s cubic-bezier(.34,1.56,.64,1)}
 @keyframes an-pop{from{transform:scale(.3)}}
 /* Reflexo diagonal que corre uma vez ao escolher */
 :is(.an-card,.an-pilula,.an-seg label)::after{content:"";position:absolute;inset:-20% auto -20% 0;width:45%;background:linear-gradient(100deg,transparent,rgba(255,255,255,.5),transparent);opacity:0;pointer-events:none}
-:is(.an-card,.an-pilula,.an-seg label):has(input:checked)::after{animation:an-reflexo .65s .06s ease-out}
+:is(.an-card,.an-pilula,.an-seg label):has(input:checked)::after,.an-card[aria-pressed="true"]::after{animation:an-reflexo .65s .06s ease-out}
 @keyframes an-reflexo{0%{opacity:1;transform:translateX(-120%) skewX(-14deg)}100%{opacity:1;transform:translateX(330%) skewX(-14deg)}}
-:is(.an-card,.an-pilula,.an-seg label):has(input:focus-visible){outline:2px solid var(--safira);outline-offset:3px}
+:is(.an-card,.an-pilula,.an-seg label):has(input:focus-visible),.an-card-bt:focus-visible{outline:2px solid var(--safira);outline-offset:3px}
 .an-card:has(input:disabled){cursor:not-allowed}
+/* Objetivo: até 2 escolhas, com o papel de cada uma num selo */
+.an-card-bt{width:100%;margin:0;text-align:left;-webkit-appearance:none;appearance:none}
+.an-card-bt.segundo{border-color:rgba(251,191,36,.55) rgba(251,191,36,.55) var(--ouro-labio);background:linear-gradient(180deg,#3B3423,#262A33);box-shadow:var(--brilho),0 10px 18px -8px rgba(0,0,0,.6)}
+.an-card-selo{flex:none;margin-left:auto;padding:5px 9px;border:1px solid #FEF3C7;border-radius:999px;background:linear-gradient(180deg,#FCD34D,#F59E0B);color:var(--tinta);font:700 11px/1.1 var(--f-texto);white-space:nowrap}
+.an-card-selo[hidden]{display:none}
+.an-cards .so-leitor{position:absolute;width:1px;height:1px;margin:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.segundo .an-card-selo{border-color:rgba(251,191,36,.6);background:none;color:var(--ouro-suave)}
 
 .an-pilulas{display:grid;grid-template-columns:repeat(6,1fr);gap:8px}
 .an-pilulas.cinco{grid-template-columns:repeat(5,1fr);gap:12px}
@@ -270,6 +277,21 @@
 .an-cerimonia::after{content:"";position:absolute;inset:0;background:var(--preto);opacity:0;transition:opacity .4s;pointer-events:none}
 .fim .an-cerimonia-caixa{opacity:0;transform:scale(.97)}
 .an-cerimonia.fim::after{opacity:1}
+
+/* Seu ponto de partida: entra no lugar das frases da cerimônia */
+.an-cerimonia.com-partida{overflow-y:auto;place-items:safe center;padding-block:calc(20px + env(safe-area-inset-top,0px)) calc(20px + env(safe-area-inset-bottom,0px))}
+.com-partida .an-cerimonia-caixa{gap:26px;max-width:520px}
+.com-partida .an-aro{width:84px;height:84px}
+.com-partida .an-aro>i{animation:none}
+.com-partida .an-aro-check{inset:14px;background-size:30px,auto}
+.com-partida .an-aro::before{inset:-20px}
+.an-partida{width:100%;gap:16px}
+.an-partida h2{margin:0;color:#fff;font:600 clamp(23px,6.2vw,28px)/1.18 var(--f-titulo);outline:none}
+.an-partida p{margin:0;color:var(--texto-corpo);font:400 16px/1.55 var(--f-texto)}
+.an-partida strong{color:var(--ouro-suave);font-weight:600}
+.an-partida .an-partida-2{padding-top:14px;border-top:1px solid var(--linha);font-size:14.5px}
+.an-partida .an-btn{display:grid;place-items:center;min-width:0;text-decoration:none}
+.an-partida .an-link{display:grid;place-items:center;justify-self:center}
 
 /* Movimento reduzido: sem afundar nem crescer; o relevo e as cores continuam */
 @media (prefers-reduced-motion:reduce){
