@@ -21,7 +21,6 @@ import { tocar, botaoSom } from "./sons.js";
 import { somBento, somAba, somAcao, somConquista } from "./ui-sons.js";
 import { criarBoneco, abrirRevelacao, abrirVideoFrase } from "./boneco-nietzsche.js";
 import { abrirCardStories, iniciaisLente } from "./card-stories.js";
-import { calcularTensaoHabitos, espelhoParaStories, montarWhitelistStories, seedStories, sinaisDaSemana } from "./espelho-stories-dados.js";
 import { progressoDaConta, limparProgresso } from "./leitor-percurso.js";
 import { criarTrilha } from "./trilha-estagios.js";
 import { molduraPlanta, carregarPlanta, esquecerPlanta } from "./planta-perfil.js";
@@ -331,45 +330,13 @@ function acompanharVideo(botao) {
   mo.observe(document.body, { childList: true });
 }
 
-// Card para Stories: daqui só sai a whitelist fechada (js/espelho-stories-dados.js), nunca o perfil.
-// `origem`: "palco" (botão do Palco da Lente) ou "estagio" ("Ver meu Card", na festa de estágio).
-function cardParaStories({ lente, cicloNum, previa, cp: { pensador } }, origem) {
-  const atual = cicloAtual || ciclo;
-  const seed = seedStories(cicloNum, lente.slug);
-  const montar = (semanaResumo = null) =>
-    montarWhitelistStories({
-      cicloNum, lente, contraponto: pensador, habilidadeFoco: perfil?.habilidade_foco,
-      espelho: espelhoParaStories(atual), tensao: calcularTensaoHabitos(atual?.bloco_b, seed), semanaResumo, seed,
-    });
-  abrirCardStories(montar(), {
-    lerSemana: async () => montar(await lerSemana()),
+// Card para Stories: só a Lente. `origem`: "palco" (botão do Palco) ou "estagio" ("Ver meu Card", na festa de estágio).
+function cardParaStories({ lente, cicloNum, previa }, origem) {
+  abrirCardStories(lente, cicloNum, (acao) => {
+    if (previa) return;
     // Só "aberto" leva a lente no alvo: o Pulso da Comunidade conta por alvo, e um card não pode valer por três.
-    registrar: (acao, modo) => {
-      if (previa) return;
-      if (acao === "aberto") registrarEvento("stories_gerado", lente.slug, { modo, origem, acao });
-      else registrarEvento("stories_gerado", null, { modo, origem, acao, lente: lente.slug });
-    },
-  });
-}
-
-// Sinais dos últimos 7 dias. Da planta vêm só os dias com prática fora do Cofre e a data da última rega.
-async function lerSemana() {
-  if (!jornada.disponivel) throw new Error("jornada ainda não carregada"); // melhor pedir para tentar de novo do que dizer "semana vazia"
-  const desde = new Date(Date.now() - 6 * DIA_MS).toLocaleDateString("en-CA", { timeZone: "America/Sao_Paulo" });
-  const client = getClient();
-  const [pr, pl] = await Promise.all([
-    client.from("planta_praticas").select("dia").eq("user_id", usuario.id).neq("origem", "cofre").gte("dia", desde).limit(1),
-    client.from("planta_progresso").select("ultima_rega_data").eq("user_id", usuario.id).maybeSingle(),
-  ]);
-  if (pr.error || pl.error) throw pr.error || pl.error;
-  return sinaisDaSemana({
-    eventos: jornada.eventos,
-    expedicoes: jornada.expedicoes,
-    calibracao,
-    posts: meusPosts,
-    caderno,
-    praticaSemCofre: Boolean(pr.data?.length),
-    regou: String(pl.data?.ultima_rega_data || "") >= desde,
+    if (acao === "aberto") registrarEvento("stories_gerado", lente.slug, { modo: "lente", origem, acao });
+    else registrarEvento("stories_gerado", null, { modo: "lente", origem, acao, lente: lente.slug });
   });
 }
 
@@ -2614,8 +2581,6 @@ document.addEventListener("click", (e) => {
     return;
   }
   usuario = st.user;
-  // Só admin: ?teste_stories=1 abre o laboratório do Card para Stories, com dados simulados e sem gravar nada.
-  if (ehAdmin() && new URLSearchParams(location.search).get("teste_stories") === "1") import("./stories-laboratorio.js").then((m) => m.iniciarLaboratorio(), () => {});
   const client = getClient();
   const [p, c, s, g, k, t, cb, mp, lc] = await Promise.all([
     client.from("perfis_membros").select("*").eq("user_id", usuario.id).maybeSingle(),
