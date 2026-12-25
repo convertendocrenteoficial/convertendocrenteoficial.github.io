@@ -269,10 +269,26 @@
 .pf-stories-acoes{position:sticky;bottom:0;margin:0 -18px -18px;padding:12px 18px 16px;border-top:1px solid var(--linha);background:inherit}
 .pf-stories-caixa{background:inherit}
 .pf-stories-outra{justify-self:center;min-height:44px;padding:6px 14px;border:0;background:none;color:var(--texto-corpo);font:500 14px/1.2 var(--f-texto);text-decoration:underline;text-underline-offset:4px;cursor:pointer}
-.pf-stories-enquete{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 12px;border:1px solid var(--linha);border-radius:12px}
+.pf-stories-enquete{display:grid;justify-items:start;gap:10px;padding:10px 12px;border:1px solid var(--linha);border-radius:12px}
 .pf-stories-enquete p{display:grid;gap:3px;margin:0;font:400 14px/1.4 var(--f-texto)}
 .pf-stories-enquete small{color:var(--texto-2);font-size:12.5px}
 .pf-stories-enquete .pf-mini-bt{flex:none;min-height:44px}
+/* Laboratório de testes (?teste_stories=1, só admin) */
+.lab-abrir{position:relative;z-index:5;display:flex;justify-content:center;padding:14px 16px 6px}
+.lab-stories{display:grid;gap:12px;padding:14px;border:1px dashed var(--linha-2);border-radius:12px;font:400 14px/1.45 var(--f-texto)}
+.lab-stories summary{min-height:44px;display:flex;align-items:center;font-weight:600;cursor:pointer}
+.lab-grade{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.lab-grade label{display:grid;gap:4px;color:var(--texto-2);font-size:13px}
+.lab-grade .larga{grid-column:1/-1}
+.lab-grade .caixa{display:flex;align-items:center;gap:10px;min-height:44px;color:var(--texto)}
+.lab-grade .caixa input{width:22px;height:22px}
+.lab-grade select{width:100%;min-height:44px;padding:6px 8px;border:1px solid var(--linha-2);border-radius:10px;background:var(--preto);color:var(--texto);font:400 16px/1.2 var(--f-texto)}
+.lab-medidas,.lab-auditoria{margin:0;padding:10px 12px;border-radius:10px;background:rgba(255,255,255,.06);overflow-wrap:anywhere}
+.lab-stories .ok{box-shadow:inset 4px 0 0 #22C55E}
+.lab-stories .ruim{box-shadow:inset 4px 0 0 #F04B59}
+.lab-auditoria ul{margin:8px 0 0;padding-left:18px}
+.lab-stories pre{max-height:260px;margin:0;padding:10px;overflow:auto;border-radius:10px;background:#05080F;color:#E6E1DA;font:400 12.5px/1.5 ui-monospace,Menlo,monospace;white-space:pre-wrap;overflow-wrap:anywhere}
+.lab-botoes{display:flex;flex-wrap:wrap;gap:10px;margin-top:12px}
 .pf-stories :is(.pf-stories-outra,.pf-stories-enquete)[hidden]{display:none}
 .pf-stories-acoes{display:flex;flex-wrap:wrap;gap:10px;justify-content:center}
 .pf-stories-acoes [hidden]{display:none}

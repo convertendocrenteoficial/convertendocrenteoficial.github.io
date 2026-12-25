@@ -1,7 +1,7 @@
 // Espelho nos Stories: frases e regras de seleção do Card para Stories. 100% regras fixas, sem API de IA.
 // Textos do dono da página (MATRIZ-ESPELHO-STORIES v2, 25/12/2026): não reescrever.
 //
-// Regra de privacidade: o card só recebe a CARGA fechada que `montarCarga` devolve, nunca o perfil.
+// Regra de privacidade: o card só recebe a CARGA fechada que `montarWhitelistStories` devolve, nunca o perfil.
 // Ficam sempre de fora: trajetória e convicção (anamnese_dados_sensiveis), objetivos, estágio, qualquer
 // rastro do Cofre, textos livres, nome do membro, notas e porcentagens.
 
@@ -10,7 +10,7 @@ import { BLOCO_B, CCMET, LENTES, direcaoCalibracao, espelho, habilidadeDe, habit
 const enq = (p, a, b) => ({ p, o: [a, b] });
 
 /* ---------- Ângulo 2 · O Espelho: { f: frases, e: enquete sugerida } ---------- */
-export const ESPELHO = {
+export const ESPELHO_POOL = {
   frente_garantia: {
     f: [
       "Entrei confiante na calibração — e deixei um salto de 'alguns casos' pra 'todo mundo' passar sem pedir documento.",
@@ -140,7 +140,8 @@ export const ESPELHO = {
 
 /* ---------- Ângulo 3 · Minha Tensão ---------- */
 export const TENSAO_ENQUETE = enq("Qual lado vence mais em você hoje?", "A razão", "O piloto automático");
-export const TENSAO_UNIFORME = {
+// Pares na chave forte_fraco, mais os dois casos uniformes.
+export const TENSAO_HABITOS = {
   uniforme_alta: [
     "Marquei nota alta em quase todos os hábitos — o teste de verdade dos próximos 90 dias é descobrir onde eu me superestimei.",
     "No papel eu passo em quase tudo. Agora quero colocar essa autoimagem na mesa e ver o que sobrevive ao primeiro atrito.",
@@ -151,69 +152,52 @@ export const TENSAO_UNIFORME = {
     "Sem pontos extremos na autoavaliação — meu treino neste ciclo é sair da média confortável e criar método de verdade.",
     "Não fingi que domino tudo nem que não sei nada. Começo o ciclo no ponto exato onde dá pra construir hábito real.",
   ],
-};
-// TENSAO[forte][fraco]
-export const TENSAO = {
-  i6: {
-    i7: "Até não levo crítica pro pessoal, mas ainda respondo rápido antes de entender o ponto mais forte de quem discorda.",
-    i8: "Consigo ouvir crítica sem vestir armadura — meu ponto cego é cobrar prova dura do outro lado e aliviar pro meu.",
-    i9: "Não me ofendo quando questionam uma ideia minha, mas ainda travo se me perguntarem o que me faria mudar de opinião.",
-    i10: "Separo bem a crítica da minha pessoa, mas ainda deixo o conforto emocional pesar mais do que a sustentação de uma ideia.",
-    i11: "Aguento crítica sem perder a calma — só ainda escorrego quando generalizo um grupo inteiro pelos poucos casos que vi.",
-    i12: "Ouço críticas sem armadura, mas nem sempre sei explicar por que confio nas fontes que uso pra montar minha visão.",
-  },
-  i7: {
-    i6: "Sei reconstruir o melhor argumento do outro lado — só que, quando a crítica bate numa ideia minha, ainda sinto como ataque.",
-    i8: "Consigo entender bem o ponto forte de quem discorda, mas ainda uso uma régua mais generosa pras ideias de que eu já gosto.",
-    i9: "Entendo bem o argumento contrário antes de responder, mas ainda tenho dificuldade em dizer o que me faria revisar o meu.",
-    i10: "Sei ouvir o melhor argumento do outro, mas na hora H o que me traz conforto ainda pesa mais do que o que se sustenta.",
-    i11: "Faço justiça ao argumento de quem conversa comigo — só ainda preciso lembrar dos casos que não conheço antes de rotular um grupo.",
-    i12: "Busco sempre o ponto forte do argumento alheio, mas ainda falho em auditar por que confio nas minhas próprias fontes.",
-  },
-  i8: {
-    i6: "Tento cobrar a mesma prova dos dois lados, mas quando criticam uma convicção minha o reflexo ainda é vestir armadura.",
-    i7: "Quero a mesma régua pra todo mundo — só que na pressa de rebater ainda ataco a versão mais fraca do outro argumento.",
-    i9: "Cobro o mesmo rigor dos dois lados, mas ainda não consigo definir com clareza qual evidência me faria voltar atrás.",
-    i10: "Exijo a mesma prova de quem concordo e de quem discordo — exceto quando uma ideia confortável me faz abaixar a guarda.",
-    i11: "Me preocupo em usar a mesma régua no debate, mas ainda fecho rótulos sobre grupos inteiros sem pensar no que não vi.",
-    i12: "Tento medir todos os lados pela mesma régua, mas ainda dependo de fontes em que confio mais por hábito do que por critério.",
-  },
-  i9: {
-    i6: "Sei dizer o que me faria mudar de ideia — meu desafio é ouvir a crítica sem sentir que estão atacando quem eu sou.",
-    i7: "Tenho claro o que me faria revisar uma posição, mas na conversa ainda rebato antes de entender o melhor ponto do outro.",
-    i8: "Consigo dizer que evidência me faria mudar, mas no dia a dia ainda pego mais leve com as ideias que já fecham comigo.",
-    i10: "Na teoria sei o que me faria revisar uma ideia; na prática, o conforto que ela me dá ainda tenta vetar o teste.",
-    i11: "Sei abrir espaço pra revisão nas minhas ideias, mas ainda generalizo grupos inteiros a partir da minha própria bolha.",
-    i12: "Sei dizer que prova me faria mudar de ideia — só ainda preciso afinar o critério pra saber em quais fontes posso confiar.",
-  },
-  i10: {
-    i6: "Não compro ideia só porque conforta, mas quando alguém critica o que eu defendo ainda sinto o golpe no lado pessoal.",
-    i7: "Prefiro verdade incômoda a conforto fácil — meu treino agora é entender o melhor ponto de quem discorda antes de rebater.",
-    i8: "Rejeito conforto fácil nas ideias, mas ainda preciso vigiar se estou exigindo do meu lado a mesma prova que cobro do outro.",
-    i9: "Não me prendo a uma ideia só porque dá paz, mas ainda me falta clareza pra dizer de antemão o que me faria mudá-la.",
-    i11: "Separo bem conforto de sustentação — só ainda corro o risco de julgar um grupo inteiro pelos exemplos mais barulhentos.",
-    i12: "Não compro uma ideia só porque ela conforta, mas ainda preciso saber explicar melhor por que confio nas minhas fontes.",
-  },
-  i11: {
-    i6: "Evito generalizar grupos inteiros sem conhecer o resto — meu calo aperta mesmo quando a crítica mira uma convicção minha.",
-    i7: "Lembro bem dos casos que não conheço, mas no debate cara a cara ainda respondo antes de entender a versão mais forte do outro.",
-    i8: "Seguro a mão antes de rotular grupos inteiros, mas ainda preciso usar a mesma exigência de prova pras ideias que eu aprovo.",
-    i9: "Sei que minha bolha não é o mundo inteiro — só ainda travo na hora de dizer exatamente o que me faria mudar de opinião.",
-    i10: "Evito generalizações apressadas sobre os outros, mas pras minhas próprias ideias o conforto ainda pesa demais na balança.",
-    i12: "Desconfio de rótulos sobre grupos inteiros, mas nem sempre paro pra checar por que confio nas fontes que me informam.",
-  },
-  i12: {
-    i6: "Sei bem por que confio nas minhas fontes — só ainda preciso aprender a ouvir crítica sem sentir que é ataque pessoal.",
-    i7: "Cuido bem da origem das minhas fontes, mas no atrito ainda rebato antes de entender o ponto mais forte do outro lado.",
-    i8: "Sei auditar onde confio e onde não confio nas fontes — meu ponto cego é exigir menos prova quando a ideia já me agrada.",
-    i9: "Tenho critério firme pras minhas fontes, mas ainda me custa dizer claramente que tipo de prova me faria mudar de lado.",
-    i10: "Sei explicar por que confio nas minhas fontes — só ainda preciso vigiar quando o conforto de uma ideia tenta falar mais alto.",
-    i11: "Tenho boa régua pra escolher fontes, mas ainda escorrego quando concluo sobre um grupo inteiro sem pensar nos casos que não vi.",
-  },
+  i6_i7: "Até não levo crítica pro pessoal, mas ainda respondo rápido antes de entender o ponto mais forte de quem discorda.",
+  i6_i8: "Consigo ouvir crítica sem vestir armadura — meu ponto cego é cobrar prova dura do outro lado e aliviar pro meu.",
+  i6_i9: "Não me ofendo quando questionam uma ideia minha, mas ainda travo se me perguntarem o que me faria mudar de opinião.",
+  i6_i10: "Separo bem a crítica da minha pessoa, mas ainda deixo o conforto emocional pesar mais do que a sustentação de uma ideia.",
+  i6_i11: "Aguento crítica sem perder a calma — só ainda escorrego quando generalizo um grupo inteiro pelos poucos casos que vi.",
+  i6_i12: "Ouço críticas sem armadura, mas nem sempre sei explicar por que confio nas fontes que uso pra montar minha visão.",
+  i7_i6: "Sei reconstruir o melhor argumento do outro lado — só que, quando a crítica bate numa ideia minha, ainda sinto como ataque.",
+  i7_i8: "Consigo entender bem o ponto forte de quem discorda, mas ainda uso uma régua mais generosa pras ideias de que eu já gosto.",
+  i7_i9: "Entendo bem o argumento contrário antes de responder, mas ainda tenho dificuldade em dizer o que me faria revisar o meu.",
+  i7_i10: "Sei ouvir o melhor argumento do outro, mas na hora H o que me traz conforto ainda pesa mais do que o que se sustenta.",
+  i7_i11: "Faço justiça ao argumento de quem conversa comigo — só ainda preciso lembrar dos casos que não conheço antes de rotular um grupo.",
+  i7_i12: "Busco sempre o ponto forte do argumento alheio, mas ainda falho em auditar por que confio nas minhas próprias fontes.",
+  i8_i6: "Tento cobrar a mesma prova dos dois lados, mas quando criticam uma convicção minha o reflexo ainda é vestir armadura.",
+  i8_i7: "Quero a mesma régua pra todo mundo — só que na pressa de rebater ainda ataco a versão mais fraca do outro argumento.",
+  i8_i9: "Cobro o mesmo rigor dos dois lados, mas ainda não consigo definir com clareza qual evidência me faria voltar atrás.",
+  i8_i10: "Exijo a mesma prova de quem concordo e de quem discordo — exceto quando uma ideia confortável me faz abaixar a guarda.",
+  i8_i11: "Me preocupo em usar a mesma régua no debate, mas ainda fecho rótulos sobre grupos inteiros sem pensar no que não vi.",
+  i8_i12: "Tento medir todos os lados pela mesma régua, mas ainda dependo de fontes em que confio mais por hábito do que por critério.",
+  i9_i6: "Sei dizer o que me faria mudar de ideia — meu desafio é ouvir a crítica sem sentir que estão atacando quem eu sou.",
+  i9_i7: "Tenho claro o que me faria revisar uma posição, mas na conversa ainda rebato antes de entender o melhor ponto do outro.",
+  i9_i8: "Consigo dizer que evidência me faria mudar, mas no dia a dia ainda pego mais leve com as ideias que já fecham comigo.",
+  i9_i10: "Na teoria sei o que me faria revisar uma ideia; na prática, o conforto que ela me dá ainda tenta vetar o teste.",
+  i9_i11: "Sei abrir espaço pra revisão nas minhas ideias, mas ainda generalizo grupos inteiros a partir da minha própria bolha.",
+  i9_i12: "Sei dizer que prova me faria mudar de ideia — só ainda preciso afinar o critério pra saber em quais fontes posso confiar.",
+  i10_i6: "Não compro ideia só porque conforta, mas quando alguém critica o que eu defendo ainda sinto o golpe no lado pessoal.",
+  i10_i7: "Prefiro verdade incômoda a conforto fácil — meu treino agora é entender o melhor ponto de quem discorda antes de rebater.",
+  i10_i8: "Rejeito conforto fácil nas ideias, mas ainda preciso vigiar se estou exigindo do meu lado a mesma prova que cobro do outro.",
+  i10_i9: "Não me prendo a uma ideia só porque dá paz, mas ainda me falta clareza pra dizer de antemão o que me faria mudá-la.",
+  i10_i11: "Separo bem conforto de sustentação — só ainda corro o risco de julgar um grupo inteiro pelos exemplos mais barulhentos.",
+  i10_i12: "Não compro uma ideia só porque ela conforta, mas ainda preciso saber explicar melhor por que confio nas minhas fontes.",
+  i11_i6: "Evito generalizar grupos inteiros sem conhecer o resto — meu calo aperta mesmo quando a crítica mira uma convicção minha.",
+  i11_i7: "Lembro bem dos casos que não conheço, mas no debate cara a cara ainda respondo antes de entender a versão mais forte do outro.",
+  i11_i8: "Seguro a mão antes de rotular grupos inteiros, mas ainda preciso usar a mesma exigência de prova pras ideias que eu aprovo.",
+  i11_i9: "Sei que minha bolha não é o mundo inteiro — só ainda travo na hora de dizer exatamente o que me faria mudar de opinião.",
+  i11_i10: "Evito generalizações apressadas sobre os outros, mas pras minhas próprias ideias o conforto ainda pesa demais na balança.",
+  i11_i12: "Desconfio de rótulos sobre grupos inteiros, mas nem sempre paro pra checar por que confio nas fontes que me informam.",
+  i12_i6: "Sei bem por que confio nas minhas fontes — só ainda preciso aprender a ouvir crítica sem sentir que é ataque pessoal.",
+  i12_i7: "Cuido bem da origem das minhas fontes, mas no atrito ainda rebato antes de entender o ponto mais forte do outro lado.",
+  i12_i8: "Sei auditar onde confio e onde não confio nas fontes — meu ponto cego é exigir menos prova quando a ideia já me agrada.",
+  i12_i9: "Tenho critério firme pras minhas fontes, mas ainda me custa dizer claramente que tipo de prova me faria mudar de lado.",
+  i12_i10: "Sei explicar por que confio nas minhas fontes — só ainda preciso vigiar quando o conforto de uma ideia tenta falar mais alto.",
+  i12_i11: "Tenho boa régua pra escolher fontes, mas ainda escorrego quando concluo sobre um grupo inteiro sem pensar nos casos que não vi.",
 };
 
-/* ---------- Ângulo 4 · Meu Foco: FOCO[habilidade][critério] ---------- */
-export const FOCO = {
+/* ---------- Ângulo 4 · Meu Foco: FOCO_MATRIZ[habilidade][critério] ---------- */
+export const FOCO_MATRIZ = {
   argumentar: {
     clareza: "Quero construir argumentos mais sólidos — meu treino começa em não confundir frase bem escrita com raciocínio que se sustenta.",
     relevancia: "Entrei pra afiar minha argumentação; o espelho avisou que uma razão boa no assunto errado continua não provando nada.",
@@ -267,7 +251,7 @@ export const CARDS_POR_DEBATE = {
     "Debate 03 concluído esta semana. Um recorte de pesquisa mostra tendência, não sentença definitiva sobre ninguém.",
   ],
 };
-export const SEMANA = {
+export const SEMANA_POOL = {
   concluiu_analise: {
     selo: "SEMANA EM MOVIMENTO · O FRUTO",
     f: [
@@ -352,7 +336,7 @@ export const SEMANA = {
 export const SEMANA_VAZIA =
   "Nenhuma prática pública registrada nos últimos 7 dias — o Espelho da Semana não inventa progresso. Conclua uma leitura, atrito ou análise para destravar este card; enquanto isso, você pode usar as abas do ciclo.";
 
-/* ---------- Carga fechada: tudo o que o card pode saber ---------- */
+/* ---------- Whitelist: tudo o que o card pode saber ---------- */
 
 /** Hash curto e estável (FNV-1a), só para variar a frase que abre primeiro. */
 function hash(texto) {
@@ -372,7 +356,7 @@ export function criterioFoco(blocoC, esp) {
 }
 
 /** Hábito mais firme × mais frágil, já sem as notas. Sem hábito firme de verdade (4 ou mais), não há tensão a mostrar. */
-export function tensaoDe(blocoB, seed) {
+export function calcularTensaoHabitos(blocoB, seed) {
   const hs = BLOCO_B.map((it) => ({ k: it.k, v: habitoAjustado(it, blocoB?.[it.k]) })).filter((h) => h.v !== null);
   if (hs.length < BLOCO_B.length) return null;
   const vs = hs.map((h) => h.v);
@@ -423,25 +407,44 @@ export function sinaisDaSemana({ eventos = [], expedicoes = [], calibracao = nul
   };
 }
 
-/** A única coisa que chega ao card. Campo novo aqui exige rever a nota da janela e a seção 09 da Privacidade. */
-export function montarCarga({ cicloNum = 1, lente, contraponto, habilidade, ciclo, semana = null }) {
-  const seed = hash(`${cicloNum}|${lente.slug}|${semanaIso()}`);
-  const esp = ciclo?.bloco_c?.ccmet ? espelho(ciclo.bloco_b, ciclo.bloco_c) : null;
-  const foco = esp ? criterioFoco(ciclo.bloco_c, esp) : null;
-  return {
-    cicloNum,
-    lente: { slug: lente.slug, nome: lente.nome, subtitulo: lente.subtitulo, frase_card: lente.frase_card },
-    contraponto: { nome: contraponto?.nome || "" },
-    habilidade_foco: habilidadeDe(habilidade)?.v || null,
-    espelho: esp && { tipo: esp.tipo, foco, errouGarantia: esp.errouGarantia, perto: esp.perto, alc: esp.alc },
-    tensao: tensaoDe(ciclo?.bloco_b, seed),
-    seed,
-    semana,
-  };
+/** Semente que só varia a frase que abre primeiro: muda por ciclo, lente e semana. */
+export const seedStories = (cicloNum, slug) => hash(`${cicloNum}|${slug}|${semanaIso()}`);
+
+/** Resultado do espelho de calibração sem as notas, com o critério em foco. */
+export function espelhoParaStories(ciclo) {
+  if (!ciclo?.bloco_c?.ccmet) return null;
+  const e = espelho(ciclo.bloco_b, ciclo.bloco_c);
+  return { ...e, foco: criterioFoco(ciclo.bloco_c, e) };
 }
 
-/* ---------- Seleção: carga -> card ---------- */
-export const ANGULOS = [
+const PERMITIDOS = {
+  lente: ["slug", "nome", "subtitulo", "frase_card"],
+  contraponto: ["nome"],
+  espelho: ["tipo", "foco", "errouGarantia", "perto", "alc"],
+  tensao: ["modo", "forte", "fraco"],
+  semanaResumo: [
+    "concluiu_analise", "debate_slug", "concluiu_expedicao", "fez_microcalibracao", "direcao_micro", "participou_mural", "mural_foi_resposta",
+    "respondeu_contraponto", "contraponto_respondido", "registrou_atrito", "avancou_analise", "leu_com_atencao", "pratica_sem_cofre", "regou_na_semana",
+  ],
+};
+const so = (campos, obj) => (obj ? Object.freeze(Object.fromEntries(campos.filter((k) => obj[k] !== undefined).map((k) => [k, obj[k]]))) : null);
+
+/** A única coisa que chega ao card. Campo novo aqui exige rever a nota da janela e a seção 09 da Privacidade. */
+export function montarWhitelistStories({ cicloNum = 1, lente, contraponto, habilidadeFoco, espelho: esp, tensao, semanaResumo = null, seed = 0 }) {
+  return Object.freeze({
+    cicloNum: Number(cicloNum) || 1,
+    seed: Number(seed) || 0,
+    habilidadeFoco: habilidadeDe(habilidadeFoco)?.v || null,
+    lente: so(PERMITIDOS.lente, lente),
+    contraponto: so(PERMITIDOS.contraponto, contraponto),
+    espelho: so(PERMITIDOS.espelho, esp),
+    tensao: so(PERMITIDOS.tensao, tensao),
+    semanaResumo: so(PERMITIDOS.semanaResumo, semanaResumo),
+  });
+}
+
+/* ---------- Seleção: whitelist -> card ---------- */
+export const MODOS = [
   { k: "lente", t: "A Lente" },
   { k: "espelho", t: "O Espelho" },
   { k: "tensao", t: "Minha Tensão" },
@@ -453,7 +456,7 @@ export function chaveEspelho(e) {
   if (e.tipo === "frente" && e.errouGarantia) return "frente_garantia";
   if (e.tipo === "rigor" && e.perto < 3) return "rigor_ajuste";
   const chave = `${e.tipo}_${e.foco}`;
-  return ESPELHO[chave] ? chave : { frente: "frente_garantia", rigor: "rigor_ajuste" }[e.tipo] || "alinhada_forca_inferencial";
+  return ESPELHO_POOL[chave] ? chave : { frente: "frente_garantia", rigor: "rigor_ajuste" }[e.tipo] || "alinhada_forca_inferencial";
 }
 
 /** Primeira chave da fila com sinal na semana; null = semana vazia. */
@@ -469,48 +472,59 @@ export function chaveSemana(s) {
   return s.pratica_sem_cofre || s.regou_na_semana || s.leu_com_atencao ? "constancia" : null;
 }
 
-function base(angulo, c) {
-  const n = c.cicloNum;
-  const treino = c.contraponto.nome ? `Contraponto: ${c.contraponto.nome}` : c.lente.subtitulo;
-  if (angulo === "lente") return { selo: `LENTE DO CICLO ${n} · O FRUTO`, subtitulo: c.lente.subtitulo, frases: [`“${c.lente.frase_card}”`] };
-  if (angulo === "espelho") {
-    if (!c.espelho) return null;
-    const chave = chaveEspelho(c.espelho);
-    let frases = ESPELHO[chave].f;
+// Chave, selo, subtítulo, frases e enquete do modo; null = sem dados para ele.
+function base(w, modo) {
+  const n = w.cicloNum;
+  const treino = w.contraponto?.nome ? `Contraponto: ${w.contraponto.nome}` : w.lente.subtitulo;
+  if (modo === "lente") return { chave: `lente_${w.lente.slug}`, selo: `LENTE DO CICLO ${n} · O FRUTO`, subtitulo: w.lente.subtitulo, frases: [`“${w.lente.frase_card}”`] };
+  if (modo === "espelho") {
+    if (!w.espelho) return null;
+    const chave = chaveEspelho(w.espelho);
+    let frases = ESPELHO_POOL[chave].f;
     // As duas primeiras afirmam que a pessoa acertou o limite do dado: só valem com os 3 alcances certos.
-    if (chave === "rigor_ajuste" && c.espelho.alc < 3) frases = frases.slice(2);
-    return { selo: `ESPELHO DO CICLO ${n} · O FRUTO`, subtitulo: treino, frases, enquete: ESPELHO[chave].e };
+    if (chave === "rigor_ajuste" && w.espelho.alc < 3) frases = frases.slice(2);
+    return { chave, selo: `ESPELHO DO CICLO ${n} · O FRUTO`, subtitulo: treino, frases, enquete: ESPELHO_POOL[chave].e };
   }
-  if (angulo === "tensao") {
-    if (!c.tensao) return null;
-    const { modo, forte, fraco } = c.tensao;
-    return { selo: `MINHA TENSÃO · CICLO ${n} · O FRUTO`, subtitulo: "Autoimagem em exame", frases: modo === "par" ? [TENSAO[forte][fraco]] : TENSAO_UNIFORME[modo], enquete: TENSAO_ENQUETE };
+  if (modo === "tensao") {
+    if (!w.tensao) return null;
+    const chave = w.tensao.modo === "par" ? `${w.tensao.forte}_${w.tensao.fraco}` : w.tensao.modo;
+    const frases = TENSAO_HABITOS[chave];
+    return frases ? { chave, selo: `MINHA TENSÃO · CICLO ${n} · O FRUTO`, subtitulo: "Autoimagem em exame", frases: [frases].flat(), enquete: TENSAO_ENQUETE } : null;
   }
-  if (angulo === "foco") {
-    const frase = FOCO[c.habilidade_foco]?.[c.espelho?.foco];
+  if (modo === "foco") {
+    const frase = FOCO_MATRIZ[w.habilidadeFoco]?.[w.espelho?.foco];
     if (!frase) return null;
-    return { selo: `CICLO ${n} · ${habilidadeDe(c.habilidade_foco).trilha.toUpperCase()}`, subtitulo: treino, frases: [frase], enquete: FOCO_ENQUETE[c.habilidade_foco] };
+    return { chave: `${w.habilidadeFoco}_${w.espelho.foco}`, selo: `CICLO ${n} · ${habilidadeDe(w.habilidadeFoco).trilha.toUpperCase()}`, subtitulo: treino, frases: [frase], enquete: FOCO_ENQUETE[w.habilidadeFoco] };
   }
-  const chave = chaveSemana(c.semana);
-  if (!chave) return { vazio: SEMANA_VAZIA };
-  let frases = (chave === "concluiu_analise" && CARDS_POR_DEBATE[c.semana.debate_slug]) || SEMANA[chave].f;
+  const s = w.semanaResumo;
+  const chave = chaveSemana(s);
+  if (!chave) return { chave: "semana_vazia", aviso: SEMANA_VAZIA };
+  let frases = (chave === "concluiu_analise" && CARDS_POR_DEBATE[s.debate_slug]) || SEMANA_POOL[chave].f;
   // Quem só respondeu colegas não colocou a própria análise na mesa.
-  if (chave === "participou_mural" && c.semana.mural_foi_resposta) frases = frases.slice(1);
+  if (chave === "participou_mural" && s.mural_foi_resposta) frases = frases.slice(1);
   if (chave === "respondeu_contraponto") {
-    const nome = c.semana.contraponto_respondido || c.contraponto.nome;
+    const nome = s.contraponto_respondido || w.contraponto?.nome || w.lente.nome;
     frases = frases.map((f) => f.replace("{contraponto.nome}", nome));
   }
-  return { selo: SEMANA[chave].selo, subtitulo: treino, frases };
+  return { chave, selo: SEMANA_POOL[chave].selo, subtitulo: treino, frases };
 }
 
-/**
- * Card pronto para desenhar. `passo` conta os toques em "Outra frase".
- * Devolve null (ângulo sem dados: a aba não aparece), { vazio } ou { selo, titulo, subtitulo, frase, indice, total, enquete }.
- */
-export function cardDoAngulo(angulo, carga, passo = 0) {
-  const b = base(angulo, carga);
-  if (!b || b.vazio) return b;
-  const total = b.frases.length;
-  const indice = (hash(`${carga.seed}|${angulo}`) + passo) % total;
-  return { selo: b.selo, titulo: carga.lente.nome, subtitulo: b.subtitulo, frase: b.frases[indice], indice, total, enquete: b.enquete || null };
+/** Card pronto para desenhar. `indiceVariacao` conta os toques em "Outra frase", a partir da frase sorteada pela seed. */
+export function resolverCardStories(whitelist, modo, indiceVariacao = 0) {
+  const b = base(whitelist, modo);
+  if (!b?.frases) return { disponivel: false, chave: b?.chave || null, avisoIndisponivel: b?.aviso || "" };
+  const totalVariacoes = b.frases.length;
+  const indiceAtual = (hash(`${whitelist.seed}|${modo}`) + indiceVariacao) % totalVariacoes;
+  return {
+    disponivel: true,
+    selo: b.selo,
+    titulo: whitelist.lente.nome,
+    subtitulo: b.subtitulo,
+    frase: b.frases[indiceAtual],
+    enquete: b.enquete || null,
+    totalVariacoes,
+    indiceAtual,
+    chave: b.chave,
+    avisoIndisponivel: "",
+  };
 }
