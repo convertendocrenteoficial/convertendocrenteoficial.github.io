@@ -198,7 +198,7 @@ const PASSOS = {
       alvo: ".pf-palco",
       kicker: "2/4 · Sua Lente",
       titulo: "Sua Lente entrou na mesa",
-      texto: "Interaja com o filósofo, ouça a frase ou gere seu Card para Stories. Logo abaixo, o seu Contraponto já deixou uma provocação — se responder, o texto fica salvo no seu Cofre.",
+      texto: "Interaja com o filósofo, ouça a frase ou gere seu Card para Stories. Logo abaixo, o seu Contraponto já deixou uma provocação — se responder, o texto fica salvo no seu Cofre. No vaso ao lado, praticar hoje libera a rega de amanhã, até o fruto nas 90 regas.",
     },
     {
       alvo: ".pf-bento",

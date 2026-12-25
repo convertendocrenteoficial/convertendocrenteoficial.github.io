@@ -567,7 +567,7 @@ html.pf-chegou body::after{opacity:0}
   .pf-palco-ouvir.tocando{box-shadow:0 0 0 3px color-mix(in srgb,var(--vermelho-claro) 55%,transparent)}
   html.pf-chegando body::after{display:none}
 }
-@media print{.pf-palco,.pf-abas-wrap{display:none}}
+@media print{.pf-palco,.pl-moldura,.pf-abas-wrap{display:none}}
 
 /* ===== PR C · Gamificação epistêmica (Sementes, Expedições, histórico de ciclos) ===== */
 .pf-slot[data-slot="sementes-pauta"]{padding:0;border:0}
@@ -1164,3 +1164,71 @@ html.pf-chegou body::after{opacity:0}
 .pf-atrito-selo{display:inline-block;margin-bottom:5px;padding:3px 9px;border:1px solid rgba(56,189,248,.5);border-radius:var(--pilula);color:#A5E1FC;font:600 11.5px/1.3 var(--f-texto);letter-spacing:.03em}
 .pf-caderno .pf-mini-acoes{justify-content:flex-start;margin-top:8px}
 .pf-caderno .pf-mini-bt{min-height:44px;padding:0 16px}
+
+/* ---------- Planta do ciclo de 90 regas (js/planta-perfil.js): ramo por fora do Palco, vaso e balão embaixo ---------- */
+.pl-moldura{--pl-ouro:#D9A441;--pl-ouro-2:#E5B85B;--pl-carmesim:#D6293E;position:relative}
+.pl-quadro{position:relative}
+.pl-moldura:not(.sem-planta) .pl-quadro{margin-top:18px}
+.pl-moldura.sem-planta :is(.pl-ramos,.pl-base){display:none}
+.pl-ramos{position:absolute;z-index:1;display:block;max-width:none;overflow:hidden;pointer-events:none}
+.pl-ramos path{fill:none;stroke:var(--pl-ouro);stroke-width:1;stroke-linecap:round;stroke-linejoin:round}
+.pl-ramos .pl-ramo{stroke:#A97725;stroke-width:2.3}
+.pl-ramos .pl-ramo-luz{stroke:var(--pl-ouro-2);stroke-width:1.1}
+.pl-ramos .pl-aura{stroke:#FFC95C;opacity:.025}
+.pl-ramos :is(.pl-folhas,.pl-ponta,.pl-broto) path{fill:rgba(229,184,91,.3);stroke:var(--pl-ouro-2);stroke-width:.9}
+.pl-ramos .pl-broto path{fill:rgba(255,217,138,.75);stroke:#FFD98A}
+.pl-ramos .pl-broto path:first-child{fill:none;stroke-width:1.4}
+.pl-ramos .pl-carmesim{fill:var(--pl-carmesim);stroke:#FF8A8F;stroke-width:.7}
+.pl-ramos .pl-sepala{fill:var(--pl-ouro);stroke:#FFE0A0;stroke-width:.5}
+.pl-ramos .pl-brilho{stroke:#FFD3D3;stroke-width:1.3}
+.pl-completa .pl-fruto-halo{animation:pl-respira 3.6s ease-in-out infinite}
+.pl-base{position:relative;z-index:2;display:grid;grid-template-columns:48px minmax(0,1fr);column-gap:10px;margin-left:-10px;padding-top:12px}
+.pl-vaso{position:relative;grid-row:1 / span 2;align-self:start;width:48px;height:50px;padding:0;border:0;border-radius:12px;background:none;cursor:pointer;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+.pl-vaso::after{content:"";position:absolute;inset:-6px -8px}
+.pl-vaso svg{display:block;width:48px;height:50px;overflow:visible}
+.pl-vaso:focus-visible{outline:2px solid var(--pl-ouro-2);outline-offset:3px}
+.pl-vaso:active svg{transform:translateY(1px)}
+.pl-semente{transform:translateY(-7px);animation:pl-respira 2.8s ease-in-out infinite}
+.pl-plantada .pl-semente{transform:none}
+.pl-brotou .pl-semente{display:none}
+.pl-onda{opacity:0;transform-origin:24px 16px}
+.pl-plantando .pl-semente{animation:pl-cai 1.1s cubic-bezier(.5,0,.7,1) both}
+.pl-plantando .pl-onda{stroke:#FFD98A;animation:pl-onda .8s .55s ease-out}
+.pl-regando .pl-onda{animation:pl-onda .7s .45s ease-out 2}
+.pl-gota{position:absolute;left:21px;top:4px;width:5px;height:7px;border-radius:60% 60% 55% 55% / 90% 90% 45% 45%;background:linear-gradient(#E4F5FF,#6FBDEB);opacity:0;animation:pl-gota .62s calc(var(--i) * .17s) cubic-bezier(.45,.05,.8,.6) both}
+.pl-linha{display:flex;align-items:center;gap:10px;min-height:50px;min-width:0;padding-top:5px}
+.pl-contador{flex:none;display:inline-flex;align-items:center;gap:4px;margin:0;color:var(--texto-2);font:500 12.5px/1 var(--f-texto);white-space:nowrap}
+.pl-contador b{color:#F3D08A;font-weight:700;font-variant-numeric:tabular-nums}
+.pl-frutos{display:inline-flex;align-items:center;gap:5px;margin-left:6px;padding:4px 8px 4px 7px;border:1px solid rgba(255,138,143,.4);border-radius:var(--pilula);color:#FFD3D3;font-weight:700}
+.pl-frutos::before{content:"";width:8px;height:8px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#FF9AA0,var(--pl-carmesim) 60%)}
+.pl-previa{flex:0 1 auto;min-width:0;max-width:11.5rem;min-height:40px;margin-left:auto;padding:2px 8px;border:1px dashed rgba(245,158,11,.5);border-radius:var(--pilula);background:rgba(11,17,32,.5);color:#FDE68A;font:500 16px/1.2 var(--f-texto);text-overflow:ellipsis}
+.pl-previa option{background:#131E35;color:#fff}
+.pl-dobra{grid-column:2;display:grid;grid-template-rows:0fr;visibility:hidden;opacity:0;transition:grid-template-rows .38s ease,opacity .28s ease,visibility 0s .38s}
+.pl-dobra.aberta{grid-template-rows:1fr;visibility:visible;opacity:1;transition:grid-template-rows .38s ease,opacity .3s .08s ease,visibility 0s}
+.pl-dobra>div{min-height:0;overflow:hidden}
+.pl-balao{position:relative;display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:10px 12px;margin:4px 0 2px;padding:12px;border:1px solid rgba(229,184,91,.38);border-radius:4px 16px 16px 16px;background:linear-gradient(170deg,#1A2338,#0E1526)}
+.pf-pagina [data-perfil] .pl-balao p{margin:0;color:#fff;font:500 14.5px/1.45 var(--f-texto)}
+.pl-balao-dica{display:block;max-width:26rem;padding:10px 12px}
+.pf-pagina [data-perfil] .pl-balao-dica p{color:var(--texto-corpo);font-size:13.5px}
+.pl-balao-fruto{border-color:rgba(255,138,143,.5)}
+.pl-rosto{align-self:start;display:block;width:44px;height:44px;overflow:hidden;border:1.5px solid var(--pl-ouro-2);border-radius:50%;background:#0B1120}
+.pl-rosto .pf-retrato{width:100%;height:100%;border:0;border-radius:50%;box-shadow:none}
+.pl-rosto .pf-retrato.sem-foto span{font-size:15px}
+.pl-rosto video{display:block;width:100%;height:100%;object-fit:cover}
+.pl-bt{grid-column:1 / -1;min-height:46px;padding:10px 18px;border:1px solid #FFE27A;border-radius:14px;background:linear-gradient(180deg,#FFC800,#F59E0B);box-shadow:inset 0 1px 0 rgba(255,255,255,.5),0 4px 0 #B45309;color:#111827;font:800 15px/1.15 var(--f-forte);cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent;transition:transform .09s,box-shadow .09s}
+.pl-bt:active{transform:translateY(2px);box-shadow:0 2px 0 #B45309}
+.pl-bt:focus-visible{outline:2px solid #fff;outline-offset:3px}
+.pl-bt:disabled{opacity:.65;cursor:default}
+.pl-voz{position:absolute;width:1px;height:1px;margin:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+@media (min-width:900px){
+  .pl-balao{grid-template-columns:auto minmax(0,1fr) auto;max-width:44rem}
+  .pl-balao .pl-bt{grid-column:auto}
+}
+@keyframes pl-respira{50%{opacity:.55}}
+@keyframes pl-cai{0%{transform:translateY(-7px)}55%{transform:translateY(-10px)}85%{transform:translateY(2px)}100%{transform:none}}
+@keyframes pl-onda{0%{opacity:.9;transform:scale(.2)}100%{opacity:0;transform:scale(1)}}
+@keyframes pl-gota{0%{opacity:0;transform:translate(26px,-8px)}25%{opacity:1}85%{opacity:1}100%{opacity:0;transform:translate(0,9px)}}
+@media (prefers-reduced-motion:reduce){
+  .pl-semente,.pl-completa .pl-fruto-halo,.pl-plantando .pl-semente,.pl-plantando .pl-onda,.pl-regando .pl-onda,.pl-gota{animation:none!important}
+  .pl-dobra,.pl-dobra.aberta,.pl-bt{transition:none}
+}

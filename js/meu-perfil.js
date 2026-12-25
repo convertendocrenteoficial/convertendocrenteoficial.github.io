@@ -4,7 +4,7 @@
 // manter, restringir ou mudar uma convicção com o mesmo peso visual.
 // Toda métrica compara o membro só com a própria linha de base (a anamnese).
 //
-// Estrutura: topo enxuto + Palco da Lente (hero) + Trilha de Maturação (js/trilha-estagios.js) + Faixa Bento de 4 métricas (PR D) + abas segmentadas sticky
+// Estrutura: topo enxuto + Palco da Lente (hero, com a planta de 90 regas de js/planta-perfil.js em volta) + Trilha de Maturação (js/trilha-estagios.js) + Faixa Bento de 4 métricas (PR D) + abas segmentadas sticky
 // Lente (#lente) · Régua (#regua) · Cofre (#cofre) · Conta (#conta), sincronizadas pelo hash
 // com a barra de abas do app (navegacao.js), sem recarregar a página.
 // Tema (PR D): data-lente-tema="<slug>" no container (e no <html>, para a barra do app e os diálogos);
@@ -23,6 +23,7 @@ import { criarBoneco, abrirRevelacao, abrirVideoFrase } from "./boneco-nietzsche
 import { abrirCardStories, iniciaisLente } from "./card-stories.js";
 import { progressoDaConta, limparProgresso } from "./leitor-percurso.js";
 import { criarTrilha } from "./trilha-estagios.js";
+import { molduraPlanta, carregarPlanta, esquecerPlanta } from "./planta-perfil.js";
 import { icone3d, emblema3d, seloVerificado } from "./icones-3d.js";
 import { iniciarModoMembroNovo } from "./modo-membro-novo.js";
 import { abrirMapa, abrirTour, agendarTour, cancelarAgendado, linhaComo, tourPedido, tourVisto } from "./tour-onboarding.js";
@@ -2358,7 +2359,7 @@ function rodapeLgpd() {
       "div",
       { class: "pf-dialog-corpo" },
       el("h2", { id: "pf-apagar-t", text: "Apagar tudo da sua jornada na Área de Membros?" }),
-      el("p", { text: "Isso apaga de vez: as respostas da Trajetória pessoal (Bloco A), a convicção do seu Cofre, todas as reflexões do seu Caderno de Fricção, as suas microcalibrações, tudo o que você publicou ou reagiu no Mural da Turma (respostas de colegas às suas publicações também saem) e o histórico da sua jornada: marcos, Sementes, votos de pauta, expedições, ciclos reavaliados, frutos e Destaques da Mesa com o seu nome. Se quiser guardar uma cópia, exporte o Caderno antes." }),
+      el("p", { text: "Isso apaga de vez: as respostas da Trajetória pessoal (Bloco A), a convicção do seu Cofre, todas as reflexões do seu Caderno de Fricção, as suas microcalibrações, tudo o que você publicou ou reagiu no Mural da Turma (respostas de colegas às suas publicações também saem) e o histórico da sua jornada: marcos, Sementes, votos de pauta, expedições, ciclos reavaliados, frutos, a planta do ciclo de 90 regas (regas e frutos dela) e Destaques da Mesa com o seu nome. Se quiser guardar uma cópia, exporte o Caderno antes." }),
       el("p", { text: "Sua conta, seu acesso, a régua da sua anamnese e seu checklist continuam. O seu estágio é recalculado com o que ficar." }),
       status,
       el("div", { class: "pf-dialog-acoes" }, nao, sim)
@@ -2389,10 +2390,13 @@ function rodapeLgpd() {
       client.from("ciclos_historico").delete().eq("user_id", usuario.id),
       client.from("mural_sementes_envios").delete().eq("remetente_id", usuario.id),
       client.from("destaques_mesa").delete().eq("autor_user_id", usuario.id),
+      client.from("planta_progresso").delete().eq("user_id", usuario.id),
+      client.from("planta_praticas").delete().eq("user_id", usuario.id),
     ]);
     const semTabela = (e) => ["42P01", "PGRST205"].includes(String(e?.code || "")) || /could not find the table|does not exist/i.test(String(e?.message || ""));
     const jErro = jornadaRes.map((r) => r.error).find((e) => e && !semTabela(e)) || null;
     if (!jErro) {
+      esquecerPlanta();
       jornada = { ...jornada, eventos: [], ledger: [], saldo: 0, semana: 0, recebidasSemana: 0, expedicoes: [], ciclos: [], destaquesMeus: [] };
       desenharSementes(document.querySelector('[data-slot="sementes-pauta"]'), jornada);
       const exp = document.querySelector('[data-slot="expedicoes-friccao"]');
@@ -2457,7 +2461,7 @@ function montarDossie() {
   raiz.replaceChildren(
     topoPerfil(),
     linhaComo("perfil", () => abrirGuia("perfil")),
-    palcoLente(dados),
+    molduraPlanta(palcoLente(dados), { lente: dados.lente, retrato: () => retratoFilosofo(dados.lente), admin: ehAdmin() }),
     barraTrilha(),
     faixaBento(),
     montarAbas(),
@@ -2527,6 +2531,7 @@ document.addEventListener("click", (e) => {
     client.from("calibracoes").select("*").eq("user_id", usuario.id).order("updated_at", { ascending: false }).limit(60),
     client.from("mural_posts").select("id,parent_id,conteudo_slug,tag,texto,destaque_pauta,oculto_moderacao,created_at").eq("user_id", usuario.id).order("created_at", { ascending: false }),
     client.from("anamnese_ciclos").select("ciclo_num,lente_slug,bloco_c,created_at").eq("user_id", usuario.id),
+    carregarPlanta(), // nunca falha: sem a migration da planta, ela só não aparece
   ]);
   if (p.error) return estado(`Não deu para abrir o seu dossiê agora. ${traduzirErro(p.error)}`, "erro");
   perfil = p.data;
