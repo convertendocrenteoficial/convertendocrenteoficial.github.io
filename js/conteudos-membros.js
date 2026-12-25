@@ -25,6 +25,7 @@ import { tocar } from "./sons.js";
 import { somAba, somAcao } from "./ui-sons.js";
 import { icone3d } from "./icones-3d.js";
 import { montarMural } from "./mural.js";
+import { botaoMomento, calarFilosofo, momentosDisponiveis, treinoDaCalibracao } from "./momento-filosofo.js";
 import { SCRIPT_CHECKPOINTS, CHAVES_CHECKPOINT, metaDoLeitor, montarSync, progressoDe } from "./leitor-percurso.js";
 import { registrarEvento, marcoDeDebate, marcoMicro, sincronizarJornada, gamificacaoDisponivel, SEMENTES_DO_CHECKPOINT } from "./telemetria.js";
 import { montarDestaquesMesa, montarPautas, montarPainelAdmin } from "./gamificacao.js";
@@ -193,6 +194,7 @@ function limparLeitor() {
   }
   microCtl = null;
   muralCtl = null;
+  calarFilosofo();
   leitorEl?.querySelector("[data-leitor-corpo]")?.replaceChildren();
 }
 
@@ -539,6 +541,7 @@ async function montarMicro(item) {
   const pintarEstado = () => (estado.textContent = salva ? "Feita · ver resumo" : "3 passos rápidos");
   pintarEstado();
   const abrirFechar = (abrir) => {
+    if (!abrir) calarFilosofo();
     painel.hidden = !abrir;
     barra.setAttribute("aria-expanded", String(abrir));
     caixa.classList.toggle("aberta", abrir);
@@ -580,6 +583,7 @@ async function montarMicro(item) {
   const focar = () => painel.querySelector(".micro-kicker, h3")?.focus?.();
 
   function passo(n) {
+    calarFilosofo();
     painel.scrollTop = 0;
     if (n === 1) {
       const seguir = bt("Continuar", () => (tocar("avancar"), passo(2)));
@@ -694,6 +698,7 @@ async function montarMicro(item) {
         el("h4", { text: leitura.t }),
         el("p", { text: leitura.d })
       ),
+      momentosDisponiveis() ? botaoMomento({ rotulo: "Ouvir comentário do filósofo", pedido: () => ({ gatilho: "debate", referencia: slug, ...treinoDaCalibracao(salva) }) }) : "",
       el(
         "div",
         { class: "micro-rodape" },

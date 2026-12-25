@@ -10,7 +10,7 @@ const COR = { fundo: "#0B0B0B", kicker: "#F4515C", nome: "#F3F1EF", sub: "#B3AEA
 const TITULO = '"Bodoni Moda", "Bodoni 72", Didot, Georgia, serif';
 const TEXTO = '"Inter", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif';
 
-function carregarImagem(src) {
+export function carregarImagem(src) {
   return new Promise((ok) => {
     const img = new Image();
     img.decoding = "async";
@@ -27,7 +27,7 @@ export function iniciaisLente(nome) {
 }
 
 // Quebra o texto em linhas que caibam na largura.
-function quebrar(ctx, texto, largura) {
+export function quebrar(ctx, texto, largura) {
   const linhas = [];
   let atual = "";
   for (const palavra of String(texto).split(/\s+/)) {
@@ -41,7 +41,7 @@ function quebrar(ctx, texto, largura) {
   return linhas;
 }
 
-function ajustarFonte(ctx, texto, peso, maxPx, minPx, familia, largura) {
+export function ajustarFonte(ctx, texto, peso, maxPx, minPx, familia, largura) {
   let px = maxPx;
   for (; px > minPx; px -= 4) {
     ctx.font = `${peso} ${px}px ${familia}`;

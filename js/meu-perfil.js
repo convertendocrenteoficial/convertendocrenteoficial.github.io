@@ -23,6 +23,7 @@ import { criarBoneco, abrirRevelacao, abrirVideoFrase } from "./boneco-nietzsche
 import { abrirCardStories, iniciaisLente } from "./card-stories.js";
 import { progressoDaConta, limparProgresso } from "./leitor-percurso.js";
 import { criarTrilha } from "./trilha-estagios.js";
+import { apagarMomentos, botaoMomento, momentosDisponiveis, treinoDoCiclo } from "./momento-filosofo.js";
 import { molduraPlanta, carregarPlanta, esquecerPlanta } from "./planta-perfil.js";
 import { icone3d, emblema3d, seloVerificado } from "./icones-3d.js";
 import { iniciarModoMembroNovo } from "./modo-membro-novo.js";
@@ -411,7 +412,11 @@ function palcoLente(dados) {
       el("blockquote", { class: "pf-palco-frase", text: `“${lente.frase_card}”` })
     ),
     boneco ? boneco.balao : null,
-    el("div", { class: "pf-palco-acoes" }, ouvir, stories)
+    el("div", { class: "pf-palco-acoes" }, ouvir, stories),
+      // Na prévia de outra lente (só admin) o servidor falaria pela lente de verdade: o botão some.
+      previa || !momentosDisponiveis()
+        ? null
+        : botaoMomento({ rotulo: "Ouvir leitura do filósofo", pedido: () => ({ gatilho: "anamnese", ...treinoDoCiclo(cicloAtual || ciclo) }), figura: () => sec.querySelector(".pq") })
   );
 
   if (vaiRevelar) {
@@ -903,6 +908,16 @@ function cardLenteDetalhes(dados) {
   const aviso = el("p", { class: "pf-lente-msg", role: "status" });
   const salvar = el("button", { type: "button", class: "an-btn", text: "Salvar no Caderno" });
   manterAcimaDoTeclado(area, salvar);
+  // Opcional, e só depois de salvar: o servidor lê no Caderno a resposta que está gravada.
+  const momento = momentosDisponiveis()
+    ? botaoMomento({
+        rotulo: "Ouvir resposta do Contraponto",
+        nota: "Ao tocar, a sua resposta é enviada ao Google (Gemini) só para gerar esta fala.",
+        pedido: () => ({ gatilho: "contraponto", referencia: caixa, pergunta }),
+        figura: () => casa.querySelector(".pq"),
+      })
+    : null;
+  if (momento) momento.hidden = !existente;
   salvar.addEventListener("click", async () => {
     const texto = area.value.trim();
     if (!texto) {
@@ -922,6 +937,7 @@ function cardLenteDetalhes(dados) {
     caderno = [nova, ...caderno.filter((r) => !(r.conteudo_slug === slugCad && r.caixa_id === caixa))];
     if (cadernoCard) desenharCaderno(cadernoCard);
     aviso.textContent = "Salvo no seu Caderno de Fricção.";
+    if (momento) momento.hidden = false;
     somConquista();
     area.blur();
     cpSeguraAte = Date.now() + 1800;
@@ -951,7 +967,8 @@ function cardLenteDetalhes(dados) {
       { class: "pf-cp-resposta" },
       el("p", { class: "pf-lente-porque" }, el("strong", { text: "Por que este contraponto te desafia agora: " }), porqueCp),
       ancora,
-      el("div", { class: "pf-lente-resp" }, area, el("div", { class: "pf-lente-acoes" }, salvar), aviso)
+      el("div", { class: "pf-lente-resp" }, area, el("div", { class: "pf-lente-acoes" }, salvar), aviso),
+      momento
     ),
     item: acordeao("Seu Contraponto de Treino", casa),
   };
@@ -2420,7 +2437,7 @@ function rodapeLgpd() {
       "div",
       { class: "pf-dialog-corpo" },
       el("h2", { id: "pf-apagar-t", text: "Apagar tudo da sua jornada na Área de Membros?" }),
-      el("p", { text: "Isso apaga de vez: as respostas da Trajetória pessoal (Bloco A), a convicção do seu Cofre, todas as reflexões do seu Caderno de Fricção, as suas microcalibrações, tudo o que você publicou ou reagiu no Mural da Turma (respostas de colegas às suas publicações também saem) e o histórico da sua jornada: marcos, Sementes, votos de pauta, expedições, ciclos reavaliados, frutos, a planta do ciclo de 90 regas (regas e frutos dela) e Destaques da Mesa com o seu nome. Se quiser guardar uma cópia, exporte o Caderno antes." }),
+      el("p", { text: "Isso apaga de vez: as respostas da Trajetória pessoal (Bloco A), a convicção do seu Cofre, todas as reflexões do seu Caderno de Fricção, as suas microcalibrações, tudo o que você publicou ou reagiu no Mural da Turma (respostas de colegas às suas publicações também saem) e o histórico da sua jornada: marcos, Sementes, votos de pauta, expedições, ciclos reavaliados, frutos, a planta do ciclo de 90 regas (regas e frutos dela), os Momentos do Filósofo (falas, áudios e memes) e Destaques da Mesa com o seu nome. Se quiser guardar uma cópia, exporte o Caderno antes." }),
       el("p", { text: "Sua conta, seu acesso, a régua da sua anamnese e seu checklist continuam. O seu estágio é recalculado com o que ficar." }),
       status,
       el("div", { class: "pf-dialog-acoes" }, nao, sim)
@@ -2454,8 +2471,9 @@ function rodapeLgpd() {
       client.from("planta_progresso").delete().eq("user_id", usuario.id),
       client.from("planta_praticas").delete().eq("user_id", usuario.id),
     ]);
-    const semTabela = (e) => ["42P01", "PGRST205"].includes(String(e?.code || "")) || /could not find the table|does not exist/i.test(String(e?.message || ""));
-    const jErro = jornadaRes.map((r) => r.error).find((e) => e && !semTabela(e)) || null;
+    const erroMomentos = await apagarMomentos(usuario.id).catch((e) => e);
+    const semTabela = (e) => ["42P01", "PGRST202", "PGRST205"].includes(String(e?.code || "")) || /could not find the (table|function)|does not exist/i.test(String(e?.message || ""));
+    const jErro = [...jornadaRes.map((r) => r.error), erroMomentos].find((e) => e && !semTabela(e)) || null;
     if (!jErro) {
       esquecerPlanta();
       jornada = { ...jornada, eventos: [], ledger: [], saldo: 0, semana: 0, recebidasSemana: 0, expedicoes: [], ciclos: [], destaquesMeus: [] };
@@ -2581,6 +2599,8 @@ document.addEventListener("click", (e) => {
     return;
   }
   usuario = st.user;
+  // Só admin: ?teste_momento=1 abre o painel de teste dos Momentos do Filósofo.
+  if (ehAdmin() && momentosDisponiveis() && new URLSearchParams(location.search).get("teste_momento") === "1") import("./momento-teste.js").then((m) => m.iniciarTesteMomento(), () => {});
   const client = getClient();
   const [p, c, s, g, k, t, cb, mp, lc] = await Promise.all([
     client.from("perfis_membros").select("*").eq("user_id", usuario.id).maybeSingle(),

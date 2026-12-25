@@ -1,0 +1,48 @@
+/* Momentos do Filósofo e janela dos cards para Stories (Meu Perfil e Conteúdos). Vem antes do perfil.css. */
+.pf-stories{width:min(440px,94vw);max-height:94vh;padding:0;border:1px solid var(--linha-2);border-radius:18px;background:var(--preto);color:var(--texto-corpo)}
+.pf-stories::backdrop{background:rgba(0,0,0,.78)}
+.pf-stories-caixa{display:grid;gap:12px;padding:18px}
+.pf-stories h2{font-size:24px}
+.pf-stories-nota,.pf-stories-msg{margin:0;color:var(--texto-2);font:400 13.5px/1.5 var(--f-texto)}
+.pf-stories-previa{display:grid;place-items:center;aspect-ratio:9/16;max-height:50vh;margin-inline:auto;border-radius:12px;overflow:hidden;background:var(--grafite);border:1px solid var(--linha)}
+.pf-stories-previa img{display:block;width:100%;height:100%;object-fit:contain}
+.pf-stories-previa p{margin:0;color:var(--texto-2);font:400 14px/1 var(--f-texto)}
+.pf-stories-acoes{display:flex;flex-wrap:wrap;gap:10px;justify-content:center}
+.pf-stories-acoes [hidden]{display:none}
+
+/* Na página Conteúdos não há perfil.css: os botões vêm daqui, só dentro dos momentos e da prévia. */
+:is(.mf,.pf-stories) :is(.an-btn,.an-btn-2){display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:10px 18px;border:1px solid var(--linha-2);border-radius:var(--pilula);background:transparent;color:var(--texto);font:500 14.5px/1.1 var(--f-texto);cursor:pointer;text-decoration:none}
+:is(.mf,.pf-stories) .an-btn{min-height:48px;border-color:var(--vermelho);background:var(--vermelho);color:#fff;font-weight:600}
+
+/* Momentos do Filósofo (js/momento-filosofo.js): botão, balão e fala */
+.mf{display:grid;gap:8px;width:100%;margin-top:12px}
+.mf[hidden]{display:none}
+.pf-palco>.mf{grid-column:1/-1;margin-top:0}
+.mf-bt{justify-self:start;min-height:44px;padding:6px 2px;border:0;background:none;color:var(--texto);font:600 14.5px/1.3 var(--f-texto);text-align:left;text-decoration:underline;text-underline-offset:4px;cursor:pointer}
+.mf-bt[hidden]{display:none}
+.mf-bt:disabled{opacity:.6;cursor:progress}
+.mf-nota,.mf-aviso{margin:0;color:var(--texto-2);font:400 13px/1.45 var(--f-texto)}
+.mf-aviso:empty{display:none}
+.mf-balao{display:grid;gap:12px;padding:14px;border:1px solid var(--linha-2);border-radius:16px;background:rgba(5,8,15,.45)}
+.mf-fala{display:grid;grid-template-columns:52px minmax(0,1fr);gap:12px;align-items:start}
+.mf-fala p{display:grid;gap:4px;margin:0;color:var(--texto);font:400 15.5px/1.5 var(--f-texto)}
+.mf-fala strong{font-size:13px;color:var(--texto-2)}
+.mf-rosto{position:relative;display:block;width:52px;height:52px;overflow:hidden;border:2px solid var(--linha-2);border-radius:50%;background:#0B1120}
+.mf-rosto img{display:block;width:100%;height:100%;object-fit:cover;object-position:top center;transform:scale(2.1);transform-origin:var(--rosto,50% 24%)}
+.mf-balao.falando .mf-rosto{border-color:var(--vermelho-claro);transform:scale(calc(1 + var(--voz,0) * .12))}
+.mf-acoes{display:flex;flex-wrap:wrap;gap:8px}
+/* Enquanto fala, a cabeça e o corpo seguem o volume da voz */
+.pq.falando .pq-cabeca-g{animation:none;transform:translateY(calc(var(--voz,0) * -1.6%)) rotate(calc(var(--voz,0) * 3deg - 1deg))}
+.pq.falando .pq-respira{animation:none;transform:scale(1,calc(1 + var(--voz,0) * .022))}
+@media (prefers-reduced-motion:reduce){.mf-balao.falando .mf-rosto,.pq.falando .pq-cabeca-g,.pq.falando .pq-respira{transform:none}}
+
+/* Painel de teste (?teste_momento=1, só admin) */
+.mf-teste{position:relative;z-index:5;display:grid;gap:12px;width:min(640px,calc(100% - 32px));margin:14px auto;padding:12px 16px;border:1px dashed var(--linha-2);border-radius:14px;font:400 14px/1.45 var(--f-texto)}
+.mf-teste summary{min-height:44px;display:flex;align-items:center;font-weight:600;cursor:pointer}
+.mf-teste>:not(summary){margin-bottom:12px}
+.mf-grade{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.mf-grade label{display:grid;gap:4px;color:var(--texto-2);font-size:13px}
+.mf-grade label[hidden]{display:none}
+.mf-grade .larga{grid-column:1/-1}
+.mf-grade :is(select,textarea){width:100%;min-height:44px;padding:8px;border:1px solid var(--linha-2);border-radius:10px;background:var(--preto);color:var(--texto);font:400 16px/1.4 var(--f-texto)}
+.mf-teste pre{max-height:280px;margin:0;padding:10px;overflow:auto;border-radius:10px;background:#05080F;color:#E6E1DA;font:400 12.5px/1.5 ui-monospace,Menlo,monospace;white-space:pre-wrap;overflow-wrap:anywhere}

@@ -251,17 +251,6 @@
 @keyframes pf-lente-revela{0%{opacity:0;transform:translateY(18px) scale(.97);box-shadow:0 0 0 0 color-mix(in srgb,var(--vermelho-claro) 0%,transparent)}60%{opacity:1;box-shadow:0 0 0 6px color-mix(in srgb,var(--vermelho-claro) 18%,transparent)}100%{opacity:1;transform:none;box-shadow:var(--sombra)}}
 @keyframes pf-lente-retrato{from{opacity:0;filter:blur(8px);transform:scale(1.08)}to{opacity:1;filter:none;transform:none}}
 
-.pf-stories{width:min(440px,94vw);max-height:94vh;padding:0;border:1px solid var(--linha-2);border-radius:18px;background:var(--preto);color:var(--texto-corpo)}
-.pf-stories::backdrop{background:rgba(0,0,0,.78)}
-.pf-stories-caixa{display:grid;gap:12px;padding:18px}
-.pf-stories h2{font-size:24px}
-.pf-stories-nota,.pf-stories-msg{margin:0;color:var(--texto-2);font:400 13.5px/1.5 var(--f-texto)}
-.pf-stories-previa{display:grid;place-items:center;aspect-ratio:9/16;max-height:50vh;margin-inline:auto;border-radius:12px;overflow:hidden;background:var(--grafite);border:1px solid var(--linha)}
-.pf-stories-previa img{display:block;width:100%;height:100%;object-fit:contain}
-.pf-stories-previa p{margin:0;color:var(--texto-2);font:400 14px/1 var(--f-texto)}
-.pf-stories-acoes{display:flex;flex-wrap:wrap;gap:10px;justify-content:center}
-.pf-stories-acoes [hidden]{display:none}
-
 @media (prefers-reduced-motion:reduce){
   .pf-lente-revela,.pf-lente-revela .pf-lente-retrato{animation:none!important}
   .pf-lente-det summary::after{transition:none}
