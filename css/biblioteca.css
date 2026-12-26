@@ -262,7 +262,7 @@ html.bib-app .leitor-fechar:active{transform:translateY(2px);box-shadow:inset 0 
 
 /* ---------- Rodapé do app: a mesma linha discreta do Meu Perfil ---------- */
 html.bib-app .rodape{padding-block:14px;border-top:0;background:transparent;font-size:13.5px;text-align:center}
-html.bib-app .rodape .wrap>:not(.rodape-app){display:none}
+html.bib-app .rodape .wrap>:not(.rodape-app,.instalar-app){display:none}
 html.bib-app .rodape-app{display:block;margin:0;color:var(--texto-2)}
 html.bib-app .rodape-app a{color:var(--texto-2);text-decoration:none}
 html.bib-app .rodape-app a:hover{color:#fff;text-decoration:underline}

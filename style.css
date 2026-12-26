@@ -704,3 +704,18 @@ body:has(.modo-novo){padding-bottom:64px}
 }
 @media (min-width:900px){.modo-novo{left:auto;right:20px;transform:none}}
 @media print{.modo-novo{display:none}}
+
+/* Botão "Baixar o app fRuto" no rodapé e janela com o passo a passo (criados pelo navegacao.js em todas as páginas) */
+.instalar-app{display:inline-flex;align-items:center;gap:9px;margin-block:12px;min-height:44px;padding:10px 20px;border:1px solid var(--texto-2);border-radius:var(--pilula);background:transparent;color:var(--texto);font:600 15px/1 var(--f-texto);cursor:pointer;-webkit-tap-highlight-color:transparent}
+.instalar-app[hidden]{display:none}
+.instalar-app:hover,.instalar-app:focus-visible{border-color:var(--texto);background:rgba(255,255,255,.08)}
+.instalar-app svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+.guia-app{max-width:min(92vw,380px);padding:26px 24px 22px;border:1px solid var(--linha);border-radius:var(--raio);background:var(--grafite);color:var(--texto);font:400 16px/1.55 var(--f-texto)}
+.guia-app::backdrop{background:rgba(0,0,0,.7)}
+.guia-app h2{margin:0 0 14px;font:700 22px/1.2 var(--f-titulo)}
+.guia-app ol{margin:0 0 20px;padding-left:22px}
+.guia-app li{margin-bottom:10px}
+.guia-app li svg{width:18px;height:18px;vertical-align:-3px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+.guia-app button{width:100%;padding:12px;border:0;border-radius:var(--pilula);background:var(--texto);color:var(--preto);font:600 15px/1 var(--f-texto);cursor:pointer}
+/* Dentro do app já instalado não há o que baixar */
+@media (display-mode:standalone){.instalar-app{display:none}}

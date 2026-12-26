@@ -32,18 +32,7 @@
 <link rel="preload" href="inter-400.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="style.css">
 <style>
-/* App instalável: botão "Instalar App", guia do iPhone e barra de baixo do modo app */
-.instalar-app{display:inline-flex;align-items:center;gap:8px;margin-top:18px;padding:8px 14px;border:1px solid var(--linha-2);border-radius:var(--pilula);background:transparent;color:var(--texto-2);font:500 13px/1 var(--f-texto);letter-spacing:.04em;cursor:pointer;-webkit-tap-highlight-color:transparent}
-.instalar-app[hidden]{display:none}
-.instalar-app:hover,.instalar-app:focus-visible{color:var(--texto);border-color:var(--texto-2)}
-.instalar-app svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
-.guia-ios{max-width:min(92vw,380px);padding:26px 24px 22px;border:1px solid var(--linha);border-radius:var(--raio);background:var(--grafite);color:var(--texto);font:400 16px/1.55 var(--f-texto)}
-.guia-ios::backdrop{background:rgba(0,0,0,.7)}
-.guia-ios h2{margin:0 0 14px;font:700 22px/1.2 var(--f-titulo)}
-.guia-ios ol{margin:0 0 20px;padding-left:22px}
-.guia-ios li{margin-bottom:10px}
-.guia-ios li svg{width:18px;height:18px;vertical-align:-3px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
-.guia-ios button{width:100%;padding:12px;border:0;border-radius:var(--pilula);background:var(--texto);color:var(--preto);font:600 15px/1 var(--f-texto);cursor:pointer}
+/* App instalável: barra de baixo do modo app (o botão "Baixar o app" fica em navegacao.js e style.css) */
 .barra-app{display:none}
 @media (display-mode:standalone){
   .barra{display:none}
@@ -263,7 +252,6 @@
       <a href="privacidade.html">Privacidade</a>
       <a href="https://www.instagram.com/convertendocrente/" target="_blank" rel="noopener">Instagram</a>
     </nav>
-    <button class="instalar-app" type="button" hidden><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 4v11M7.5 10.5 12 15l4.5-4.5M5 19h14"/></svg>Instalar App</button>
     <p class="rodape-contato">Contato: <a href="mailto:convertendocrente@gmail.com">convertendocrente@gmail.com</a></p>
   </div>
 </footer>
@@ -930,45 +918,6 @@
   <a href="perguntas.html"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="9"/><path d="M9.6 9.4a2.5 2.5 0 1 1 3.6 2.3c-.8.4-1.2 1-1.2 1.8v.6"/><circle cx="12" cy="17" r=".9" fill="currentColor" stroke="none"/></svg><span>Perguntas</span></a>
   <a href="entrar.html"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="8" y="2.8" width="8" height="2.6" rx=".8"/><path d="M7 21V8.5h10V21M5 21h14"/><circle cx="14.4" cy="14.8" r=".9" fill="currentColor" stroke="none"/></svg><span>Como entrar</span></a>
 </nav>
-<dialog class="guia-ios" aria-labelledby="guia-ios-titulo">
-  <h2 id="guia-ios-titulo">Instalar no iPhone</h2>
-  <ol>
-    <li>Toque no ícone de Compartilhar <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 3v12M8 7l4-4 4 4M8 10H6v10h12V10h-2"/></svg> na barra inferior do Safari.</li>
-    <li>Selecione "Adicionar à Tela de Início".</li>
-  </ol>
-  <form method="dialog"><button>Entendi</button></form>
-</dialog>
-<script>
-// App instalável: mostra o botão "Instalar App" só quando dá pra instalar e o site não está aberto como app.
-{
-  const botao = document.querySelector(".instalar-app");
-  const guia = document.querySelector(".guia-ios");
-  const instalado = () => matchMedia("(display-mode: standalone)").matches || navigator.standalone === true;
-  const ehIOS = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
-  let pedido = null;
-  if (botao && !instalado()) {
-    if (ehIOS) botao.hidden = false;
-    addEventListener("beforeinstallprompt", (e) => { e.preventDefault(); pedido = e; botao.hidden = false; });
-    addEventListener("appinstalled", () => { botao.hidden = true; pedido = null; });
-    botao.addEventListener("click", async () => {
-      if (pedido) {
-        pedido.prompt();
-        const escolha = await pedido.userChoice;
-        pedido = null;
-        if (escolha.outcome === "accepted") botao.hidden = true;
-      } else if (ehIOS && guia) {
-        guia.showModal();
-      }
-    });
-    // Link especial (endereço com ?instalar): no iPhone, abre o guia sozinho.
-    // Tira o ?instalar do endereço pra o app ser salvo com o endereço normal.
-    if (new URLSearchParams(location.search).has("instalar")) {
-      history.replaceState(null, "", location.pathname + location.hash);
-      if (ehIOS && guia) guia.showModal();
-    }
-  }
-}
-</script>
 <script>
 // Destaques de Conteúdos (sincroniza com conteudos.json).
 {
