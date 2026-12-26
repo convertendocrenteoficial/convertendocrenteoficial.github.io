@@ -3,6 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<script src="/js/abertura-app.js"></script>
 <title>A proposta · fRuto</title>
 <meta name="description" content="O manifesto da comunidade fRuto, o que ela faz e o que não faz, e as três regras de honestidade dos materiais de estudo.">
 <link rel="canonical" href="https://convertendocrente.com.br/proposta.html">
@@ -823,7 +824,7 @@
   } else {
     ajustarTela();
     addEventListener("resize", ajustarTela);
-    tocarAbertura(false);
+    (window.fRutoAbertura || Promise.resolve()).then(() => tocarAbertura(false));
   }
 }
 </script>

@@ -3,6 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<script src="/js/abertura-app.js"></script>
 <title>Como entrar · fRuto</title>
 <meta name="description" content="Como entrar na comunidade fRuto: cinco passos, as regras e o formulário de entrada. Entrar é de graça.">
 <link rel="canonical" href="https://convertendocrente.com.br/entrar.html">
@@ -261,7 +262,7 @@
   botao.addEventListener("click", tocarAbertura);
 
   if (calmo) parar();
-  else tocarAbertura();
+  else (window.fRutoAbertura || Promise.resolve()).then(() => tocarAbertura());
 }
 </script>
 </body>

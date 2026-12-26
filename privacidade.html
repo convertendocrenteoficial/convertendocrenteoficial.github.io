@@ -3,6 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<script src="/js/abertura-app.js"></script>
 <title>Privacidade · fRuto</title>
 <meta name="description" content="Como o Convertendo Crente e a comunidade fRuto cuidam dos dados: o que o site guarda, o que o formulário pergunta, pra que serve e como pedir exclusão.">
 <link rel="canonical" href="https://convertendocrente.com.br/privacidade.html">
@@ -926,7 +927,7 @@
   } else {
     ajustarTela();
     addEventListener("resize", ajustarTela);
-    tocarAbertura(false);
+    (window.fRutoAbertura || Promise.resolve()).then(() => tocarAbertura(false));
   }
 }
 </script>

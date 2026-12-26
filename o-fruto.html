@@ -3,6 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<script src="/js/abertura-app.js"></script>
 <title>fRuto, a comunidade</title>
 <meta name="description" content="fRuto é a comunidade do @convertendocrente no WhatsApp: debate com método, leitura, checagem de fonte e acolhimento pra quem saiu da religião. Entrar é de graça.">
 <link rel="canonical" href="https://convertendocrente.com.br/o-fruto.html">
@@ -850,7 +851,7 @@
   } else {
     ajustarTela();
     addEventListener("resize", ajustarTela);
-    tocarAbertura(false);
+    (window.fRutoAbertura || Promise.resolve()).then(() => tocarAbertura(false));
   }
 }
 </script>
