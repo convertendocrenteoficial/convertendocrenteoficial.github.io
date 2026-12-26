@@ -6,7 +6,7 @@
 import { sintetizar } from "./sons.js";
 
 // Enquanto a frase do filósofo toca (frase-card.mp4), a interface fica em silêncio.
-const fraseTocando = () => [...document.querySelectorAll(".nz-video-tela video")].some((v) => !v.paused && !v.ended);
+export const fraseTocando = () => [...document.querySelectorAll(".nz-video-tela video")].some((v) => !v.paused && !v.ended);
 const soar = (fazer) => {
   if (!fraseTocando()) sintetizar(fazer);
 };

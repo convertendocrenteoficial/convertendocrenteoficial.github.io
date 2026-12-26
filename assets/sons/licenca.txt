@@ -1,0 +1,8 @@
+Som da abertura do Desafio do Dia (desafio-treme.mp3, desafio-abre.mp3, desafio-sai.mp3)
+
+Mixagem própria feita a partir de gravações em domínio público (CC0 1.0, sem exigência de crédito):
+https://creativecommons.org/publicdomain/zero/1.0/
+
+- Kenney (kenney.nl): Impact Sounds e RPG Audio, impactos de metal, trinco, sino e lâmina.
+- Freesound, clipes CC0 do conjunto FSD50K (zenodo.org/records/4060432): corrente e fechadura.
+- SFX Kit by Wyzowl (github.com/wyzowl/sfx-kit): trinco pesado, passagens de ar, grave, brilhos e carta.
