@@ -113,4 +113,5 @@ async function abrirFolha({ lacrado, ensaio, aoFechar }) {
   palco.hidden = false;
   palco.classList.add("dd-sai");
   som.tocar("sai");
+  som.terminar();
 }
