@@ -2,7 +2,7 @@
    IDEA    capa de revista independente: fundo preto, título em serifa de alto contraste, o círculo vermelho do logo
    PICTURE o logo grande com um brilho vermelho atrás; o miolo de maçã na página do Fruto
    COLOUR  preto profundo e grafite; o vermelho do logo em botões e faixas; vermelho claro nos destaques de texto
-   TYPE    Newsreader nos títulos, Inter na leitura e na interface, Grenze Gotisch no nome da marca, Bodoni Moda só no Card para Stories
+   TYPE    Newsreader nos títulos, Inter na leitura e na interface, Grenze Gotisch só em detalhes da marca, Bodoni Moda só no Card para Stories
    LAYOUT  celular primeiro; título, imagem e ação no primeiro olhar; cartões lado a lado do tablet pra cima */
 
 /* =========================================================
@@ -80,8 +80,10 @@ h3{font-size:21px;line-height:1.25;margin-bottom:8px}
 /* cabeçalho */
 .topo{border-bottom:1px solid var(--linha);background:var(--preto);position:relative;z-index:10;padding-top:env(safe-area-inset-top,0px)}
 .topo .wrap{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:64px}
-.marca{display:inline-flex;align-items:center;gap:10px;font:600 23px/1 var(--f-marca);color:var(--texto);text-decoration:none;padding-block:10px}
-.marca img{width:32px;height:32px;flex:none}
+.marca{display:inline-flex;align-items:center;gap:10px;font:600 23px/1 var(--f-texto);letter-spacing:-.02em;color:var(--texto);text-decoration:none;padding-block:10px}
+.marca img{width:32px;height:32px;flex:none;object-fit:contain}
+/* O nome do app é sempre fRuto, mesmo onde o texto vai em maiúsculas */
+.nome-app{text-transform:none!important}
 .marca:hover{color:var(--texto)}
 .menu{display:none}
 .menu a{color:var(--texto);text-decoration:none;font:500 15px/1 var(--f-texto);padding-block:14px}
@@ -194,6 +196,7 @@ html.chega-esquerda main{animation:chega-esquerda .26s cubic-bezier(.22,1,.36,1)
 .som:active{transform:scale(.97)}
 @media (hover:hover){.som:hover{color:var(--vermelho-claro);opacity:1}}
 .som svg{width:14px;height:14px}
+.logo-app{display:block;width:auto;height:160px;margin:0 auto 26px}
 .logo-pequeno{width:clamp(120px,16vw,160px)}
 .acoes{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:8px 28px;margin-top:28px}
 @media (prefers-reduced-motion:no-preference){

@@ -1962,7 +1962,7 @@ function perguntarCofre() {
 
 function montarMarkdown(comCofre) {
   const hoje = new Date().toLocaleDateString("pt-BR");
-  const linhas = [`# Caderno de Fricção · Convertendo Crente`, ``, `${nomeMembro()} · exportado em ${hoje}`, ``];
+  const linhas = [`# Caderno de Fricção · fRuto`, ``, `${nomeMembro()} · exportado em ${hoje}`, ``];
   const grupos = gruposCaderno();
   if (!grupos.size) linhas.push(`_Ainda sem reflexões registradas._`, ``);
   for (const [slug, itens] of grupos) {
@@ -1985,7 +1985,7 @@ function montarImpressao(comCofre) {
   const box = el(
     "div",
     { class: "pf-print" },
-    el("p", { class: "pf-print-kicker", text: "Convertendo Crente" }),
+    el("p", { class: "pf-print-kicker nome-app", text: "fRuto" }),
     el("h1", { text: "Caderno de Fricção" }),
     el("p", { class: "pf-print-meta", text: `${nomeMembro()} · ${new Date().toLocaleDateString("pt-BR")}` })
   );
