@@ -65,7 +65,7 @@ function quebrar(ctx, texto) {
 
 export async function gerarCanvasDesafio(cardTexto) {
   // Na Apple a letra é a SF Pro do próprio aparelho; nos outros, a Inter do site.
-  const [logo] = await Promise.all([carregarLogo(), document.fonts.load('500 43px "Inter"').catch(() => {})]);
+  const [logo] = await Promise.all([carregarLogo(), document.fonts.load('500 48px "Inter"').catch(() => {})]);
   const cv = document.createElement("canvas");
   cv.width = W;
   cv.height = H;
@@ -76,7 +76,7 @@ export async function gerarCanvasDesafio(cardTexto) {
   ctx.textAlign = "center";
   ctx.textBaseline = "alphabetic";
 
-  let px = 43;
+  let px = 48;
   let linhas;
   for (; ; px--) {
     ctx.font = `500 ${px}px ${FONTE}`;
