@@ -32,10 +32,14 @@ const CATEGORIAS: Record<string, { nome: string; tipos: string[]; guia: string; 
   fonte_checagem: { nome: "De Onde Você Tirou Isso?", tipos: ["pegadinha"], factual: true, guia: "leitura lateral, origem de citação famosa mal atribuída ou checagem de um boato atemporal já desmentido (Quote Investigator, agências de checagem). Nada sobre eleições em curso nem sobre pessoa privada." },
 };
 
-const REGRAS = `Escreva em português do Brasil, direto, seco e editorial, tratando quem lê por "você". Sem metáforas, sem clichê, sem emojis.
+const REGRAS = `Escreva em português do Brasil, direto, seco e editorial, tratando quem lê por "você". Sem metáforas, sem clichê. Sem emojis em nenhum campo, com uma exceção: o "card_texto".
 Público adulto; situações do dia a dia. Crentes e não crentes passam pela mesma régua: não presuma que um lado está certo.
 Nunca cite pessoa viva acusando-a de algo, nunca invente estudo, número, autor ou citação.
 "card_texto": de 110 a 190 caracteres, para um fundo preto no Instagram. Provoca sem entregar a resposta.
+Emoji do "card_texto": sempre exatamente 1, colado ao ponto de maior impacto: o primeiro ou o último caractere do texto, nunca no meio.
+ - Precisão: ele fala do objeto, da cena ou da provocação daquele desafio específico e faz parte da mensagem. Se o mesmo emoji servisse para qualquer outro desafio, troque.
+ - Zero clichê: nada de ✨, 🔥, 🚀, 💡 e parecidos, a não ser que a frase trate literalmente daquilo. Não repita emoji entre os itens do lote.
+ - O emoji não pode entregar a resposta nem zombar de crença, pessoa ou grupo.
 Formato de cada item (JSON):
 {"tipo":"pegadinha|dilema|estimativa|duplo_padrao","conceito_chave":"mecanismo em poucas palavras","titulo_curto":"até 40 caracteres","enunciado":"...",
  "etapas": pegadinha/dilema: [{"opcoes":[{"id":"a","texto":"..."},{"id":"b","texto":"..."}]}]  (pegadinha: 2 a 4 opções; dilema: 2 ou 3)
@@ -123,6 +127,14 @@ const opcoes = (v: any, min: number, max: number) => {
 };
 const limpas = (l: { id: string; texto: string }[]) => l.map(({ id, texto }) => ({ id, texto }));
 
+const EMOJI = /\p{Regional_Indicator}{2}|[0-9#*]\uFE0F?\u20E3|(?![©®™])\p{Extended_Pictographic}[\uFE0F\p{Emoji_Modifier}]*(?:\u200D\p{Extended_Pictographic}[\uFE0F\p{Emoji_Modifier}]*)*/gu;
+/** Regra do card: exatamente 1 emoji colorido, no começo ou no fim do texto. */
+export function umEmoji(t: string) {
+  const achados = t.match(EMOJI) || [];
+  const [e] = achados;
+  return achados.length === 1 && /\p{Emoji_Presentation}|\uFE0F|\p{Regional_Indicator}/u.test(e) && (t.startsWith(e) || t.endsWith(e));
+}
+
 /** Confere a estrutura; devolve a linha pronta ou null. */
 export function conferir(x: any, categoria: string) {
   const cat = CATEGORIAS[categoria];
@@ -140,7 +152,8 @@ export function conferir(x: any, categoria: string) {
     revelacao: { conceito: s(rv.conceito, 120), autor_ref: s(rv.autor_ref, 160), explicacao: s(rv.explicacao, 600), fonte_url: null } as Record<string, unknown>,
   };
   if (!base.conceito_chave || !base.titulo_curto || !base.enunciado || !base.revelacao.explicacao) return null;
-  if (base.card_texto.length < 90 || base.card_texto.length > 210) return null;
+  const letras = [...base.card_texto].length; // conta como o banco: um emoji simples vale 1
+  if (letras < 90 || letras > 210 || !umEmoji(base.card_texto)) return null;
 
   if (x.tipo === "estimativa") {
     const c = x.config_estimativa || {};

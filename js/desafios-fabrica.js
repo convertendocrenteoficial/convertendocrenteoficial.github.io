@@ -1,6 +1,6 @@
 // Fábrica de Conteúdo (só admin). O banco e a Edge Function conferem o papel; esta tela só organiza a revisão.
 import { getClient, getState, traduzirErro } from "./auth.js";
-import { CATEGORIAS, FACTUAIS, el, linkHttps, semanaRef } from "./desafios-comum.js";
+import { CATEGORIAS, FACTUAIS, el, linkHttps, semanaRef, umEmoji } from "./desafios-comum.js";
 import { gerarCanvasDesafio } from "./card-desafio.js";
 
 const ERROS = {
@@ -98,7 +98,9 @@ function revisao(d, recarregar) {
         previa.replaceChildren(el("p", { class: "ds-nota", text: "Não deu para gerar o card agora. Tente de novo em instantes." }));
       }
     };
-    const contaCard = el("small", { class: "ds-nota", text: `${x.card_texto.length} caracteres (de 90 a 210)` });
+    const tamanho = (t) => [...t.trim()].length; // conta como o banco: um emoji simples vale 1
+    const conta = (t) => `${tamanho(t)} caracteres (de 90 a 210) · ${umEmoji(t) ? "1 emoji, certo" : "falta deixar 1 emoji só, no começo ou no fim"}`;
+    const contaCard = el("small", { class: "ds-nota", text: conta(x.card_texto) });
     const aviso = el("p", { class: "ds-nota", role: "status" });
     const campos = [
       campo("Título", x.titulo_curto, (v) => (x.titulo_curto = v)),
@@ -131,7 +133,7 @@ function revisao(d, recarregar) {
       abrir,
       campo("Texto do card", x.card_texto, (v) => {
         x.card_texto = v;
-        contaCard.textContent = `${v.length} caracteres (de 90 a 210)`;
+        contaCard.textContent = conta(v);
         clearTimeout(timer);
         timer = setTimeout(pintar, 400);
       }, { linhas: 3 }),
@@ -147,7 +149,9 @@ function revisao(d, recarregar) {
 
     async function gravar(status, bt) {
       if (status === "aprovado") {
-        if (x.card_texto.trim().length < 90 || x.card_texto.length > 210) return void (aviso.textContent = "O texto do card precisa ter de 90 a 210 caracteres.");
+        x.card_texto = x.card_texto.trim();
+        if (tamanho(x.card_texto) < 90 || tamanho(x.card_texto) > 210) return void (aviso.textContent = "O texto do card precisa ter de 90 a 210 caracteres.");
+        if (!umEmoji(x.card_texto)) return void (aviso.textContent = "O texto do card precisa ter exatamente 1 emoji, no começo ou no fim.");
         if (FACTUAIS.includes(x.categoria) && !linkHttps(x.revelacao.fonte_url)) return void (aviso.textContent = "Item factual: cole o link da fonte (https://) depois de conferir.");
         if (x.modo_entrega === "semanal" && !/^\d{4}-W\d{2}$/.test(x.semana_ref || "")) return void (aviso.textContent = `Preencha a semana, por exemplo ${semanaRef()}.`);
         if (x.tipo === "estimativa" && !["valor_real", "tolerancia", "min", "max"].every((k) => Number.isFinite(x.config_estimativa[k]))) return void (aviso.textContent = "Preencha os números da estimativa.");
