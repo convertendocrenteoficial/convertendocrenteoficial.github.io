@@ -1,7 +1,7 @@
 // Abertura do app: o vídeo do fRuto em tela cheia.
 // No navegador, toca quando a pessoa chega por um link de fora (Instagram, WhatsApp, endereço digitado).
-// No app instalado, toca toda vez que o app é aberto pelo ícone. O iPhone quase sempre só "acorda" o app
-// que estava em segundo plano, sem carregar a página de novo: por isso a volta para a tela também conta.
+// No app instalado, toca ao abrir o app fechado e na volta depois de 5 minutos fora. O iPhone quase sempre só
+// "acorda" o app que estava em segundo plano, sem carregar a página de novo: por isso a volta também conta.
 // Não toca ao trocar de página dentro do site nem no retorno do login.
 // Carregado no <head>, antes de pintar a página. window.fRutoAbertura avisa quando a primeira terminou.
 (() => {
@@ -11,6 +11,7 @@
   const PARADA = "/abertura-fruto-parada.webp"; // para quem pediu menos movimento
   const calmo = matchMedia("(prefers-reduced-motion: reduce)").matches;
   const instalado = navigator.standalone === true || matchMedia("(display-mode: standalone)").matches;
+  const FORA = 5 * 60 * 1000; // tempo fora do app para a abertura tocar de novo (escolha do vivek)
   let aberta = false;
 
   function abrir() {
@@ -118,11 +119,11 @@
     /\/anamnese\.html$/.test(location.pathname) ||
     document.querySelector("dialog[open],.tour-balao,.nz-revela,.sf-festa") ||
     (document.activeElement?.matches("input,textarea,[contenteditable]") && (document.activeElement.value || document.activeElement.textContent));
-  let saiu = false;
+  let saiuEm = 0;
   document.addEventListener("visibilitychange", () => {
-    if (document.visibilityState === "hidden") { saiu = !aberta; return; }
-    if (!saiu) return;
-    saiu = false;
-    if (!aberta && !ocupado()) abrir();
+    if (document.visibilityState === "hidden") { saiuEm = Date.now(); return; }
+    const fora = saiuEm ? Date.now() - saiuEm : 0;
+    saiuEm = 0;
+    if (fora >= FORA && !aberta && !ocupado()) abrir();
   });
 })();
