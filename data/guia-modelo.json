@@ -1,0 +1,94 @@
+{
+  "versao": 1,
+  "slug": "guia-modelo",
+  "titulo": "[Título do guia]",
+  "subtitulo": "[Subtítulo]",
+  "resumoCartao": "[Uma frase para o cartão da Biblioteca]",
+  "obras": [
+    { "id": "obra-1", "papel": "principal", "titulo": "[Livro principal]", "autor": "[Autor]", "ano": "[Ano]", "edicao": "[Edição usada nas páginas]" },
+    { "id": "obra-2", "papel": "comparada", "titulo": "[Livro comparado]", "autor": "[Autor]", "ano": "[Ano]" }
+  ],
+  "ciclo": "[Ciclo]",
+  "tempo": { "essencial": [15, 20], "completo": [30, 40] },
+  "criteriosAlvo": ["suficiencia", "forca_inferencial"],
+  "audiobook": {
+    "faixas": [
+      { "id": "f1", "titulo": "[Faixa 1]", "audioUrl": null, "aba": "resumo" },
+      { "id": "f2", "titulo": "[Faixa 2]", "audioUrl": null, "aba": "eixos" }
+    ]
+  },
+  "abas": {
+    "resumo": {
+      "minutos": 3,
+      "regrasHonestidade": ["[Regra 1]", "[Regra 2]", "[Regra 3]"],
+      "comoUsar": ["[Como usar o guia]"],
+      "paragrafos": ["[Resumo do livro]"],
+      "tese": "[Tese central]"
+    },
+    "eixos": {
+      "minutos": 6,
+      "itens": [
+        {
+          "id": "eixo-1",
+          "titulo": "[Eixo 1]",
+          "tese": "[O que o autor afirma]",
+          "mecanismosDeProva": ["[Em que ele se apoia]"],
+          "aplicacaoPratica": "[Leitura atual]",
+          "citacoes": [{ "trecho": "[Trecho curto]", "obraId": "obra-1", "pagina": "[p.]" }],
+          "paraAprofundar": ["[Conteúdo recolhido]"]
+        }
+      ]
+    },
+    "friccao": {
+      "minutos": 3,
+      "criterios": [
+        { "criterio": "clareza", "pergunta": "[Pergunta]", "avaliacao": "[Avaliação]", "limite": "[Limite]" }
+      ],
+      "pausas": [{ "id": "p1", "pergunta": "[Pergunta de fricção]" }]
+    },
+    "disputas": {
+      "minutos": 2,
+      "itens": [
+        {
+          "id": "d1",
+          "questao": "[Questão disputada]",
+          "posicoes": [
+            { "quem": "[Autor A]", "argumento": "[Argumento]", "fonteId": "r1" },
+            { "quem": "[Autor B]", "argumento": "[Objeção]" }
+          ],
+          "emAberto": "[O que segue em aberto]"
+        }
+      ]
+    },
+    "gancho": {
+      "minutos": 1,
+      "paragrafos": ["[Gancho para o debate]"],
+      "storyCards": ["[Frase do Card Preto, de 90 a 210 letras, com exatamente um emoji no começo ou no fim do texto inteiro] 📖"],
+      "desafiosRelacionados": []
+    },
+    "espelho": {
+      "minutos": 2,
+      "lentes": [{ "id": "l1", "titulo": "[Lente 1]", "texto": "[Texto]", "pergunta": "[Pergunta]" }]
+    },
+    "exercicio": {
+      "minutos": 2,
+      "itens": [{ "id": "e1", "titulo": "[Exercício 1]", "enunciado": "[Enunciado]", "dica": "[Dica]", "minimoLetras": 40 }]
+    },
+    "fontes": {
+      "minutos": 1,
+      "notaMetodologica": { "versao": "[Versão CC-MET]", "texto": ["[Nota adaptada a livros]"] },
+      "referencias": [{ "id": "r1", "texto": "[Referência completa]" }],
+      "glossario": [{ "termo": "[Termo]", "definicao": "[Definição]", "eixoId": "eixo-1" }],
+      "indice": [{ "assunto": "[Assunto]", "eixoIds": ["eixo-1"], "aba": "eixos" }]
+    }
+  },
+  "microcalibracao": {
+    "inicial": { "pergunta": "[Pergunta antes de ler]", "opcoes": [{ "id": "a", "texto": "[Opção A]" }, { "id": "b", "texto": "[Opção B]" }] },
+    "final": {
+      "pergunta": "[Pergunta depois de ler]",
+      "opcoes": [{ "id": "a", "texto": "[Opção A]" }, { "id": "b", "texto": "[Opção B]" }],
+      "devolutiva": "[Devolutiva]"
+    }
+  },
+  "mural": { "perguntas": ["[Pergunta de discussão 1]", "[Pergunta de discussão 2]"] }
+}

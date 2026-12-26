@@ -30,6 +30,9 @@ import { SCRIPT_CHECKPOINTS, CHAVES_CHECKPOINT, metaDoLeitor, montarSync, progre
 import { registrarEvento, marcoDeDebate, marcoMicro, sincronizarJornada, gamificacaoDisponivel, SEMENTES_DO_CHECKPOINT } from "./telemetria.js";
 import { montarDestaquesMesa, montarPautas, montarPainelAdmin } from "./gamificacao.js";
 import { abrirMapa, abrirTour, agendarTour, ligarComo, tourPedido, tourVisto } from "./tour-onboarding.js";
+import { conferirGuia, ehGuia } from "./guia-esquema.js";
+import { lidasDe, montarGuia } from "./guia-leitor.js";
+import { abrirGuiaAdmin, guiaModelo } from "./guia-admin.js";
 import { modoSoTour, sairDoModo } from "./modo-membro-novo.js";
 
 // As duas dinâmicas de debate das Análises, cada uma com a sua cor (css/biblioteca.css).
@@ -66,6 +69,7 @@ let filtroTurma = "todas";
 let filtroCategoria = "todas";
 let filtroGuia = "todas";
 let buscaGuia = "";
+const progressoGuias = new Map(); // slug -> protocolo_passos do guia
 let leitorEl = null;
 
 /* ===================== UTILITÁRIOS ===================== */
@@ -174,6 +178,7 @@ function ensureLeitor() {
   dialog.addEventListener("close", () => {
     limparLeitor();
     pintarSelosDeSemente();
+    if (guiasCache.some((g) => g.catalogo)) renderGuias(); // a barra de leitura do cartão
   });
   document.body.appendChild(dialog);
   leitorEl = dialog;
@@ -182,6 +187,10 @@ function ensureLeitor() {
 }
 
 function limparLeitor() {
+  const guia = guiaCtl;
+  guiaCtl = null;
+  guiaSlug = null;
+  guia?.destruir();
   ponte = null;
   clearTimeout(timerLeitura);
   syncCtl?.destruir();
@@ -229,6 +238,7 @@ function aplicarTemaLeitor(tema, { avisarFrame = true } = {}) {
   const frame = avisarFrame ? ponte?.frame : null;
   const trocar = () => {
     leitorEl?.classList.toggle("leitor-papel", papel);
+    guiaCtl?.modo(papel);
     if (frame?.contentWindow) frame.contentWindow.postMessage({ cc: "site", tipo: "tema", tema }, "*");
   };
   clearTimeout(trocaTema);
@@ -403,7 +413,7 @@ function vigiarLeitura(slug) {
   let restante = 180000;
   let desde = Date.now();
   const passo = () => {
-    if (!leitorEl?.open || ponte?.slug !== slug) return;
+    if (!leitorEl?.open || (ponte?.slug || guiaSlug) !== slug) return;
     if (document.hidden) {
       desde = Date.now();
       timerLeitura = setTimeout(passo, 5000);
@@ -437,8 +447,61 @@ function noSync(fn) {
   else if (pendentesSync.length < 20) pendentesSync.push(fn);
 }
 
+/* ---------- Guia do motor (js/guia-leitor.js): o JSON só é baixado ao abrir ---------- */
+let guiaCtl = null;
+let guiaSlug = null; // slug do guia aberto agora
+async function abrirDoMotor(item, { guia = null, ensaio = false } = {}) {
+  const dialog = ensureLeitor();
+  limparLeitor();
+  const parte = (nome) => dialog.querySelector(`[data-${nome}]`);
+  const corpo = parte("leitor-corpo");
+  const slug = item.slug;
+  guiaSlug = slug;
+  const pedido = {}; // abrir de novo o mesmo guia descarta o pedido anterior
+  abrirDoMotor.pedido = pedido;
+  const vale = () => dialog.open && guiaSlug === slug && abrirDoMotor.pedido === pedido;
+  dialog.querySelector("#leitor-titulo").textContent = item.titulo;
+  corpo.replaceChildren(el("p", { class: "leitor-msg", text: "Carregando o guia…" }));
+  if (!dialog.open) dialog.showModal();
+  try {
+    if (!guia) {
+      const { data, error } = await getClient().from("conteudos").select("guia:conteudo_json->guia").eq("slug", slug).maybeSingle();
+      if (error) throw error;
+      guia = data?.guia;
+      if (!guia || conferirGuia(guia).length) throw new Error("Este guia ainda não tem conteúdo completo.");
+    }
+    if (!vale()) return;
+    const ctl = await montarGuia({
+      corpo,
+      sync: parte("sync"),
+      micro: parte("micro"),
+      guia,
+      ensaio,
+      papel: temaLeitor() === "papel",
+      lerCaixas: () => lerCaderno(slug),
+      salvarCaixa: (caixa, lente, texto) => salvarCaderno(slug, caixa, lente, texto),
+      enderecoDe: async (f) => linkSeguro(f.audioUrl) || urlAssinada(resolverStorage(f.audioPath), 6 * 3600),
+      aoProgresso: (passos) => !ensaio && progressoGuias.set(slug, passos),
+      aoAbrirMicro: () => muralCtl?.fechar(),
+      vale,
+    });
+    if (!ctl) return;
+    guiaCtl = ctl;
+    guiaCtl.modo(temaLeitor() === "papel"); // se o tema mudou enquanto carregava
+    if (ensaio) return;
+    microCtl = ctl.micro;
+    vigiarLeitura(slug);
+    montarMuralDo(item);
+    if (guia.mural.perguntas.length) muralCtl?.questoes(guia.mural.perguntas, "Perguntas para o debate");
+  } catch (err) {
+    if (vale()) corpo.replaceChildren(el("p", { class: "leitor-msg", text: err?.message?.startsWith("Este guia") ? err.message : traduzirErro(err) }));
+  }
+}
+const previaDoGuia = (guia) => abrirDoMotor({ slug: guia.slug, titulo: guia.titulo }, { guia, ensaio: true });
+
 // tipo: "principal" (HTML/texto/arquivo do item), "pdf" ou "audio"
 async function abrirItem(item, tipo = "principal") {
+  if (item.catalogo) return abrirDoMotor(item);
   const dialog = ensureLeitor();
   const corpo = dialog.querySelector("[data-leitor-corpo]");
   const titulo = String(item.titulo || item.livro || "Conteúdo").trim();
@@ -916,7 +979,7 @@ let conteudosPromise = null;
 function buscarConteudos() {
   if (conteudosPromise) return conteudosPromise;
   conteudosPromise = (async () => {
-    const { data, error } = await getClient().from("conteudos").select("*").eq("publicado", true).order("ordem", { ascending: true });
+    const { data, error } = await getClient().from("conteudos").select("*").eq("publicado", true).neq("tipo", "guia_leitura_ficcao").order("ordem", { ascending: true });
     if (error) {
       if (!ehTabelaAusente(error)) console.warn("[membros] conteudos:", error.message);
       return [];
@@ -924,6 +987,29 @@ function buscarConteudos() {
     return (data || []).map(normalizarConteudo);
   })();
   return conteudosPromise;
+}
+
+// Guias: a lista baixa só os dados do cartão (conteudo_json.catalogo); o guia inteiro vem ao abrir.
+// Guia antigo, sem catálogo, continua vindo completo. Rascunho só chega para a administração (RLS).
+async function buscarGuias() {
+  const client = getClient();
+  const colunas = "id,slug,titulo,tipo,turma,youtube_id,audio_url,pdf_url,publicado,ordem,created_at,catalogo:conteudo_json->catalogo";
+  const { data, error } = await client.from("conteudos").select(colunas).eq("tipo", "guia_leitura_ficcao").order("ordem", { ascending: true }).order("created_at", { ascending: false });
+  if (error) {
+    if (!ehTabelaAusente(error)) console.warn("[membros] guias:", error.message);
+    return [];
+  }
+  const semCatalogo = data.filter((c) => !c.catalogo && c.publicado).map((c) => c.id);
+  const antigos = semCatalogo.length ? await client.from("conteudos").select("*").in("id", semCatalogo) : { data: [] };
+  const completo = new Map((antigos.data || []).map((c) => [c.id, c]));
+  return data
+    .map((c) => (c.catalogo ? { ...normalizarConteudo(c), catalogo: c.catalogo } : completo.has(c.id) ? normalizarConteudo(completo.get(c.id)) : null))
+    .filter(Boolean);
+}
+async function lerProgressoGuias() {
+  const uid = getState().user?.id;
+  const { data } = await getClient().from("progresso_conteudos").select("conteudo_slug,protocolo_passos").eq("user_id", uid);
+  for (const l of data || []) if (ehGuia(l.conteudo_slug)) progressoGuias.set(l.conteudo_slug, l.protocolo_passos);
 }
 
 // Converte uma linha de public.conteudos para o mesmo formato das tabelas antigas.
@@ -1007,8 +1093,9 @@ function categoriaGuia(g) {
   return t.charAt(0).toUpperCase() + t.slice(1);
 }
 const semAcento = (t) => String(t || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
-const tituloGuia = (g) => String(g.livro || g.titulo || "Guia");
-const autorGuia = (g) => [g.autor, g.livro && g.titulo && g.titulo !== g.livro ? g.titulo : ""].filter(Boolean).join(" · ");
+const tituloGuia = (g) => String((!g.catalogo && g.livro) || g.titulo || "Guia");
+const obraTxt = (o) => [o.titulo, o.autor].filter(Boolean).join(", ");
+const autorGuia = (g) => g.catalogo ? [g.catalogo.obraPrincipal, ...g.catalogo.obrasComparadas].map(obraTxt).join(" · ") : [g.autor, g.livro && g.titulo && g.titulo !== g.livro ? g.titulo : ""].filter(Boolean).join(" · ");
 
 async function carregarGuias() {
   if (!elListaGuias) return;
@@ -1016,8 +1103,8 @@ async function carregarGuias() {
   const client = getClient();
   let res = await client.from("conteudos_guias").select("*").order("ordem", { ascending: true });
   if (res.error) res = await client.from("conteudos_guias").select("*");
-  const doSite = await buscarConteudos();
-  const novos = doSite.filter((c) => c.tipo === "guia_leitura_ficcao" || c.categoria === CATEGORIA_GUIA);
+  const [doSite, doMotor] = await Promise.all([buscarConteudos(), buscarGuias(), lerProgressoGuias()]);
+  const novos = [...doMotor, ...doSite.filter((c) => c.categoria === CATEGORIA_GUIA)];
   if (res.error && !novos.length) {
     elListaGuias.replaceChildren(vazio(traduzirErro(res.error)));
     return;
@@ -1025,7 +1112,8 @@ async function carregarGuias() {
   guiasCache = [...novos, ...(res.error ? [] : (res.data || []).filter((g) => g.publicado !== false))];
   filtroGuia = "todas";
   buscaGuia = "";
-  pintarConta("guias", guiasCache.length);
+  pintarConta("guias", guiasCache.filter((g) => g.publicado !== false).length);
+  pintarAdminGuias();
   renderFiltrosGuias();
   renderGuias();
   abrirPendente(guiasCache, "guias");
@@ -1063,6 +1151,69 @@ function renderGuias() {
   elListaGuias.replaceChildren(...(lista.length ? lista.map((g, i) => cardGuia(g, Math.min(i, 10))) : [cardVazio("Nenhum guia encontrado.", "tom-guia")]));
 }
 
+// Só admin: cadastrar um guia pelo JSON e ver o exemplo como o membro vê.
+const abrirAdminGuias = () => abrirGuiaAdmin({ guias: guiasCache.filter((g) => g.catalogo), previa: previaDoGuia, aoMudar: carregarGuias });
+async function abrirExemploDeGuia() {
+  try {
+    previaDoGuia(await guiaModelo());
+  } catch (err) {
+    console.warn("[guia]", err);
+  }
+}
+function pintarAdminGuias() {
+  const caixa = $("[data-admin-guias]");
+  if (!caixa) return;
+  const admin = getState().role === "admin";
+  caixa.hidden = !admin;
+  caixa.replaceChildren(
+    ...(admin
+      ? [
+          el("button", { type: "button", class: "bib-bt bib-indigo", onClick: abrirAdminGuias }, "Adicionar ou editar guia"),
+          el("button", { type: "button", class: "bib-bt", onClick: abrirExemploDeGuia }, "Ver exemplo"),
+        ]
+      : [])
+  );
+}
+
+const minutosTxt = ([a, b]) => `${a}–${b} min`;
+function cardGuiaDoMotor(g, i) {
+  const c = g.catalogo;
+  const { faixasProntas: prontas, faixasTotal: faixas, duracaoSeg } = c.audio;
+  const lidas = lidasDe(progressoGuias.get(g.slug));
+  const pct = Math.round((lidas / 8) * 100);
+  const bt = botaoAbrir(lidas === 8 ? "Reler o guia" : lidas ? "Continuar o guia" : "Abrir Guia", g, "principal", "bib-indigo");
+  bt.append(setaTxt("→"));
+  const audio = prontas ? ["Audiobook", duracaoSeg ? `${Math.max(1, Math.round(duracaoSeg / 60))} min` : "", prontas < faixas ? `${prontas} de ${faixas} faixas` : ""].filter(Boolean).join(" · ") : "Áudio em produção";
+  const card = el(
+    "article",
+    { class: "bib-card bib-guia tom-guia bib-entra", style: `--i:${i}` },
+    el(
+      "div",
+      { class: "bib-card-topo" },
+      el("p", { class: "bib-tag", text: g.publicado ? "Leitura e Fricção" : "Rascunho" }),
+      faixas ? el("p", { class: `bib-fone${prontas ? "" : " bib-fone-breve"}` }, el("span", { "aria-hidden": "true", text: "🎧 " }), audio) : null
+    ),
+    el(
+      "div",
+      { class: "bib-card-txt" },
+      el("h3", { text: g.titulo }),
+      el("p", { class: "bib-autor", text: obraTxt(c.obraPrincipal) }),
+      c.obrasComparadas.length ? el("p", { class: "bib-meta", text: `Em comparação com ${c.obrasComparadas.map(obraTxt).join(" · ")}` }) : null,
+      el("p", { class: "bib-resumo", text: c.resumoCartao }),
+      el("p", { class: "bib-meta", text: [`Essencial ${minutosTxt(c.tempo.essencial)}`, `Completo ${minutosTxt(c.tempo.completo)}`, c.ciclo].filter(Boolean).join(" · ") })
+    ),
+    el(
+      "div",
+      { class: "bib-lido", role: "progressbar", "aria-label": "Progresso da leitura", "aria-valuemin": "0", "aria-valuemax": "100", "aria-valuenow": String(pct) },
+      el("span", { class: "bib-lido-barra" }, el("i", { style: `width:${pct}%` })),
+      el("small", { text: `${lidas} de 8` })
+    ),
+    el("div", { class: "bib-card-pe" }, bt)
+  );
+  tornarClicavel(card, bt);
+  return card;
+}
+
 // Player do audiobook dentro do card: nada é baixado até a pessoa tocar em "Ouvir Audiobook".
 function audiobook(g) {
   const url = linkSeguro(g.audio_url);
@@ -1085,6 +1236,7 @@ function audiobook(g) {
 }
 
 function cardGuia(g, i) {
+  if (g.catalogo) return cardGuiaDoMotor(g, i);
   const audio = audiobook(g);
   const pdfUrl = linkSeguro(g.pdf_url);
   const link = linkSeguro(g.link_url);
@@ -1337,13 +1489,21 @@ async function atualizarTudo(st, { forcar = false } = {}) {
   mostrar({ hub: true });
   selecionarAba(abaAtiva, { atualizarHash: false });
   carregarAnalises();
-  carregarGuias();
+  const carregouGuias = carregarGuias();
   carregarGamificacao();
   // Só admin: conteudos.html?fabrica=1 (atalho do menu) abre a Fábrica de Conteúdo.
   // O endereço volta ao normal em seguida, para o atalho funcionar de novo e recarregar não reabrir.
   if (st.role === "admin" && new URLSearchParams(location.search).get("fabrica") === "1") {
     history.replaceState(null, "", `${location.pathname}#desafios`);
     abrirFabrica();
+  }
+  // Só admin: conteudos.html?guia=exemplo ou ?guia=novo (botões do Meu Perfil).
+  const pedeGuia = st.role === "admin" && new URLSearchParams(location.search).get("guia");
+  if (pedeGuia) {
+    history.replaceState(null, "", `${location.pathname}#guias`);
+    selecionarAba("guias");
+    if (pedeGuia === "novo") carregouGuias.then(abrirAdminGuias);
+    else abrirExemploDeGuia();
   }
   if (st.role === "admin") contarPedidos().then((n) => n !== null && pintarPendencias(n));
   if (mostrarTour) agendarTour(() => tourIntro(falta));
@@ -1366,7 +1526,7 @@ async function carregarGamificacao() {
   carregarSementes();
   // Leva para o banco o progresso local da PR A (uma vez por aba). Falha em silêncio sem a migration.
   sincronizarJornada().then(pintarSelosDeSemente); // os marcos de outro aparelho chegam aqui
-  const cs = await buscarConteudos();
+  const cs = (await Promise.all([buscarConteudos(), buscarGuias()])).flat();
   const tituloDe = (s) => cs.find((c) => c.slug === s)?.titulo || s;
   await Promise.all([montarDestaquesMesa(elDestaques, { tituloDe }), montarPautas(elPautas, { turmaDe: (id) => (acesso?.liberadas?.size > 1 ? nomeTurma(id) : "") })]);
   if (irParaPautas && elPautas && !elPautas.hidden) {

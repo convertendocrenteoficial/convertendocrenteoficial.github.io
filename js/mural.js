@@ -480,9 +480,9 @@ export function montarMural(caixa, { slug, turmaId, aoAbrir }) {
   return {
     fechar: () => abrirFechar(false),
     // Chips clicáveis com as questões em aberto do documento: a contribuição parte de uma delas.
-    questoes(itens) {
+    questoes(itens, rotulo = "O que permanece em aberto") {
       questoes.replaceChildren(
-        el("p", { class: "mural-questoes-rot", text: "O que permanece em aberto" }),
+        el("p", { class: "mural-questoes-rot", text: rotulo }),
         el(
           "div",
           { class: "mural-chips", role: "group", "aria-label": "Questões em aberto" },

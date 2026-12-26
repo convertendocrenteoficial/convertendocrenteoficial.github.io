@@ -103,15 +103,15 @@ export async function gerarCanvasDesafio(cardTexto) {
 
 const paraBlob = (cv) => new Promise((ok) => cv.toBlob(ok, "image/png"));
 
-/** Janela com a prévia, Compartilhar e Baixar. */
-export async function abrirCardDesafio(cardTexto, registrar = () => {}) {
+/** Janela com a prévia, Compartilhar e Baixar. Os Guias usam a mesma janela, com o aviso e o arquivo deles. */
+export async function abrirCardDesafio(cardTexto, registrar = () => {}, { nota = "Só o texto do desafio: sem o seu nome, sem a sua resposta e sem o gabarito.", arquivo: nomeArquivo = "fRuto-desafio.png" } = {}) {
   const dlg = document.createElement("dialog");
   dlg.className = "ds-card";
   dlg.setAttribute("aria-labelledby", "ds-card-t");
   dlg.innerHTML = `
     <div class="ds-card-caixa">
       <h2 id="ds-card-t">Card para Stories</h2>
-      <p class="ds-nota">Só o texto do desafio: sem o seu nome, sem a sua resposta e sem o gabarito.</p>
+      <p class="ds-nota" data-nota></p>
       <div class="ds-card-previa" data-previa><p>Preparando o card…</p></div>
       <div class="ds-acoes">
         <button type="button" class="ds-bt ds-bt-forte" data-share hidden>Compartilhar</button>
@@ -120,6 +120,7 @@ export async function abrirCardDesafio(cardTexto, registrar = () => {}) {
       </div>
       <p class="ds-nota" data-msg role="status"></p>
     </div>`;
+  dlg.querySelector("[data-nota]").textContent = nota;
   document.body.append(dlg);
   let url = "";
   dlg.addEventListener("close", () => {
@@ -142,10 +143,10 @@ export async function abrirCardDesafio(cardTexto, registrar = () => {}) {
     dlg.querySelector("[data-previa]").replaceChildren(img);
     const baixar = dlg.querySelector("[data-baixar]");
     baixar.href = url;
-    baixar.download = "fRuto-desafio.png";
+    baixar.download = nomeArquivo;
     baixar.hidden = false;
     baixar.addEventListener("click", () => registrar("baixado"));
-    const arquivo = new File([blob], "fRuto-desafio.png", { type: "image/png" });
+    const arquivo = new File([blob], nomeArquivo, { type: "image/png" });
     if (navigator.canShare?.({ files: [arquivo] })) {
       const share = dlg.querySelector("[data-share]");
       share.hidden = false;

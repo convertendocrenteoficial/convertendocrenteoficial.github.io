@@ -21,6 +21,8 @@ import {
 import { tocar, botaoSom } from "./sons.js";
 import { somBento, somAba, somAcao, somConquista } from "./ui-sons.js";
 import { criarBoneco, abrirRevelacao, abrirVideoFrase } from "./boneco-nietzsche.js";
+import { ehGuia } from "./guia-esquema.js";
+import { limparAudioDosGuias } from "./guia-audio.js";
 import { progressoDaConta, limparProgresso } from "./leitor-percurso.js";
 import { criarTrilha } from "./trilha-estagios.js";
 import { molduraPlanta, carregarPlanta, esquecerPlanta } from "./planta-perfil.js";
@@ -97,6 +99,7 @@ const TRACO_SELO = {
 
 let usuario, perfil, ciclo, sensiveis, progresso;
 let protocolos = []; // protocolo do Cofre de cada ciclo (progresso_conteudos, um registro por ciclo)
+let slugsDeGuia = []; // guias com leitura começada (progresso_conteudos)
 let caderno = []; // linhas de caderno_friccao (só do próprio membro)
 let calibracao = null; // microcalibração mais recente (calibracoes)
 let calibracoes = []; // todas as microcalibrações do membro (só para a Cadência)
@@ -1201,7 +1204,7 @@ function cardIndicadores() {
   const prog = progressoDaConta();
   const reflexoesPor = new Map();
   for (const r of caderno) {
-    if (!String(r.texto || "").trim() || foraDosDebates(r.conteudo_slug)) continue;
+    if (!String(r.texto || "").trim() || foraDosDebates(r.conteudo_slug) || ehGuia(r.conteudo_slug)) continue;
     reflexoesPor.set(r.conteudo_slug, (reflexoesPor.get(r.conteudo_slug) || 0) + 1);
   }
   const slugs = [...new Set([...Object.keys(prog), ...reflexoesPor.keys()])];
@@ -1886,7 +1889,7 @@ function desenharCaderno(c) {
           el(
             "section",
             { class: "pf-caderno-grupo", "aria-label": tituloDe(slug) },
-            el("div", { class: "pf-caderno-grupo-topo" }, el("h4", { text: tituloDe(slug) }), foraDosDebates(slug) ? null : el("a", { class: "link-seta", href: `conteudos.html#ler=${encodeURIComponent(slug)}`, text: "Voltar ao debate" })),
+            el("div", { class: "pf-caderno-grupo-topo" }, el("h4", { text: tituloDe(slug) }), foraDosDebates(slug) ? null : el("a", { class: "link-seta", href: `conteudos.html#ler=${encodeURIComponent(slug)}`, text: ehGuia(slug) ? "Voltar ao guia" : "Voltar ao debate" })),
             el(
               "ol",
               { class: "pf-linha-tempo" },
@@ -2284,6 +2287,22 @@ function cardDesafiosAdmin() {
   );
 }
 
+// Só admin: o Guia como o membro vê (o exemplo não grava nada) e a porta para cadastrar um livro.
+function cardGuiasAdmin() {
+  return card(
+    "pf-novo",
+    el("p", { class: "pf-rotulo", text: "Administrador" }),
+    el("h3", { text: "Guias" }),
+    el("p", { text: "Abra o exemplo para ver o leitor como o membro vê: nada é gravado. Para um livro novo, cole o JSON dele." }),
+    el(
+      "div",
+      { style: "display:flex;flex-wrap:wrap;gap:10px" },
+      el("a", { class: "an-btn-2", href: "conteudos.html?guia=exemplo", text: "Ver exemplo de guia" }),
+      el("a", { class: "an-btn-2", href: "conteudos.html?guia=novo", text: "Adicionar ou editar guia" })
+    )
+  );
+}
+
 // Só admin: percorre o primeiro acesso de um membro, do tour à Lente, sem tocar em dado real (js/modo-membro-novo.js).
 function cardMembroNovo() {
   document.querySelector("dialog.pf-dialog-novo")?.remove();
@@ -2444,6 +2463,7 @@ function rodapeLgpd() {
       client.from("planta_praticas").delete().eq("user_id", usuario.id),
       client.from("desafios_respostas").delete().eq("user_id", usuario.id),
       client.from("desafios_atribuicoes").delete().eq("user_id", usuario.id),
+      ...slugsDeGuia.map((s) => client.from("progresso_conteudos").delete().eq("user_id", usuario.id).eq("conteudo_slug", s)),
     ]);
     const semTabela = (e) => ["42P01", "PGRST202", "PGRST205"].includes(String(e?.code || "")) || /could not find the (table|function)|does not exist/i.test(String(e?.message || ""));
     const jErro = jornadaRes.map((r) => r.error).find((e) => e && !semTabela(e)) || null;
@@ -2457,6 +2477,7 @@ function rodapeLgpd() {
         localStorage.removeItem(CHAVE_COFRE_VISTO());
         sessionStorage.removeItem("cc-jornada-enviados");
       } catch (_) {}
+      limparAudioDosGuias();
       limparProgresso(); // senão os marcos deste aparelho voltariam ao banco na próxima visita
       await atualizarEstagio(true);
     }
@@ -2520,7 +2541,7 @@ function montarDossie() {
     montarAbas(),
     painel(
       "lente",
-      ...(ehAdmin() ? [cardDesafiosAdmin()] : []),
+      ...(ehAdmin() ? [cardDesafiosAdmin(), cardGuiasAdmin()] : []),
       cardProximoPasso(),
       ...[faixaPartida()].filter(Boolean),
       detalhes,
@@ -2592,11 +2613,13 @@ document.addEventListener("click", (e) => {
   perfil = p.data;
   ciclo = c.data;
   sensiveis = s.data;
+  slugsDeGuia = (g.data || []).map((x) => x.conteudo_slug).filter(ehGuia);
   protocolos = (g.data || []).filter((x) => /^cofre-ciclo-\d+$/.test(x.conteudo_slug));
   progresso = protocolos.find((x) => x.conteudo_slug === slugCofre(perfil?.anamnese_ciclo_atual || 1)) || null;
   caderno = k.error ? [] : k.data || [];
   calibracoes = cb.error ? [] : cb.data || [];
-  calibracao = calibracoes[0] || null;
+  // A do guia não tem os cinco critérios: fica fora da Lente e da régua, para não esconder a última do debate.
+  calibracao = calibracoes.find((c) => !ehGuia(c.conteudo_slug)) || null;
   meusPosts = mp.error ? [] : mp.data || [];
   ciclosRows = lc.error ? [] : lc.data || [];
   lentesCiclos = ciclosRows.map((x) => x.lente_slug).filter(Boolean);
