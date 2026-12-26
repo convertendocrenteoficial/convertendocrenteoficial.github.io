@@ -2,16 +2,16 @@
 // Páginas, CSS, JS, conteudos.json e imagens: sempre buscados na internet primeiro (atualização aparece na hora);
 // a cópia guardada só é usada quando a pessoa está sem conexão.
 // Fontes ficam guardadas para abrir rápido e funcionar offline.
-// Vídeos, áudios, PDFs e zips passam direto, sem cache (não atrapalha o play nem o avanço do vídeo).
+// Vídeos, áudios, PDFs e zips passam direto, sem cache (não atrapalha o play nem o avanço do vídeo), menos o vídeo da abertura.
 // Área de Membros: chamadas ao Supabase (login, dados, arquivos com link assinado) NUNCA passam pelo cache:
 // vão sempre direto para a internet, para o app instalado não guardar sessão nem conteúdo depois de "Sair".
 // Para forçar a limpeza do cache em todo mundo, troque o número da VERSAO.
-const VERSAO = "v99";
+const VERSAO = "v100";
 const CACHE_PAGINAS = "fruto-paginas-" + VERSAO;
 const CACHE_ARQUIVOS = "fruto-arquivos-" + VERSAO;
 
 const ESSENCIAIS = [
-  "/", "/index.html", "/style.css", "/navegacao.js", "/js/abertura-app.js", "/conteudos.json", "/manifest.json",
+  "/", "/index.html", "/style.css", "/navegacao.js", "/js/abertura-app.js", "/abertura-fruto.mp4", "/abertura-fruto-parada.webp", "/conteudos.json", "/manifest.json",
   "/marca-128.webp", "/fruto-marca.svg", "/fruto-logo.svg", "/fruto-logo.png", "/favicon.ico", "/favicon-64.png", "/icon-192.png", "/icon-512.png", "/apple-touch-icon.png",
   "/newsreader-600.woff2", "/newsreader-400-italic.woff2", "/inter-400.woff2", "/membros.css", "/css/biblioteca.css"
 ];
@@ -83,8 +83,25 @@ self.addEventListener("message", (e) => {
   })());
 });
 
+// Vídeo da abertura: vem da cópia guardada, para o app abrir na hora mesmo com internet fraca.
+// O iPhone pede o vídeo em pedaços (Range) e só toca se a resposta vier em pedaços também (206).
+async function videoAbertura(req) {
+  const guardado = await caches.match("/abertura-fruto.mp4");
+  if (!guardado) return fetch(req);
+  const m = /^bytes=(\d+)-(\d*)$/.exec(req.headers.get("range") || "");
+  if (!m) return guardado;
+  const dados = await guardado.arrayBuffer();
+  const de = Number(m[1]), ate = Math.min(m[2] ? Number(m[2]) : Infinity, dados.byteLength - 1);
+  if (de > ate) return new Response(null, {status: 416, headers: {"Content-Range": `bytes */${dados.byteLength}`}});
+  return new Response(dados.slice(de, ate + 1), {status: 206, headers: {
+    "Content-Type": "video/mp4", "Accept-Ranges": "bytes",
+    "Content-Range": `bytes ${de}-${ate}/${dados.byteLength}`, "Content-Length": String(ate - de + 1)
+  }});
+}
+
 self.addEventListener("fetch", (e) => {
   const req = e.request;
+  if (req.method === "GET" && req.url === self.location.origin + "/abertura-fruto.mp4") { e.respondWith(videoAbertura(req)); return; }
   if (req.method !== "GET" || req.headers.has("range")) return;
   const url = new URL(req.url);
   if (PRIVADO.test(url.hostname) || req.headers.has("authorization")) return;
