@@ -1,7 +1,7 @@
 // Sons discretos da Área de Membros, sintetizados na hora (Web Audio, sem arquivos para baixar).
 // Ligado por padrão; a escolha "Som desligado" fica guardada neste aparelho (cc-som).
 // Navegadores só liberam áudio depois de um toque, então o contexto é criado no primeiro toque.
-// No iPhone, a chave de silencioso também cala estes sons.
+// No iPhone, a chave de silencioso também cala estes sons (menos a abertura do Desafio do Dia: ver js/som-desafio.js).
 
 import "./modo-membro-novo.js"; // no modo "Ver como membro novo", o som começa ligado, sem mudar a escolha real
 
@@ -52,6 +52,14 @@ function destravar() {
   if (c && c.state !== "running" && c.state !== "closed") c.resume().catch(() => {}); // inclui "interrupted" (iPhone)
 }
 for (const ev of ["pointerdown", "keydown", "touchend", "click"]) addEventListener(ev, destravar, { capture: true, passive: true });
+
+// Fora da tela, o áudio dorme. Sem isso, o iPhone pode devolver o app com um contexto que diz "running", mas está mudo;
+// dormindo, ele volta agora ou, se o iPhone recusar, no próximo toque (destravar).
+document.addEventListener("visibilitychange", () => {
+  if (!ctx) return;
+  if (!document.hidden) return destravar();
+  setTimeout(() => document.hidden && ctx.state === "running" && ctx.suspend().catch(() => {}), 200); // dá tempo da música sumir sem estalo
+});
 
 function tom(c, { freq, tipo = "sine", ini = 0, dur = 0.12, vol = 0.06, ate = null, ataque = 0.004 }) {
   const t = c.currentTime + ini;
@@ -144,8 +152,8 @@ export function tocar(nome) {
   if (!somLigado()) return;
   const c = contexto();
   if (!c || !SONS[nome]) return;
-  if (c.state === "suspended") c.resume().catch(() => {});
-  if (c.state !== "running" && c.state !== "suspended") return;
+  if (c.state === "closed") return;
+  if (c.state !== "running") c.resume().catch(() => {}); // inclui "interrupted" (iPhone)
   try {
     SONS[nome](c);
   } catch (_) {}

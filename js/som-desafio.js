@@ -27,39 +27,84 @@ export function prepararSomDesafio() {
   ).catch(() => (carregando = null)); // sem rede: tenta de novo na próxima vez
 }
 
-/** Espera o áudio destravar (no iPhone leva alguns quadros), no máximo `limite` ms, para a animação não sair na frente. */
-export async function audioPronto(limite = 200) {
+const espera = (ms) => new Promise((ok) => setTimeout(ok, ms));
+
+/**
+ * Espera o áudio destravar e as faixas chegarem (no iPhone leva alguns quadros), no máximo `limite` ms,
+ * para a animação não sair na frente. Se passar disso, `tocar` ainda alcança a animação no meio.
+ */
+export async function audioPronto(limite = 350) {
   const a = somLigado() && audio();
-  if (!a || a.ctx.state === "running") return;
-  await Promise.race([a.ctx.resume().catch(() => {}), new Promise((ok) => setTimeout(ok, limite))]);
+  if (!a) return;
+  prepararSomDesafio(); // se a primeira tentativa ficou sem rede
+  await Promise.race([Promise.all([a.ctx.state === "running" || a.ctx.resume().catch(() => {}), carregando]), espera(limite)]);
+}
+
+// iPhone (Safari 16.4+): por padrão a chave de silencioso cala o Web Audio. Só durante a abertura, que a pessoa pediu
+// com um toque, o som é tratado como mídia. Depois volta ao que era, para não segurar a música de outro app.
+function comoMidia() {
+  const sessao = navigator.audioSession;
+  if (!sessao) return () => {};
+  const antes = sessao.type;
+  try {
+    sessao.type = "playback";
+  } catch (_) {}
+  return () => {
+    try {
+      sessao.type = antes;
+    } catch (_) {}
+  };
 }
 
 /**
- * Uma abertura. `tocar(nome, reserva)` toca a faixa daquele movimento; se ela ainda não baixou, chama `reserva`.
- * `parar()` some com o que estiver soando (a pessoa fechou no meio).
+ * Uma abertura; criar dentro do toque, antes de `audioPronto`.
+ * `tocar(nome, reserva)` toca a faixa daquele movimento; se ela ainda não baixou, chama `reserva`.
+ * `parar()` some com o que estiver soando (a pessoa fechou no meio). `terminar()` avisa que não vem mais faixa.
  */
 export function somDaAbertura() {
   const soando = new Set();
+  let parou = false;
+  let ultima = false;
+  let devolver = somLigado() ? comoMidia() : () => {};
+  const soltar = () => {
+    devolver();
+    devolver = () => {};
+  };
+  const conferir = () => ultima && !soando.size && soltar();
+
   return {
     tocar(nome, reserva) {
-      if (!somLigado() || fraseTocando()) return;
+      if (parou || !somLigado() || fraseTocando()) return;
       const a = prontas[nome] && audio();
-      if (!a || a.ctx.state !== "running") return reserva?.();
-      const fonte = a.ctx.createBufferSource();
-      const ganho = a.ctx.createGain();
-      fonte.buffer = prontas[nome];
-      ganho.gain.value = VOLUME;
-      fonte.connect(ganho).connect(a.saida);
-      const item = { fonte, ganho, ctx: a.ctx };
-      soando.add(item);
-      fonte.onended = () => soando.delete(item);
-      fonte.start();
+      if (!a) return reserva?.();
+      const pedido = performance.now();
+      const comecar = () => {
+        const atraso = (performance.now() - pedido) / 1000;
+        if (parou || atraso >= prontas[nome].duration) return;
+        const fonte = a.ctx.createBufferSource();
+        const ganho = a.ctx.createGain();
+        fonte.buffer = prontas[nome];
+        ganho.gain.value = VOLUME;
+        fonte.connect(ganho).connect(a.saida);
+        const item = { fonte, ganho, ctx: a.ctx };
+        soando.add(item);
+        fonte.onended = () => (soando.delete(item), conferir());
+        fonte.start(0, atraso);
+      };
+      if (a.ctx.state === "running") comecar();
+      else a.ctx.resume().then(comecar, () => {}); // destravou atrasado: entra no ponto certo da animação
+    },
+    terminar() {
+      ultima = true;
+      conferir();
     },
     parar() {
+      parou = true;
       for (const { fonte, ganho, ctx } of soando) {
         ganho.gain.setTargetAtTime(0, ctx.currentTime, 0.04);
         fonte.stop(ctx.currentTime + 0.25);
       }
+      setTimeout(soltar, 300);
     },
   };
 }

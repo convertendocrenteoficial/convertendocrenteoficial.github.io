@@ -97,8 +97,16 @@ function mostrar(fila) {
   const sair = () => {
     if (saiu) return;
     saiu = true;
-    // A semente voa até "Perfil", onde fica o saldo.
-    const aba = !document.querySelector("dialog[open]") && document.querySelector('.app-tabs a[data-destino="perfil"]');
+    // Primeiro garante a saída; o voo é enfeite e nunca pode deixar o aviso preso na tela.
+    caixa.classList.add("sai");
+    setTimeout(() => {
+      parar();
+      caixa.remove();
+      naTela = false;
+      if (ler().length) agendar(300);
+    }, 620);
+    // A semente voa até "Perfil", onde fica o saldo. Com o leitor aberto a barra fica escondida: só some.
+    const aba = document.querySelector("dialog[open]") ? null : document.querySelector('.app-tabs a[data-destino="perfil"]');
     const alvo = aba?.getBoundingClientRect();
     if (alvo?.width && !parado) {
       const p = palco.getBoundingClientRect();
@@ -110,13 +118,6 @@ function mostrar(fila) {
         setTimeout(() => aba.classList.remove("sf-chegou"), 700);
       }, 520);
     }
-    caixa.classList.add("sai");
-    setTimeout(() => {
-      parar();
-      caixa.remove();
-      naTela = false;
-      if (ler().length) agendar(300);
-    }, 620);
   };
   caixa.addEventListener("click", sair);
   setTimeout(sair, boasVindas ? 5600 : 3600);
