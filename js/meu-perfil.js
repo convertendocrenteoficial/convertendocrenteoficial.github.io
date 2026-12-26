@@ -29,7 +29,8 @@ import { iniciarModoMembroNovo } from "./modo-membro-novo.js";
 import { abrirMapa, abrirTour, agendarTour, cancelarAgendado, linhaComo, tourPedido, tourVisto } from "./tour-onboarding.js";
 import { carregarAcesso, renderEstadoNaoAutorizado } from "./acesso-turma.js";
 import { contarPedidos } from "./comunidade-admin.js";
-import { abrirFabrica, montarExemplo } from "./desafios.js";
+import { abrirFabrica } from "./desafios.js";
+import { cardDesafioDoDia } from "./desafio-do-dia.js";
 import { montarVitrine } from "./vitrine-perfil.js";
 import { manterAcimaDoTeclado } from "./teclado-campo.js";
 import { registrarEvento, sincronizarJornada, TETO_SEMANAL } from "./telemetria.js";
@@ -2271,17 +2272,15 @@ function cardComunidade() {
   );
 }
 
-// Só admin: a Fábrica de Conteúdo e um desafio na mesma tela que o membro usa na Biblioteca (sem gravar resposta).
+// Só admin: a Fábrica de Conteúdo e o Desafio do Dia de teste, que lacra de novo a cada vez (sem gravar resposta).
 function cardDesafiosAdmin() {
-  const exemplo = el("div", { class: "pf-desafio-exemplo" });
-  montarExemplo(exemplo);
   return card(
-    "pf-novo",
+    "pf-novo pf-desafios-admin",
     el("p", { class: "pf-rotulo", text: "Administrador" }),
     el("h3", { text: "Desafios" }),
-    el("p", { text: "É assim que o membro vê. Aqui é só teste: a sua resposta não é gravada." }),
-    el("button", { type: "button", class: "ds-bt ds-bt-admin", text: "Fábrica de Conteúdo", onClick: () => abrirFabrica(() => montarExemplo(exemplo)) }),
-    exemplo
+    el("p", { text: "Gere e aprove desafios na Fábrica. Embaixo, teste quantas vezes quiser como o membro vê: nada é gravado." }),
+    el("button", { type: "button", class: "ds-bt ds-bt-admin", text: "Fábrica de Conteúdo", onClick: () => abrirFabrica() }),
+    cardDesafioDoDia({ ensaio: true })
   );
 }
 
@@ -2514,6 +2513,7 @@ function montarDossie() {
   raiz.replaceChildren(
     topoPerfil(),
     linhaComo("perfil", () => abrirGuia("perfil")),
+    cardDesafioDoDia(),
     molduraPlanta(palcoLente(dados), { lente: dados.lente, retrato: () => retratoFilosofo(dados.lente), admin: ehAdmin() }),
     barraTrilha(),
     faixaBento(),
