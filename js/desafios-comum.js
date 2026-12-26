@@ -35,3 +35,14 @@ export function semanaRef(data = hojeBrasilia()) {
 }
 
 export const linkHttps = (u) => (/^https:\/\//i.test(String(u || "").trim()) ? String(u).trim() : null);
+
+// Um emoji inteiro (com cor de pele, junções e variações), contado como 1.
+const EMOJI = /\p{Regional_Indicator}{2}|[0-9#*]\uFE0F?\u20E3|(?![©®™])\p{Extended_Pictographic}[\uFE0F\p{Emoji_Modifier}]*(?:\u200D\p{Extended_Pictographic}[\uFE0F\p{Emoji_Modifier}]*)*/gu;
+
+/** Regra do vivek para o card: exatamente 1 emoji colorido, no começo ou no fim do texto. */
+export function umEmoji(texto) {
+  const t = String(texto).trim();
+  const achados = t.match(EMOJI) || [];
+  const [e] = achados;
+  return achados.length === 1 && /\p{Emoji_Presentation}|\uFE0F|\p{Regional_Indicator}/u.test(e) && (t.startsWith(e) || t.endsWith(e));
+}

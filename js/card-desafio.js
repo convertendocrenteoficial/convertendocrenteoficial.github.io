@@ -34,7 +34,13 @@ function carregarLogo() {
 // Usa o menor número de linhas que cabe na largura e, com ele, a quebra mais equilibrada,
 // sem deixar uma palavra sozinha na última linha.
 function quebrar(ctx, texto) {
-  const p = String(texto).trim().split(/\s+/);
+  // O emoji anda sempre junto da palavra vizinha: nunca fica sozinho numa linha.
+  const p = [];
+  for (const parte of String(texto).trim().split(/\s+/)) {
+    const so = !/[\p{L}\p{N}]/u.test(parte);
+    if (p.length && (so || !/[\p{L}\p{N}]/u.test(p[p.length - 1]))) p[p.length - 1] += ` ${parte}`;
+    else p.push(parte);
+  }
   const larg = (i, j) => ctx.measureText(p.slice(i, j).join(" ")).width;
   let n = 1;
   for (let i = 0, j = 1; j <= p.length; j++) {
