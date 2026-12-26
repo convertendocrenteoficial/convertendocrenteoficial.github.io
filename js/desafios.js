@@ -137,6 +137,21 @@ async function sortear() {
 const opcoesDe = (d, i = 0) => (Array.isArray(d.etapas?.[i]?.opcoes) ? d.etapas[i].opcoes : []);
 const textoOpcao = (d, id, i = 0) => opcoesDe(d, i).find((o) => o.id === id)?.texto || "—";
 
+/** Guias: abre em uma janela um desafio aprovado do acervo. No ensaio, nada é gravado. */
+export async function abrirRelacionado(slug, ensaio = false) {
+  const palco = el("div", { class: "ds-palco" }, el("p", { class: "ds-nota", text: "Carregando o desafio…" }));
+  const dlg = el("dialog", { class: "ds-fabrica", "aria-label": "Desafio relacionado" }, palco, el("button", { type: "button", class: "ds-bt", text: "Voltar ao guia", onclick: () => dlg.close() }));
+  dlg.addEventListener("close", () => dlg.remove());
+  document.body.append(dlg);
+  dlg.showModal();
+  try {
+    dados = await ler();
+    mostrar(palco, dados.acervo.find((d) => d.slug === slug), "Este desafio não está mais disponível.", ensaio);
+  } catch (e) {
+    palco.replaceChildren(el("p", { class: "ds-nota", text: traduzirErro(e) }));
+  }
+}
+
 // ensaio: mostra e revela igual ao membro, sem ler nem gravar resposta.
 function mostrar(palco, d, vazio, ensaio = false) {
   if (!d) return palco.replaceChildren(el("p", { class: "ds-vazio", text: vazio }));
