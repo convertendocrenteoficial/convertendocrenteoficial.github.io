@@ -3,42 +3,69 @@
 
 const W = 1080;
 const H = 1920;
-const M = 118;
-const TITULO = '"Newsreader", Georgia, "Times New Roman", serif';
-const TEXTO = '"Inter", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif';
-// A maçã do "Fruto" (mesma silhueta de js/icones-3d.js), em caixa de 48×48.
-const MACA = "M24 13.5c-5-4.5-18-3.5-18 10.5 0 10 6.5 20.5 12.5 20.5 2.5 0 3.5-1.2 5.5-1.2s3 1.2 5.5 1.2C35.5 44.5 42 34 42 24c0-14-13-15-18-10.5z";
-const FOLHA = "M27.5 9.5C29.5 4.5 34 2.5 40 3.5 38.5 9 34 11.5 27.5 9.5z";
+// Medidas do gabarito oficial do fRuto. A faixa de y = 900 a 1520 fica sempre preta e livre para as figurinhas do Instagram.
+const LARGURA = 590;
+const CENTRO_Y = 650;
+const LIMITE_Y = 890;
+const ENTRELINHA = 1.35;
+const FONTE = '-apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "Inter", system-ui, sans-serif';
+const LOGO = { src: new URL("../fruto-logo.png", import.meta.url).href, largura: 100, topo: 1559 };
 
-function quebrar(ctx, texto, largura) {
-  const linhas = [];
-  let atual = "";
-  for (const p of String(texto).trim().split(/\s+/)) {
-    const teste = atual ? `${atual} ${p}` : p;
-    if (ctx.measureText(teste).width > largura && atual) {
-      linhas.push(atual);
-      atual = p;
-    } else atual = teste;
-  }
-  if (atual) linhas.push(atual);
-  return linhas;
+let logoPronta = null;
+// A logo é carregada e decodificada antes do desenho. Se falhar, o card não é gerado (nunca sai sem a logo).
+function carregarLogo() {
+  logoPronta ??= (async () => {
+    const img = new Image();
+    await new Promise((ok, erro) => {
+      img.onload = ok;
+      img.onerror = () => erro(new Error("logo indisponível"));
+      img.src = LOGO.src;
+    });
+    await img.decode?.().catch(() => {});
+    if (!img.naturalWidth) throw new Error("logo indisponível");
+    return img;
+  })().catch((e) => {
+    logoPronta = null;
+    throw e;
+  });
+  return logoPronta;
 }
 
-// Linhas equilibradas: estreita a caixa enquanto o número de linhas não aumenta.
-function equilibrar(ctx, texto, largura) {
-  let linhas = quebrar(ctx, texto, largura);
-  for (let l = largura - 20; l > largura * 0.6; l -= 20) {
-    const t = quebrar(ctx, texto, l);
-    if (t.length > linhas.length) break;
-    linhas = t;
+// Usa o menor número de linhas que cabe na largura e, com ele, a quebra mais equilibrada,
+// sem deixar uma palavra sozinha na última linha.
+function quebrar(ctx, texto) {
+  const p = String(texto).trim().split(/\s+/);
+  const larg = (i, j) => ctx.measureText(p.slice(i, j).join(" ")).width;
+  let n = 1;
+  for (let i = 0, j = 1; j <= p.length; j++) {
+    if (larg(i, j) > LARGURA && j - 1 > i) {
+      n++;
+      i = j - 1;
+    }
   }
-  return linhas;
+  const alvo = larg(0, p.length) / n;
+  const memo = new Map();
+  const melhor = (i, resta) => {
+    const chave = `${i}:${resta}`;
+    if (memo.has(chave)) return memo.get(chave);
+    let r = { custo: Infinity, linhas: [] };
+    for (let j = resta === 1 ? p.length : i + 1; j <= p.length - (resta - 1); j++) {
+      const w = larg(i, j);
+      if (w > LARGURA && j > i + 1) break;
+      const orfa = resta === 1 && n > 1 && j - i === 1 ? 1e6 : 0;
+      const depois = resta === 1 ? { custo: 0, linhas: [] } : melhor(j, resta - 1);
+      const custo = (w - alvo) ** 2 + orfa + depois.custo;
+      if (custo < r.custo) r = { custo, linhas: [p.slice(i, j).join(" "), ...depois.linhas] };
+    }
+    memo.set(chave, r);
+    return r;
+  };
+  return melhor(0, n).linhas;
 }
 
 export async function gerarCanvasDesafio(cardTexto) {
-  try {
-    await Promise.all([document.fonts.load(`500 70px "Newsreader"`), document.fonts.load(`500 36px "Inter"`)]);
-  } catch (_) {}
+  // Na Apple a letra é a SF Pro do próprio aparelho; nos outros, a Inter do site.
+  const [logo] = await Promise.all([carregarLogo(), document.fonts.load('500 48px "Inter"').catch(() => {})]);
   const cv = document.createElement("canvas");
   cv.width = W;
   cv.height = H;
@@ -47,33 +74,24 @@ export async function gerarCanvasDesafio(cardTexto) {
   ctx.fillRect(0, 0, W, H);
   ctx.fillStyle = "#FFFFFF";
   ctx.textAlign = "center";
-  ctx.textBaseline = "middle";
+  ctx.textBaseline = "alphabetic";
 
-  let px = 76;
+  let px = 48;
   let linhas;
-  for (; ; px -= 2) {
-    ctx.font = `500 ${px}px ${TITULO}`;
-    linhas = equilibrar(ctx, cardTexto, W - M * 2);
-    if (linhas.length <= 7 || px <= 52) break;
+  for (; ; px--) {
+    ctx.font = `500 ${px}px ${FONTE}`;
+    linhas = quebrar(ctx, cardTexto);
+    if (linhas.length <= 7 || px <= 36) break;
   }
-  const alt = Math.round(px * 1.28);
-  const topo = Math.max(330, Math.round(H * 0.34 - (linhas.length * alt) / 2));
-  linhas.forEach((l, i) => ctx.fillText(l, W / 2, topo + i * alt + alt / 2));
+  const alt = Math.round(px * ENTRELINHA);
+  const bloco = linhas.length * alt;
+  const topo = Math.min(CENTRO_Y - bloco / 2, LIMITE_Y - bloco);
+  // 0,71 = altura das maiúsculas: centraliza a letra dentro da linha.
+  const base = topo + (alt + px * 0.71) / 2;
+  linhas.forEach((l, i) => ctx.fillText(l, W / 2, Math.round(base + i * alt)));
 
-  // Rodapé: acima da faixa que o Instagram cobre com a caixa de resposta.
-  const escala = 1.7;
-  ctx.save();
-  ctx.translate(W / 2 - 24 * escala, 1540);
-  ctx.scale(escala, escala);
-  ctx.fill(new Path2D(MACA));
-  ctx.fill(new Path2D(FOLHA));
-  ctx.strokeStyle = "#FFFFFF";
-  ctx.lineWidth = 3;
-  ctx.lineCap = "round";
-  ctx.stroke(new Path2D("M24 13c0-4 .8-7 3.5-9.8"));
-  ctx.restore();
-  ctx.font = `500 34px ${TEXTO}`;
-  ctx.fillText("fruto", W / 2, 1656);
+  ctx.imageSmoothingQuality = "high";
+  ctx.drawImage(logo, (W - LOGO.largura) / 2, LOGO.topo, LOGO.largura, (LOGO.largura * logo.naturalHeight) / logo.naturalWidth);
   return cv;
 }
 
@@ -118,10 +136,10 @@ export async function abrirCardDesafio(cardTexto, registrar = () => {}) {
     dlg.querySelector("[data-previa]").replaceChildren(img);
     const baixar = dlg.querySelector("[data-baixar]");
     baixar.href = url;
-    baixar.download = "fruto-desafio.png";
+    baixar.download = "fRuto-desafio.png";
     baixar.hidden = false;
     baixar.addEventListener("click", () => registrar("baixado"));
-    const arquivo = new File([blob], "fruto-desafio.png", { type: "image/png" });
+    const arquivo = new File([blob], "fRuto-desafio.png", { type: "image/png" });
     if (navigator.canShare?.({ files: [arquivo] })) {
       const share = dlg.querySelector("[data-share]");
       share.hidden = false;

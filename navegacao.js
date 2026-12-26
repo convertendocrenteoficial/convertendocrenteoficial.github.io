@@ -271,7 +271,7 @@ if (ehInicio) {
         body: JSON.stringify({
           access_key: CHAVE,
           subject: "Mensagem pelo site, de " + dados.name,
-          from_name: "Site Convertendo Crente",
+          from_name: "Site fRuto",
           name: dados.name,
           contato: dados.contato,
           message: dados.message,
@@ -346,7 +346,7 @@ function ccLerUsuario() {
     const contaApp =
       '<a class="conta-avatar" href="meu-perfil.html#conta"><span class="conta-iniciais" aria-hidden="true"></span></a>' +
       '<button type="button" class="conta-botao conta-mais" aria-expanded="false" aria-haspopup="true"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><path d="M5 7h14M5 12h14M5 17h14"/></svg></button>' +
-      '<div class="conta-menu" hidden><p class="conta-menu-nome"></p><a href="meu-perfil.html#lente">Meu Perfil</a><a href="index.html">Página inicial do site</a><a href="o-fruto.html">Fruto</a><a href="perguntas.html">Perguntas</a><a href="privacidade.html">Privacidade</a><button type="button" class="conta-sair">Sair</button></div>';
+      '<div class="conta-menu" hidden><p class="conta-menu-nome"></p><a href="meu-perfil.html#lente">Meu Perfil</a><a href="index.html">Página inicial do site</a><a href="o-fruto.html">fRuto</a><a href="perguntas.html">Perguntas</a><a href="privacidade.html">Privacidade</a><button type="button" class="conta-sair">Sair</button></div>';
 
     // Atalho "Comunidade": só aparece depois que a página confirma no banco que a conta é admin (js/comunidade-admin.js).
     let comunidade = null;

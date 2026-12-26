@@ -67,7 +67,7 @@ const aba = (id) => `.app-tabs a[data-destino="${id}"]`;
 const PASSOS = {
   intro: [
     {
-      kicker: "Passo 1/7 · Bem-vindo ao Fruto",
+      kicker: "Passo 1/7 · Bem-vindo ao fRuto",
       titulo: "Aqui você não assiste passivamente. Você testa o próprio critério.",
       texto: "Em 30 segundos, veja como os 5 espaços do app se conectam e como desbloquear seu Perfil completo e o Selo de Verificado.",
       cta: "Ver o mapa",
@@ -530,7 +530,7 @@ function abrirBalao(ato, passos, { anamnese, aoConcluir, aoSair, aoRever }) {
     const ultimo = n === passos.length - 1;
     tela.dataset.sala = p.sala === "perfil" && anamnese ? "lente" : p.sala;
     balao.classList.toggle("climax", Boolean(p.climax));
-    $(".tour-kicker").textContent = p.kicker;
+    $(".tour-kicker").innerHTML = p.kicker.replace("fRuto", '<span class="nome-app">fRuto</span>');
     $(".tour-titulo").textContent = p.titulo;
     $(".tour-texto").textContent = p.texto;
     const chips = $(".tour-chips");

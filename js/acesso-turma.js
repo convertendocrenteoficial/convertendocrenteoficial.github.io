@@ -108,7 +108,7 @@ function linksAbertos() {
     "p",
     { class: "trava-meta" },
     "Enquanto isso, o resto do site continua aberto: ",
-    el("a", { href: "o-fruto.html", text: "conhecer o Fruto" }),
+    el("a", { href: "o-fruto.html", text: "conhecer o fRuto" }),
     " · ",
     el("a", { href: "entrar.html", text: "como entrar" }),
     "."

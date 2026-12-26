@@ -92,8 +92,11 @@ function revisao(d, recarregar) {
     const previa = el("div", { class: "ds-card-previa" });
     let timer = 0;
     const pintar = async () => {
-      const cv = await gerarCanvasDesafio(x.card_texto);
-      previa.replaceChildren(cv);
+      try {
+        previa.replaceChildren(await gerarCanvasDesafio(x.card_texto));
+      } catch (_) {
+        previa.replaceChildren(el("p", { class: "ds-nota", text: "Não deu para gerar o card agora. Tente de novo em instantes." }));
+      }
     };
     const contaCard = el("small", { class: "ds-nota", text: `${x.card_texto.length} caracteres (de 90 a 210)` });
     const aviso = el("p", { class: "ds-nota", role: "status" });
