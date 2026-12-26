@@ -4,6 +4,7 @@ import { el, hojeBrasilia } from "./desafios-comum.js";
 import { abrirDoDia, estadoDoDia, mostrarExemplo } from "./desafios.js";
 import { tocar } from "./sons.js";
 import { somAcao, somConquista } from "./ui-sons.js";
+import { audioPronto, prepararSomDesafio, somDaAbertura } from "./som-desafio.js";
 
 const calmo = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
 const pausa = (ms) => new Promise((ok) => setTimeout(ok, ms));
@@ -42,6 +43,7 @@ export function cardDesafioDoDia({ ensaio = false } = {}) {
   let atual = "lacrado";
   const pintar = (estado, titulo) => {
     atual = estado;
+    if (estado === "lacrado" && !calmo()) prepararSomDesafio();
     const [t, d, cta] = TEXTOS[estado];
     c.dataset.estado = estado;
     c.replaceChildren(
@@ -91,18 +93,24 @@ async function abrirFolha({ lacrado, ensaio, aoFechar }) {
     return pronto(palco);
   }
   // Abertura: o cadeado treme, o arco sobe, a luz abre e o desafio sai de dentro. O sorteio roda ao mesmo tempo.
+  // Cada movimento tem a sua faixa de som (js/som-desafio.js), disparada no mesmo instante.
+  const som = somDaAbertura();
+  dlg.addEventListener("close", som.parar);
+  await audioPronto();
   const cena = el("div", { class: "dd-cena", "aria-hidden": "true" }, el("i", { class: "dd-luz" }), cadeado());
   palco.hidden = true;
   dlg.append(cena);
   dlg.showModal();
-  tocar("trava");
+  som.tocar("treme", () => tocar("trava"));
   const carga = pronto(palco);
   await pausa(560);
+  if (!dlg.open) return;
   cena.classList.add("abriu");
-  somConquista();
+  som.tocar("abre", somConquista);
   await Promise.all([carga, pausa(520)]);
   if (!dlg.open) return;
   cena.remove();
   palco.hidden = false;
   palco.classList.add("dd-sai");
+  som.tocar("sai");
 }
