@@ -3,6 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<script src="/js/abertura-app.js"></script>
 <title>Conteúdos · fRuto</title>
 <meta name="description" content="Área de Membros do fRuto: análises dos debates e Guias de Leitura e Fricção das turmas da comunidade fRuto.">
 <link rel="canonical" href="https://convertendocrente.com.br/conteudos.html">
@@ -862,7 +863,7 @@ try{for(var i=0;i<localStorage.length;i++){var k=localStorage.key(i);if(/^sb-.+-
   } else {
     ajustarTela();
     addEventListener("resize", ajustarTela);
-    tocarAbertura(false);
+    (window.fRutoAbertura || Promise.resolve()).then(() => tocarAbertura(false));
   }
 }
 </script>

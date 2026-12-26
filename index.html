@@ -3,6 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<script src="/js/abertura-app.js"></script>
 <title>fRuto</title>
 <meta name="description" content="Fé sem questionamento não é fé, é condicionamento. Conheça o Convertendo Crente, a comunidade fRuto e a marca da página.">
 <link rel="canonical" href="https://convertendocrente.com.br/">
@@ -920,7 +921,7 @@
   } else {
     ajustarTela();
     addEventListener("resize", ajustarTela);
-    tocarAbertura(false);
+    (window.fRutoAbertura || Promise.resolve()).then(() => tocarAbertura(false));
   }
 }
 </script>

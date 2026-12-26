@@ -3,6 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<script src="/js/abertura-app.js"></script>
 <title>Perguntas · fRuto</title>
 <meta name="description" content="Dúvidas comuns sobre a comunidade fRuto: quem pode entrar, se precisa aparecer, como funciona o debate, a Escuta Ativa e os dados do formulário.">
 <link rel="canonical" href="https://convertendocrente.com.br/perguntas.html">
@@ -315,7 +316,7 @@
   }
 
   if (calmo) ativar();
-  else tocarAbertura();
+  else (window.fRutoAbertura || Promise.resolve()).then(() => tocarAbertura());
 }
 </script>
 </body>
