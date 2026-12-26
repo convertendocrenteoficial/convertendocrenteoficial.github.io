@@ -207,6 +207,63 @@ if ("serviceWorker" in navigator) {
   addEventListener("load", () => navigator.serviceWorker.register("/sw.js").catch(() => {}));
 }
 
+// Botão "Baixar o app fRuto" no rodapé de todas as páginas. Fica sempre à vista no navegador e some só dentro
+// do app instalado. Se o navegador oferecer a instalação direta, o toque instala; se não, abre o passo a passo.
+{
+  const instalado = navigator.standalone === true || matchMedia("(display-mode: standalone)").matches;
+  const rodape = document.querySelector(".rodape .wrap");
+  if (rodape && !instalado) {
+    const ua = navigator.userAgent;
+    const ehIOS = /iPad|iPhone|iPod/.test(ua) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+    const ehAndroid = /Android/i.test(ua);
+    const dentroDeOutroApp = /Instagram|FBAN|FBAV|FB_IAB|; wv\)/.test(ua); // navegador embutido não instala nada
+    const compartilhar = '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 3v12M8 7l4-4 4 4M8 10H6v10h12V10h-2"/></svg>';
+    let titulo, passos;
+    if (dentroDeOutroApp) {
+      titulo = "Abra no navegador";
+      passos = ["Toque nos três pontinhos no alto da tela.", `Escolha abrir no ${ehIOS ? "Safari" : "Chrome"} ou no navegador.`, 'Lá, toque de novo em "Baixar o app fRuto", no fim da página.'];
+    } else if (ehIOS) {
+      titulo = "Instalar no iPhone";
+      passos = [`Toque no ícone de Compartilhar ${compartilhar} na barra inferior do Safari.`, 'Selecione "Adicionar à Tela de Início".'];
+    } else if (ehAndroid) {
+      titulo = "Instalar no Android";
+      passos = ["Toque nos três pontinhos no alto do navegador.", 'Escolha "Instalar app" ou "Adicionar à tela inicial".'];
+    } else {
+      titulo = "Instalar no computador";
+      passos = ["Abra o site no Chrome ou no Edge.", "Clique no ícone de instalar, no fim da barra de endereço."];
+    }
+
+    const botao = document.createElement("button");
+    botao.type = "button";
+    botao.className = "instalar-app";
+    botao.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 4v11M7.5 10.5 12 15l4.5-4.5M5 19h14"/></svg>Baixar o app fRuto';
+    const menu = rodape.querySelector("nav");
+    if (menu) menu.after(botao); else rodape.append(botao);
+
+    const guia = document.createElement("dialog");
+    guia.className = "guia-app";
+    guia.setAttribute("aria-labelledby", "guia-app-titulo");
+    guia.innerHTML = `<h2 id="guia-app-titulo">${titulo}</h2><ol>${passos.map((p) => `<li>${p}</li>`).join("")}</ol><form method="dialog"><button>Entendi</button></form>`;
+    document.body.append(guia);
+
+    let pedido = null;
+    addEventListener("beforeinstallprompt", (e) => { e.preventDefault(); pedido = e; });
+    addEventListener("appinstalled", () => { botao.hidden = true; pedido = null; });
+    botao.addEventListener("click", () => {
+      if (!pedido) { guia.showModal(); return; }
+      pedido.prompt();
+      pedido = null; // cada pedido só vale uma vez; o navegador manda outro se a pessoa desistir
+    });
+
+    // Link especial (endereço com ?instalar): no iPhone, abre o guia sozinho.
+    // Tira o ?instalar do endereço pra o app ser salvo com o endereço normal.
+    if (new URLSearchParams(location.search).has("instalar")) {
+      history.replaceState(null, "", location.pathname + location.hash);
+      if (ehIOS) guia.showModal();
+    }
+  }
+}
+
 // Botões flutuantes (WhatsApp e envelope): só na página inicial.
 const ehInicio = /^\/(index\.html)?$/.test(location.pathname);
 
