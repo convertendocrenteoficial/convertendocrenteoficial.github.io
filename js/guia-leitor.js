@@ -31,7 +31,7 @@ const SUBTITULOS = {
   disputas: "Dois lados fortes de um mesmo conflito na obra, sem veredito pronto — leia as fontes e forme seu juízo.",
   gancho: "Como a ideia do livro aparece no dia a dia, com desafios práticos e cards para puxar conversa.",
   espelho: "A lente da obra virada para seus próprios hábitos. Privado: fica salvo neste livro e no seu Cofre.",
-  exercicio: "Escolha uma prática para tirar a ideia do papel. Privado: fica salvo aqui e no Caderno de Fricção.",
+  exercicio: "Prática guiada para tirar a ideia do papel. Privado: fica salvo aqui e no Caderno de Fricção.",
   fontes: "Edições, método, glossário e índice para conferir qualquer citação sem confiar no escuro.",
 };
 const SUB_MICRO = "Antes e depois da leitura: mede se sua certeza se moveu após cruzar os dois lados — não existe resposta “certa”.";
@@ -215,7 +215,7 @@ export async function montarGuia(o) {
 
   /* ---------- campo que vai para o Caderno, dentro do Cofre ---------- */
   const campos = [];
-  function campoCofre(caixa, lente, rotulo, { minimo = 1, recolher = "", levar = "" } = {}) {
+  function campoCofre(caixa, lente, rotulo, { minimo = 1, levar = "" } = {}) {
     const idc = `gl-${caixa}`;
     let salvo = caixas[caixa] || "";
     const area = el("textarea", { id: idc, class: "gl-area", rows: "4", maxlength: "20000", "aria-label": rotulo });
@@ -262,14 +262,10 @@ export async function montarGuia(o) {
           text: "Levar para Convicção em Exame",
           onclick: async () => {
             const texto = area.value.trim();
-            if (!texto) {
-              abrirCaixa();
-              st.textContent = "Escreva a sua reflexão primeiro.";
-              return void area.focus();
-            }
+            if (!texto) return void ((st.textContent = "Escreva a sua reflexão primeiro."), area.focus());
             if (ensaio) return void (st.textContent = "Prévia: nada é guardado.");
             await guardar();
-            if (mudou()) return void abrirCaixa(); // não salvou: o aviso está na caixa
+            if (mudou()) return; // não salvou: o aviso já está na tela
             await guardarTudo();
             try {
               sessionStorage.setItem(CHAVE_LEVAR, JSON.stringify({ uid, texto: texto.slice(0, 600), livro: guia.titulo, lente: levar }));
@@ -280,16 +276,7 @@ export async function montarGuia(o) {
           },
         })
       : null;
-    const caixaEl = el("div", { id: `${idc}-caixa` }, el("p", { class: "gl-destino", text: PRIVADO }), area, el("div", { class: "gl-campo-pe" }, bt, st));
-    // Recolhida por padrão; quem já escreveu encontra o texto à vista.
-    const abre = recolher ? el("button", { type: "button", class: "gl-bt gl-abre", "aria-expanded": "false", "aria-controls": caixaEl.id, text: recolher, onclick: () => (tocar("abrir"), abrirCaixa(), area.focus()) }) : null;
-    function abrirCaixa() {
-      caixaEl.hidden = false;
-      if (abre) abre.hidden = true;
-    }
-    if (abre && !salvo) caixaEl.hidden = true;
-    else abrirCaixa();
-    return el("div", { class: "gl-campo" }, abre, caixaEl, ponte ? el("div", { class: "gl-ponte" }, ponte, el("p", { class: "gl-destino", text: "Só este botão envia algo para a Convicção em Exame." })) : null);
+    return el("div", { class: "gl-campo" }, el("p", { class: "gl-destino", text: PRIVADO }), area, el("div", { class: "gl-campo-pe" }, bt, st), ponte ? el("div", { class: "gl-ponte" }, ponte, el("p", { class: "gl-destino", text: "Só este botão envia algo para a Convicção em Exame." })) : null);
   }
   // Antes de sair da página: nenhum campo nem marca de leitura pode se perder.
   async function guardarTudo() {
@@ -444,7 +431,7 @@ export async function montarGuia(o) {
           )
         ),
         ...(a.casosAuditoria || []).map((x, i) => casoAuditoria(x, i + 1)),
-        ...(a.pausas || []).map((x, i) => el("section", { class: "gl-pausa" }, rot("Pausa antes de avançar"), p(x.pergunta, "gl-forte"), campoCofre(`pausa-${x.id}`, `Fricção · Pausa ${i + 1}`, `Resposta da pausa ${i + 1}`, { recolher: "Registrar reflexão" }))),
+        ...(a.pausas || []).map((x, i) => el("section", { class: "gl-pausa" }, rot("Pausa antes de avançar"), p(x.pergunta, "gl-forte"), campoCofre(`pausa-${x.id}`, `Fricção · Pausa ${i + 1}`, `Resposta da pausa ${i + 1}`))),
       ];
     },
     disputas: (a) => [
@@ -504,7 +491,7 @@ export async function montarGuia(o) {
     },
     espelho: (a) => [
       titulo("espelho"),
-      ...a.lentes.map((x) => el("section", { class: "gl-card" }, el("h3", { text: x.titulo }), p(x.texto), p(x.pergunta, "gl-forte"), chipsDaLente(x), campoCofre(`espelho-${x.id}`, `Espelho · ${x.titulo}`, `Reflexão: ${x.titulo}`, { recolher: "Anotar no Caderno", levar: x.titulo }))),
+      ...a.lentes.map((x) => el("section", { class: "gl-card" }, el("h3", { text: x.titulo }), p(x.texto), p(x.pergunta, "gl-forte"), chipsDaLente(x), campoCofre(`espelho-${x.id}`, `Espelho · ${x.titulo}`, `Reflexão: ${x.titulo}`, { levar: x.titulo }))),
     ],
     exercicio: (a) => [
       titulo("exercicio"),

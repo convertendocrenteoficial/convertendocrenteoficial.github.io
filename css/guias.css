@@ -107,7 +107,6 @@
 .gl-falta{display:block}
 .gl .gl-destino{margin:0 0 8px;color:var(--g-mute);font-size:13.5px;line-height:1.45}
 .gl .gl-convite{margin:0 0 18px;padding:14px 16px;border-left:4px solid var(--g-amber);border-radius:0 14px 14px 0;background:var(--g-amber-s);font-weight:600;line-height:1.45}
-.gl-campo [hidden],.gl-abre[hidden]{display:none}
 .gl-ponte{margin-top:12px;padding-top:6px;border-top:1px solid var(--g-line)}
 .gl .gl-ponte .gl-destino{margin:0}
 
