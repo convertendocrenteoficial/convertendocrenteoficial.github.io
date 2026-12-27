@@ -1,0 +1,10 @@
+/* Aviso ao salvar (js/aviso-destino.js): vale por cima da página e do leitor. */
+.av-toast{position:fixed;left:50%;bottom:calc(84px + env(safe-area-inset-bottom,0px));z-index:60;display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;width:min(440px,calc(100vw - 28px));padding:13px 48px 13px 16px;border:1px solid rgba(251,169,76,.5);border-radius:16px;background:#1B1B1F;color:#F5F3EF;box-shadow:0 14px 40px rgba(0,0,0,.5);font:500 14.5px/1.45 var(--f-texto);transform:translateX(-50%)}
+.av-toast p{flex:1 1 100%;margin:0;color:inherit}
+.av-bt{min-height:44px;padding:0 18px;border:0;border-radius:999px;background:#FBA94C;color:#141416;font:700 14.5px/1 var(--f-texto);cursor:pointer}
+.av-x{position:absolute;top:2px;right:2px;width:44px;height:44px;border:0;background:none;color:#CFCAC2;font:400 22px/1 var(--f-texto);cursor:pointer}
+.av-toast :focus-visible{outline:2px solid #FBA94C;outline-offset:-2px}
+.av-ponto{position:fixed;left:0;top:0;z-index:62;width:14px;height:14px;border-radius:999px;background:#FBA94C;box-shadow:0 0 14px rgba(251,169,76,.7);pointer-events:none}
+.av-pouso{position:fixed;left:calc(50% - 25px);bottom:calc(20px + env(safe-area-inset-bottom,0px));z-index:61;display:grid;place-items:center;width:50px;height:50px;border:1px solid rgba(251,169,76,.55);border-radius:50%;background:#1B1B1F;color:#FBA94C;pointer-events:none}
+.av-pouso svg{width:25px;height:25px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+@media (prefers-reduced-motion:no-preference){.av-toast{animation:av-sobe .24s ease-out}@keyframes av-sobe{from{opacity:0;transform:translate(-50%,12px)}}}

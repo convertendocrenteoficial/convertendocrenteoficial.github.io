@@ -45,7 +45,7 @@
         { "criterio": "clareza", "pergunta": "[Pergunta]", "avaliacao": "[Avaliação]", "limite": "[Limite]" }
       ],
       "casosAuditoria": [
-        { "id": "caso-1", "trecho": "[Trecho curto da obra]", "obraId": "obra-1", "pagina": "[Página]", "criterioReferencia": "suficiencia", "devolutiva": "[Por que este critério é o mais frágil neste trecho, sem tom de nota]" }
+        { "id": "caso-1", "trecho": "[Trecho curto da obra]", "obraId": "obra-1", "pagina": "[Página]", "referencia": { "clareza": 4, "relevancia": 4, "suficiencia": 2, "forca_inferencial": 3, "exatidao": 3 }, "devolutiva": "[O que sustenta e o que falta neste trecho, sem tom de nota]" }
       ],
       "pausas": [{ "id": "p1", "pergunta": "[Pergunta de fricção]" }]
     },

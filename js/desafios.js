@@ -2,6 +2,7 @@
 import { getClient, getState, traduzirErro } from "./auth.js";
 import { CATEGORIAS, el, hojeBrasilia, linkHttps, semanaRef } from "./desafios-comum.js";
 import { abrirCardDesafio } from "./card-desafio.js";
+import { abrirCamada } from "./camadas.js";
 import { registrarEvento } from "./telemetria.js";
 
 let caixa = null;
@@ -141,9 +142,10 @@ const textoOpcao = (d, id, i = 0) => opcoesDe(d, i).find((o) => o.id === id)?.te
 export async function abrirRelacionado(slug, ensaio = false, guia = null, aoResponder = null) {
   const palco = el("div", { class: "ds-palco" }, el("p", { class: "ds-nota", text: "Carregando o desafio…" }));
   const dlg = el("dialog", { class: "ds-fabrica", "aria-label": "Desafio relacionado" }, palco, el("button", { type: "button", class: "ds-bt", text: "Voltar ao guia", onclick: () => dlg.close() }));
-  dlg.addEventListener("close", () => dlg.remove());
   document.body.append(dlg);
   dlg.showModal();
+  const sairDaCamada = abrirCamada(() => dlg.close());
+  dlg.addEventListener("close", () => (sairDaCamada(), dlg.remove()));
   try {
     dados = await ler();
     mostrar(palco, dados.acervo.find((d) => d.slug === slug), "Este desafio não está mais disponível.", ensaio, guia, aoResponder);

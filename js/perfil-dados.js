@@ -261,8 +261,8 @@ export const SELOS = [
 export const ESTAGIOS = [
   { k: "semente", t: "Semente", passos: [["turma", "Entrar na turma"]] },
   { k: "raiz", t: "Raiz", passos: [["anamnese", "Concluir a Anamnese"]] },
-  { k: "broto", t: "Broto", passos: [["caderno", "Salvar uma reflexão no Caderno"], ["debate", "Concluir um debate"]] },
-  { k: "tronco", t: "Tronco", passos: [["cofre", "Fazer os 6 passos do Cofre"], ["micro", "Fazer a microcalibração de um debate"], ["investigacao", "Investigar a contribuição de um colega no Mural"]] },
+  { k: "broto", t: "Broto", passos: [["caderno", "Salvar uma reflexão no Caderno"], ["debate", "Concluir um debate ou um Guia"]] },
+  { k: "tronco", t: "Tronco", passos: [["cofre", "Fazer os 6 passos do Cofre"], ["micro", "Fazer a microcalibração de um debate ou concluir um Guia"], ["investigacao", "Investigar a contribuição de um colega no Mural do debate ou na Ágora (Guias)"]] },
   { k: "fruto", t: "Fruto", passos: [["reavaliacao", "Fazer a reavaliação no fim dos 90 dias"]] },
 ];
 /** Posição na ordem oficial (1 a 5; 0 se o nome não existe). "copa" é o nome antigo do último estágio no banco. */
@@ -489,6 +489,17 @@ export const MICROCALIBRACOES = {
 
 export const microDe = (slug) => MICROCALIBRACOES[String(slug || "")] || null;
 
+/* Referência de qualquer calibração com os 5 critérios: a microcalibração de um debate (exercício no app) ou a
+   micro-auditoria de um guia (as notas de referência vêm do JSON do livro e ficam na própria linha). */
+export function referenciaDe(cal) {
+  if (!ehGuia(cal?.conteudo_slug)) return microDe(cal?.conteudo_slug);
+  const a = cal.respostas_json?.auditoria;
+  return CCMET.every((c) => cal[c.k] >= 1 && a?.referencia?.[c.k] >= 1) ? { titulo: a.titulo || "Guia", ref: a.referencia, guia: true } : null;
+}
+const calibradaEm = (cal) => (ehGuia(cal.conteudo_slug) && cal.respostas_json?.auditoria?.em) || cal.updated_at || cal.created_at;
+/** A mais recente, seja de debate ou de guia. Guia sem auditoria (só a pergunta final) não entra: não tem os 5 critérios. */
+export const calibracaoRecente = (linhas) => linhas.filter((c) => !ehGuia(c.conteudo_slug) || referenciaDe(c)).sort((a, b) => new Date(calibradaEm(b)) - new Date(calibradaEm(a)))[0] || null;
+
 // Semana ISO 8601 no formato "2026-W51".
 export function semanaIso(d = new Date()) {
   const t = new Date(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()));
@@ -512,12 +523,13 @@ export function comparaCriterio(v, ref) {
 // Direção da calibração de uma microcalibração: compara a confiança marcada com a prática
 // (alcance + critérios perto da referência). Os números ficam só aqui; a tela mostra frases.
 export function direcaoCalibracao(cal) {
-  const m = microDe(cal?.conteudo_slug);
+  const m = referenciaDe(cal);
   if (!m || !cal) return null;
   const perto = CCMET.filter((c) => Number(cal[c.k]) >= 1 && Math.abs(Number(cal[c.k]) - m.ref[c.k]) <= 1).length;
-  const pratica = 0.5 * (cal.acerto_alcance ? 1 : 0) + 0.5 * (perto / 5);
+  // A auditoria do guia não tem a pergunta do alcance, e a confiança dela vai de 0% a 100%.
+  const pratica = m.guia ? perto / 5 : 0.5 * (cal.acerto_alcance ? 1 : 0) + 0.5 * (perto / 5);
   // Mesma escala da anamnese: 50% é chute, 100% é certeza.
-  const conf = (Math.max(50, Math.min(100, Number(cal.confianca_pct) || 50)) - 50) / 50;
+  const conf = m.guia ? (Number(cal.confianca_pct) || 0) / 100 : (Math.max(50, Math.min(100, Number(cal.confianca_pct) || 50)) - 50) / 50;
   const tipo = conf - pratica > 0.25 ? "frente" : pratica - conf > 0.2 ? "rigor" : "alinhada";
   return { tipo, perto };
 }
@@ -828,7 +840,7 @@ export function calcularLenteDoCiclo(perfil, ciclo, calibracoes = []) {
   const dir = direcaoCalibracao(cal);
   if (dir) {
     if (cal.acerto_alcance) somar("hume", 1, "Na microcalibração mais recente, você leu o alcance como a referência.");
-    if (dir.perto >= 4) somar("aristoteles", 1, "Na microcalibração mais recente, sua régua ficou perto da referência na maioria dos critérios.");
+    if (dir.perto >= 4) somar("aristoteles", 1, "Na calibração mais recente, sua régua ficou perto da referência na maioria dos critérios.");
     if (dir.tipo === "rigor") somar("montaigne", 1, "Na microcalibração mais recente, sua cautela ficou maior que a confiança.");
     if (dir.tipo === "alinhada") somar("peirce", 1, "Na microcalibração mais recente, sua confiança combinou com a sua análise.");
   }
@@ -857,15 +869,15 @@ export function contrapontoDe(lente, ciclo, cal) {
 
   // 1) Prática: a microcalibração mais recente pesa mais (é mais nova). A de um ciclo anterior não vale mais:
   //    a Anamnese do ciclo em curso é mais recente do que ela.
-  const antiga = ciclo?.ciclo_num > 1 && new Date(cal?.updated_at || cal?.created_at) < new Date(ciclo.created_at);
-  const micro = cal && !antiga ? microDe(cal.conteudo_slug) : null;
+  const antiga = ciclo?.ciclo_num > 1 && cal && new Date(calibradaEm(cal)) < new Date(ciclo.created_at);
+  const micro = cal && !antiga ? referenciaDe(cal) : null;
   if (micro) {
     if (cal.acerto_alcance === false) {
       apontar("hume", "Na microcalibração mais recente, o alcance da frase escapou: o treino agora é medir até onde um dado vai.", "alcance", "alcance", "microcalibracao");
     } else {
       const longe = CCMET.map((c) => ({ c, d: Math.abs(Number(cal[c.k]) - micro.ref[c.k]) })).filter((x) => x.d >= 2).sort((a, b) => b.d - a.d)[0];
       if (longe) {
-        apontar(LENTE_DO_CRITERIO[longe.c.k], `Na microcalibração mais recente, o critério “${longe.c.t}” ficou longe da referência.`, "criterio", longe.c.k, "microcalibracao");
+        apontar(LENTE_DO_CRITERIO[longe.c.k], `${micro.guia ? "Na auditoria mais recente de um guia" : "Na microcalibração mais recente"}, o critério “${longe.c.t}” ficou longe da referência.`, "criterio", longe.c.k, "microcalibracao");
       }
     }
   }

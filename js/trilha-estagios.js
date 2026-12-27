@@ -238,7 +238,7 @@ export function criarTrilha(ctx) {
     const titulo = k === "novo-fruto" ? "Seu novo fruto" : `Você chegou ao ${nomeEstagio(k)}`;
     const conta = frutos === 1 ? "Você tem 1 fruto" : `Você tem ${frutos} frutos`;
     const texto = {
-      broto: "Você salvou uma reflexão no Caderno e concluiu um debate.",
+      broto: "Você salvou uma reflexão no Caderno e concluiu um debate ou um Guia.",
       tronco: "Você fez os 6 passos do Cofre, uma microcalibração e investigou a contribuição de um colega.",
       fruto: `Você fechou o ciclo de 90 dias com a reavaliação. ${frutos > 1 ? conta : "É o seu primeiro fruto"}.`,
       "novo-fruto": `Mais um ciclo de 90 dias fechado com a reavaliação. ${conta}.`,

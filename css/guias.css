@@ -106,6 +106,9 @@
 .gl-st .gl-link{min-height:0;padding:8px 0;font-size:14px}
 .gl-falta{display:block}
 .gl .gl-destino{margin:0 0 8px;color:var(--g-mute);font-size:13.5px;line-height:1.45}
+.gl .gl-porque{margin:0 0 4px;color:var(--g-ink);font-size:14.5px;line-height:1.45}
+.gl .gl-rascunho{margin:0 0 8px;padding:8px 12px;border:1px dashed var(--g-amber);border-radius:12px;color:var(--g-mute);font-size:14px;line-height:1.45}
+.gl-rascunho .gl-link{font-size:14px}
 .gl .gl-convite{margin:0 0 18px;padding:14px 16px;border-left:4px solid var(--g-amber);border-radius:0 14px 14px 0;background:var(--g-amber-s);font-weight:600;line-height:1.45}
 .gl-ponte{margin-top:12px;padding-top:6px;border-top:1px solid var(--g-line)}
 .gl .gl-ponte .gl-destino{margin:0}
@@ -114,6 +117,19 @@
 .gl-chips{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 16px}
 .gl-chip{min-height:44px;padding:0 15px;border:1px solid var(--g-line);border-radius:999px;background:var(--g-bg);color:var(--g-ink);font:600 14.5px/1.2 var(--f-texto);cursor:pointer}
 .gl-chip[aria-pressed="true"]{border-color:var(--g-amber);background:var(--g-amber-s);box-shadow:inset 0 0 0 1px var(--g-amber)}
+
+/* micro-auditoria: nota de 1 a 5 em cada critério e comparação com a referência */
+.gl-nota-linha{margin:0 0 16px}
+.gl-nota-linha p{display:grid;margin:0 0 8px;line-height:1.4}
+.gl-nota-linha p span{color:var(--g-mute);font-size:14.5px}
+.gl-notas{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;max-width:360px}
+.gl-notas .gl-chip{padding:0}
+.gl-comparar{display:grid;gap:14px;margin:0 0 18px}
+.gl-comparar p{display:flex;flex-wrap:wrap;justify-content:space-between;gap:0 12px;margin:0 0 6px;font-size:15px;line-height:1.4}
+.gl-comparar p span{color:var(--g-mute)}
+.gl-regua{position:relative;display:block;height:8px;border-radius:99px;background:var(--g-soft)}
+.gl-regua i{display:block;height:100%;border-radius:99px;background:var(--g-amber)}
+.gl-regua b{position:absolute;top:-4px;width:3px;height:16px;margin-left:-2px;border-radius:2px;background:var(--g-ink)}
 
 /* confiança de 0% a 100% (Microcalibração e micro-auditoria) */
 .gl-termo-conf{margin:16px 0}

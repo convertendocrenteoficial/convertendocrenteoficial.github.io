@@ -30,6 +30,7 @@ const texto = (max = 20000) => (v, c, erro) => {
 };
 const regra = (testa, aviso) => (v, c, erro) => testa(v) || erro(c, aviso);
 const numero = regra((v) => typeof v === "number" && Number.isFinite(v) && v >= 0, "precisa ser um número");
+const nota = regra((v) => Number.isInteger(v) && v >= 1 && v <= 5, "use um número inteiro de 1 a 5");
 const umDe = (...ops) => regra((v) => ops.includes(v), `use um destes: ${ops.join(", ")}`);
 const id = regra((v) => typeof v === "string" && RX_ID.test(v), "use só letras minúsculas sem acento, números e hífen (até 24)");
 const link = regra((v) => typeof v === "string" && https(v), "o endereço precisa começar com https://");
@@ -98,7 +99,7 @@ const GUIA = objeto({
       introducao: opcional(texto()),
       criterios: lista(objeto({ criterio, pergunta: texto(), avaliacao: texto(), limite: opcional(texto()) })),
       casosAuditoria: opcional(
-        lista(objeto({ id, trecho: texto(1200), obraId: opcional(id), pagina: opcional(texto(60)), criterioReferencia: umDe(...CCMET.map((c) => c.k)), devolutiva: texto() }), { min: 0, max: 12 })
+        lista(objeto({ id, trecho: texto(1200), obraId: opcional(id), pagina: opcional(texto(60)), referencia: objeto(Object.fromEntries(CCMET.map((c) => [c.k, nota]))), devolutiva: texto() }), { min: 0, max: 12 })
       ),
       pausas: opcional(lista(objeto({ id, pergunta: texto() }), { min: 0 })),
     }),

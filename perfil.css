@@ -1240,3 +1240,5 @@ html.pf-chegou body::after{opacity:0}
 .pf-partida-link,.pf-partida-ok{display:inline-flex;align-items:center;min-height:44px;font:600 14.5px/1.2 var(--f-texto)}
 .pf-partida-link{color:#fff;text-underline-offset:4px}
 .pf-partida-ok{padding:0 6px;border:0;background:none;color:var(--texto-corpo);cursor:pointer}
+.pf-caderno-fora{max-width:26rem;color:var(--texto-2);font-size:13px;line-height:1.4}
+.pf-caderno-ponto{display:inline-flex;align-items:center;min-height:44px;font-size:14px}

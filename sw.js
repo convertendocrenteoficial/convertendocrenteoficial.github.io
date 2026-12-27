@@ -13,7 +13,7 @@ const CACHE_ARQUIVOS = "fruto-arquivos-" + VERSAO;
 const ESSENCIAIS = [
   "/", "/index.html", "/style.css", "/navegacao.js", "/js/abertura-app.js", "/abertura-fruto.mp4", "/abertura-fruto-parada.webp", "/conteudos.json", "/manifest.json",
   "/marca-128.webp", "/fruto-marca.svg", "/fruto-logo.svg", "/fruto-logo.png", "/favicon.ico", "/favicon-64.png", "/icon-192.png", "/icon-512.png", "/apple-touch-icon.png",
-  "/newsreader-600.woff2", "/newsreader-400-italic.woff2", "/inter-400.woff2", "/membros.css", "/css/biblioteca.css", "/css/guias.css"
+  "/newsreader-600.woff2", "/newsreader-400-italic.woff2", "/inter-400.woff2", "/membros.css", "/css/biblioteca.css", "/css/guias.css", "/css/avisos.css"
 ];
 
 self.addEventListener("install", (e) => {

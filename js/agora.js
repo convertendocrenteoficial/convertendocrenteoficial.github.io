@@ -17,6 +17,7 @@ import { criarMesa } from "./agora-mesa.js";
 import { criarGuias } from "./agora-guias.js";
 import { criarExtras } from "./agora-extras.js";
 import { abrirMapa, abrirTour, agendarTour, linhaComo, tourPedido, tourVisto } from "./tour-onboarding.js";
+import { devolverRolagem, ligarOrigem, voltaDoLeitor } from "./memoria-leitura.js";
 
 const raiz = document.querySelector("[data-agora]");
 const POR_PAGINA = 24;
@@ -526,5 +527,10 @@ if (!calmo()) {
   avisar("agora_view");
   await carregar();
   if (mapa && location.hash === "#todas") trocarModo(true, false);
+  // Quem abriu um guia por aqui volta à mesma seção e ao mesmo ponto.
+  ligarOrigem(() => "agora", () => abas.querySelector("[aria-selected=true]").dataset.aba);
+  const volta = voltaDoLeitor();
+  if (mapa && ["mesa", "guias"].includes(volta?.extra)) trocarAba(volta.extra, false);
+  if (volta) return devolverRolagem(volta.y);
   if (mapa) agendarGuia();
 })();

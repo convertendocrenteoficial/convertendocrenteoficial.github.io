@@ -14,7 +14,7 @@ import { initAuth, getClient, getState, getDisplayName, traduzirErro } from "./a
 import {
   CCMET, CICLO_DIAS, LEITURAS_ESPELHO, PROTOCOLO, SELOS, ESTAGIOS, nomeEstagio, posEstagio, slugCofre, CHAVE_ADIADA,
   avatarDe, buscarTurma, calmo, diaDoCiclo, diasCorridos, espelho, fraseTrilha, guardarLocal, habilidadeDe, iniciais, objetivoDe, objetivosDoPerfil, proximoPasso, textoRico,
-  LEITURAS_MICRO, microDe, direcaoCalibracao, MURAL_TAGS,
+  LEITURAS_MICRO, microDe, referenciaDe, calibracaoRecente, direcaoCalibracao, MURAL_TAGS,
   lenteDe, calcularLenteDoCiclo, contrapontoDe, imagemLente, SLUG_CONTRAPONTO, LENTES, SLUG_ATRITO, GATILHOS_ATRITO, gatilhoAtrito, foraDosDebates, reflexaoConta,
   iniciaisLente,
 } from "./perfil-dados.js";
@@ -24,6 +24,8 @@ import { criarBoneco, abrirRevelacao, abrirVideoFrase } from "./boneco-nietzsche
 import { CHAVE_LEVAR, ehGuia } from "./guia-regras.js";
 import { limparAudioDosGuias } from "./guia-audio.js";
 import { progressoDaConta, limparProgresso } from "./leitor-percurso.js";
+import { devolverRolagem, esquecerLeitura, ligarOrigem, marcarOrigem, voltaDoLeitor } from "./memoria-leitura.js";
+import { avisarDestino } from "./aviso-destino.js";
 import { criarTrilha } from "./trilha-estagios.js";
 import { molduraPlanta, carregarPlanta, esquecerPlanta } from "./planta-perfil.js";
 import { icone3d, emblema3d, seloVerificado } from "./icones-3d.js";
@@ -99,13 +101,14 @@ const TRACO_SELO = {
 
 let usuario, perfil, ciclo, sensiveis, progresso;
 let protocolos = []; // protocolo do Cofre de cada ciclo (progresso_conteudos, um registro por ciclo)
-let auditorias = []; // micro-auditorias respondidas nos guias: { criterio, confianca, em }
+let auditorias = []; // micro-auditorias respondidas nos guias: { notas, confianca, em }
+let guiaDeOrigem = ""; // endereço para voltar ao guia, no mesmo Espelho e na mesma lente (só ids)
 let reflexaoOrigem = ""; // de que livro e lente veio a reflexão levada
 let slugsDeGuia = []; // guias com leitura começada (progresso_conteudos)
 let guiasConcluidos = new Set();
 let reflexaoLevada = ""; // texto do Espelho de um guia a caminho do formulário do Cofre; nada é gravado sem a pessoa confirmar
 let caderno = []; // linhas de caderno_friccao (só do próprio membro)
-let calibracao = null; // microcalibração mais recente (calibracoes)
+let calibracao = null; // calibração mais recente nos 5 critérios: microcalibração de debate ou micro-auditoria de guia
 let calibracoes = []; // todas as microcalibrações do membro (só para a Cadência)
 let lentesCiclos = []; // lente_slug de cada ciclo do membro (contador de lentes descobertas)
 let ciclosRows = []; // anamnese_ciclos do membro (ciclo 1 = linha de base, nunca regravada)
@@ -1001,11 +1004,11 @@ function blocoMicroEspelho() {
   const dir = direcaoCalibracao(calibracao);
   if (!dir) return null;
   const l = LEITURAS_MICRO[dir.tipo];
-  const m = microDe(calibracao.conteudo_slug);
+  const m = referenciaDe(calibracao);
   return el(
     "div",
     { class: `pf-leitura pf-leitura-micro ${dir.tipo}` },
-    el("small", { text: `Microcalibração mais recente · ${m.titulo} · confiança ${calibracao.confianca_pct}%` }),
+    el("small", { text: `${m.guia ? "Micro-auditoria" : "Microcalibração"} mais recente · ${m.titulo} · confiança ${calibracao.confianca_pct}%` }),
     el("h4", { text: l.t }),
     el("p", { text: l.d })
   );
@@ -1099,7 +1102,7 @@ const pct = (v) => `${Math.max(0, Math.min(100, ((Number(v) || 0) / 5) * 100)).t
 
 function cardRegua() {
   const notas = ciclo?.bloco_c?.ccmet || {};
-  const micro = calibracao ? microDe(calibracao.conteudo_slug) : null;
+  const micro = calibracao ? referenciaDe(calibracao) : null;
   const temCal = Boolean(micro);
   const lista = el("div", { class: "pf-regua" });
   CCMET.forEach((c) => {
@@ -1123,16 +1126,14 @@ function cardRegua() {
       temCal && c.ref !== rc ? el("span", { class: "pf-regua-ref-entrada" }) : null,
       temCal && v ? el("span", { class: "pf-regua-fantasma" }) : null
     );
-    const nAud = auditorias.filter((a) => a.criterio === c.k).length;
     const nota = el(
       "div",
       { class: "pf-crit-nota", id: `nota-${c.k}`, hidden: true },
       el("span", {}, el("b", { text: "O que avalia: " }), c.avalia),
       el("span", {}, el("b", { text: "Na entrada (desafio da anamnese): " }), c.leitura),
       el("span", { text: comparar(v, c.ref) }),
-      temCal ? el("span", {}, el("b", { text: `Na última calibração (${micro.titulo}): ` }), micro.leituras[c.k]) : null,
-      temCal ? el("span", { text: comparar(vc, rc) }) : null,
-      nAud ? el("span", {}, el("b", { text: "Prática nos livros: " }), `${nAud} ${nAud === 1 ? "micro-auditoria" : "micro-auditorias"} neste critério.`) : null
+      temCal ? el("span", {}, el("b", { text: `Na última calibração (${micro.titulo}): ` }), micro.leituras?.[c.k] || comparar(vc, rc)) : null,
+      temCal && micro.leituras ? el("span", { text: comparar(vc, rc) }) : null
     );
     const botao = el(
       "button",
@@ -1168,7 +1169,7 @@ function cardRegua() {
     el("p", { class: "pf-rotulo", text: temCal ? "Sua Régua CC-MET · entrada × última calibração" : "Sua Régua CC-MET · Ciclo 1" }),
     el("p", {
       text: temCal
-        ? "Critério por critério, quanto a sua leitura ficou perto da referência na entrada e na microcalibração mais recente. Os cinco ficam separados de propósito. Toque em um critério para abrir a nota."
+        ? "Critério por critério, quanto a sua leitura ficou perto da referência na entrada e na calibração mais recente (microcalibração de um debate ou micro-auditoria de um guia). Os cinco ficam separados de propósito. Toque em um critério para abrir a nota."
         : "Como você calibrou o argumento do desafio, critério por critério. Os cinco ficam separados de propósito: um argumento pode ser forte num e fraco no outro. Toque em um critério para abrir a nota.",
     }),
     lista,
@@ -1179,15 +1180,14 @@ function cardRegua() {
       el("span", { class: "sua", text: temCal ? "Última calibração" : "Sua calibração" }),
       el("span", { class: "refl", text: "Referência pedagógica" })
     ),
-    temCal ? null : el("p", { class: "pf-nota", text: "Faça a microcalibração do Debate 03 (na faixa embaixo da análise) para ver aqui a sua evolução critério por critério." })
+    temCal ? null : el("p", { class: "pf-nota", text: "Faça a microcalibração de um debate ou a micro-auditoria de um guia para ver aqui a sua evolução critério por critério." })
   );
 }
 
-// Histórico da Microcalibração dos guias. É só registro: não entra na conta da Régua, da Lente nem do ponto de treino.
+// Histórico da pergunta final dos guias. É só registro: o que entra na Régua e no ponto de treino é a micro-auditoria.
 function cardCalibracaoGuias() {
   const feitas = calibracoes.filter((c) => ehGuia(c.conteudo_slug) && Number.isFinite(c.respostas_json?.confianca_final));
   if (!feitas.length && !auditorias.length) return "";
-  const pratica = CCMET.map((c) => [c.t, auditorias.filter((a) => a.criterio === c.k).length]).filter(([, n]) => n);
   return card(
     "pf-calib-guias",
     el("p", { class: "pf-rotulo", text: "Calibração nos livros · só você enxerga" }),
@@ -1207,7 +1207,7 @@ function cardCalibracaoGuias() {
           )
         )
       : null,
-    pratica.length ? el("p", { class: "pf-nota", text: `Critérios praticados nas micro-auditorias: ${pratica.map(([t, n]) => `${t} (${n})`).join(", ")}.` }) : null
+    auditorias.length ? el("p", { class: "pf-nota", text: "Você já fez micro-auditoria nos 5 critérios. A mais recente aparece na sua Régua." }) : null
   );
 }
 
@@ -1307,9 +1307,9 @@ function estagioInicial() {
     passos: {
       anamnese: true,
       caderno: ativos.friccao,
-      debate: ativos.debate,
+      debate: ativos.debate || guiasConcluidos.size > 0,
       cofre: ativos.protocolo,
-      micro: ativos.calibracao,
+      micro: ativos.calibracao || [...guiasConcluidos].some((s) => calibracoes.some((c) => c.conteudo_slug === s && referenciaDe(c))),
       investigacao: ativos.investigacao,
       reavaliacao: (perfil?.anamnese_ciclo_atual || 1) > 1,
     },
@@ -1343,8 +1343,12 @@ function acaoDoPasso(passo) {
   }[passo];
   const rotulo = { caderno: "Escrever no Caderno", debate: slug && iniciado(slug) ? "Continuar o debate" : "Abrir o debate", micro: "Fazer a microcalibração", investigacao: "Ir para o Mural" }[passo];
   // O som do botão termina antes de a página trocar.
-  const ir = (href) => () => setTimeout(() => (location.href = href), 180);
-  return slug ? { rotulo, ir: ir(`conteudos.html#ler=${encodeURIComponent(slug)}`) } : { rotulo: "Ir para a Biblioteca", ir: ir("conteudos.html#analises") };
+  const ir = (href) => () => (marcarOrigem("perfil"), setTimeout(() => (location.href = href), 180));
+  if (slug) return { rotulo, ir: ir(`conteudos.html#ler=${encodeURIComponent(slug)}`) };
+  // Sem debate que sirva: um guia cumpre o mesmo passo.
+  const guia = conteudosLista.find((c) => ehGuia(c.slug) && c.publicado !== false && !guiasConcluidos.has(c.slug));
+  if (guia) return { rotulo: "Abrir um Guia", ir: ir(`conteudos.html#ler=${encodeURIComponent(guia.slug)}`) };
+  return { rotulo: "Ir para a Biblioteca", ir: ir("conteudos.html#biblioteca") };
 }
 
 let trilha = null;
@@ -1445,7 +1449,7 @@ function selosAtivos() {
     debate: temEvento(jornada, "exercicio_transferencia_ok") || local("exercicio_transferencia_ok"),
     espelho: temEvento(jornada, "espelho_protocolo_ok") || local("espelho_protocolo_ok"),
     protocolo: passosFeitos() === PROTOCOLO.length || protocolos.some((p) => p.concluido),
-    calibracao: temEvento(jornada, "micro_concluida") || Boolean(calibracao),
+    calibracao: temEvento(jornada, "micro_concluida") || calibracoes.some((c) => !ehGuia(c.conteudo_slug)),
     investigacao: meusPosts.some((p) => p.parent_id),
     pauta: meusPosts.some((p) => p.destaque_pauta),
     reavaliacao: temEvento(jornada, "ciclo_reavaliado") || (perfil?.anamnese_ciclo_atual || 1) > 1 || Boolean(ciclo?.desfecho_conviccao),
@@ -1710,13 +1714,20 @@ function formConviccao(c, troca = false, inicial = "") {
       }
       sensiveis = { ...(sensiveis || {}), consentimento_lgpd: true, conviccao_em_exame: texto };
       reflexaoLevada = "";
+      const volta = guiaDeOrigem;
+      guiaDeOrigem = "";
       const falhou = troca && (await salvarProtocolo({}));
-      tocar("trava");
+      avisarDestino({
+        destino: "cofre",
+        de: salvar,
+        texto: "Convicção trancada no seu Cofre. Só você vê e pode revisitar quando quiser.",
+        acao: volta ? { rotulo: "Voltar para o guia", fazer: () => (location.href = volta) } : null,
+      });
       desenharCofre(c);
       repintarSelos();
       if (falhou) c.querySelector(".pf-protocolo .an-erro").textContent = `A convicção foi trocada, mas os passos não recomeçaram: ${traduzirErro(falhou)}`;
     });
-    const voltar = troca || inicial ? el("button", { type: "button", class: "an-btn-2", text: "Cancelar", onClick: () => ((reflexaoLevada = ""), desenharCofre(c)) }) : "";
+    const voltar = troca || inicial ? el("button", { type: "button", class: "an-btn-2", text: inicial && guiaDeOrigem ? "Cancelar e voltar para o guia" : "Cancelar", onClick: () => (inicial && guiaDeOrigem ? (location.href = guiaDeOrigem) : ((reflexaoLevada = ""), desenharCofre(c))) }) : "";
     wrap.replaceChildren(
       ...(inicial ? [el("p", { text: `Esta reflexão veio do seu Espelho${reflexaoOrigem}. Ajuste até virar uma convicção em uma frase. Nada foi guardado ainda.` })] : []),
       ...(troca ? [el("p", { text: "A frase nova entra no lugar da atual, e os 6 passos recomeçam. Se quiser guardar a frase atual, copie antes." })] : []),
@@ -1741,6 +1752,8 @@ function tituloDe(slug) {
   if (ex && expedicaoDe(ex[1])) return `Expedição · ${expedicaoDe(ex[1]).t}`;
   return String(slug).replace(/^a-/, "").replace(/[-_]+/g, " ").replace(/^./, (c) => c.toUpperCase());
 }
+// A lista vem do banco com o que a conta pode ver. Sem a lista (sem conexão), ninguém é dado como fora do ar.
+const saiuDoAr = (slug) => conteudosLista.length > 0 && !titulos.has(slug) && !slug.startsWith("a-");
 function dataCurta(v) {
   const d = new Date(v);
   return Number.isNaN(d.getTime()) ? "" : d.toLocaleDateString("pt-BR", { day: "2-digit", month: "short", year: "numeric" });
@@ -1938,7 +1951,7 @@ function desenharCaderno(c) {
           el(
             "section",
             { class: "pf-caderno-grupo", "aria-label": tituloDe(slug) },
-            el("div", { class: "pf-caderno-grupo-topo" }, el("h4", { text: tituloDe(slug) }), foraDosDebates(slug) ? null : el("a", { class: "link-seta", href: `conteudos.html#ler=${encodeURIComponent(slug)}`, text: ehGuia(slug) ? "Voltar ao guia" : "Voltar ao debate" })),
+            el("div", { class: "pf-caderno-grupo-topo" }, el("h4", { text: tituloDe(slug) }), foraDosDebates(slug) ? null : saiuDoAr(slug) ? el("small", { class: "pf-caderno-fora", text: "Este conteúdo não está mais disponível no momento. Suas anotações continuam aqui." }) : el("a", { class: "link-seta", href: `conteudos.html#ler=${encodeURIComponent(slug)}`, text: ehGuia(slug) ? "Voltar ao guia" : "Voltar ao debate" })),
             el(
               "ol",
               { class: "pf-linha-tempo" },
@@ -1950,6 +1963,7 @@ function desenharCaderno(c) {
                   el("strong", { text: tituloItem(r) }),
                   el("p", { class: "pf-caderno-texto", text: r.texto }),
                   el("small", { text: quando(r) }),
+                  ehGuia(slug) && !saiuDoAr(slug) ? el("a", { class: "link-seta pf-caderno-ponto", href: `conteudos.html#ler=${encodeURIComponent(slug)}&em=${encodeURIComponent(r.caixa_id)}`, text: "Voltar a este ponto do guia" }) : null,
                   ...(ehAtrito(r) ? apagarAtrito(r) : [])
                 )
               )
@@ -2529,6 +2543,7 @@ function rodapeLgpd() {
         sessionStorage.removeItem("cc-jornada-enviados");
       } catch (_) {}
       limparAudioDosGuias();
+      esquecerLeitura();
       limparProgresso(); // senão os marcos deste aparelho voltariam ao banco na próxima visita
       await atualizarEstagio(true);
     }
@@ -2671,8 +2686,7 @@ document.addEventListener("click", (e) => {
   progresso = protocolos.find((x) => x.conteudo_slug === slugCofre(perfil?.anamnese_ciclo_atual || 1)) || null;
   caderno = k.error ? [] : k.data || [];
   calibracoes = cb.error ? [] : cb.data || [];
-  // A do guia não tem os cinco critérios: fica fora da Lente e da régua, para não esconder a última do debate.
-  calibracao = calibracoes.find((c) => !ehGuia(c.conteudo_slug)) || null;
+  calibracao = calibracaoRecente(calibracoes);
   meusPosts = mp.error ? [] : mp.data || [];
   ciclosRows = lc.error ? [] : lc.data || [];
   lentesCiclos = ciclosRows.map((x) => x.lente_slug).filter(Boolean);
@@ -2704,7 +2718,9 @@ document.addEventListener("click", (e) => {
   montarDossie();
   // Vindo de um guia: "Levar para Convicção em Exame" ou "Abrir Caderno".
   const destino = reflexaoLevada ? ".pf-cofre" : new URLSearchParams(location.search).get("ver") === "caderno" ? ".pf-caderno" : "";
-  if (destino) {
+  const volta = voltaDoLeitor();
+  if (volta) devolverRolagem(volta.y);
+  else if (destino) {
     ativarAba("cofre");
     requestAnimationFrame(() => document.querySelector(destino)?.scrollIntoView({ block: "start" }));
   }
@@ -2732,12 +2748,16 @@ document.addEventListener("click", (e) => {
   addEventListener("cc-jornada-mudou", atualizarJornada);
 })();
 
+// Todo link daqui que abre o leitor leva a sala junto, para o botão de voltar trazer a pessoa ao mesmo lugar.
+ligarOrigem((a) => (a.closest(".pf-caderno") ? "caderno" : location.hash === "#regua" ? "regua" : "perfil"));
+
 // A reflexão vem por esta aba do navegador, nunca pelo endereço, e é lida uma vez só.
 function lerReflexaoLevada() {
   try {
     const v = JSON.parse(sessionStorage.getItem(CHAVE_LEVAR) || "null");
     sessionStorage.removeItem(CHAVE_LEVAR);
     if (v?.uid === usuario.id && v.livro) reflexaoOrigem = ` em “${String(v.livro).slice(0, 200)}”${v.lente ? `, na lente “${String(v.lente).slice(0, 140)}”` : ""}`;
+    if (v?.uid === usuario.id && ehGuia(v.guia)) guiaDeOrigem = `conteudos.html#ler=${encodeURIComponent(v.guia)}&em=${encodeURIComponent(v.caixa || "")}`;
     return v?.uid === usuario.id ? String(v.texto || "").trim().slice(0, 600) : "";
   } catch (_) {
     return "";
