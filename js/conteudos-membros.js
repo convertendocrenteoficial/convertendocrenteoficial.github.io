@@ -30,7 +30,8 @@ import { SCRIPT_CHECKPOINTS, CHAVES_CHECKPOINT, metaDoLeitor, montarSync, progre
 import { registrarEvento, marcoDeDebate, marcoMicro, sincronizarJornada, gamificacaoDisponivel, SEMENTES_DO_CHECKPOINT } from "./telemetria.js";
 import { montarDestaquesMesa, montarPautas, montarPainelAdmin } from "./gamificacao.js";
 import { abrirMapa, abrirTour, agendarTour, ligarComo, tourPedido, tourVisto } from "./tour-onboarding.js";
-import { conferirGuia, ehGuia } from "./guia-esquema.js";
+import { conferirGuia } from "./guia-esquema.js";
+import { ehGuia, registroConta } from "./guia-regras.js";
 import { lidasDe, montarGuia } from "./guia-leitor.js";
 import { abrirGuiaAdmin, guiaModelo } from "./guia-admin.js";
 import { modoSoTour, sairDoModo } from "./modo-membro-novo.js";
@@ -358,7 +359,7 @@ async function salvarCaderno(slug, caixa, lente, texto) {
     : await q.delete().eq("user_id", uid).eq("conteudo_slug", slug).eq("caixa_id", caixa);
   if (error) console.warn("[caderno]", error.message);
   // Telemetria: só o fato de ter salvo (nunca o texto).
-  else if (texto.trim()) registrarEvento("caderno_salvo", slug);
+  else if (ehGuia(slug) ? registroConta(texto) : texto.trim()) registrarEvento("caderno_salvo", slug);
   return !error;
 }
 
@@ -588,9 +589,15 @@ let muralCtl = null;
 function montarMuralDo(item) {
   const caixa = leitorEl?.querySelector("[data-mural]");
   const slug = slugDoItem(item);
-  const turmaId = item.turma_id ?? [...(acesso?.liberadas || [])][0] ?? null;
-  if (!caixa || !slug || turmaId == null) return;
-  muralCtl = montarMural(caixa, { slug, turmaId, aoAbrir: () => microCtl?.fechar() });
+  // Conteúdo de uma turma só fica nela. Conteúdo de todas as turmas: quem participa de mais de uma escolhe no Mural.
+  const turmas = (item.turma_id != null ? [item.turma_id] : [...(acesso?.liberadas || [])]).map((id) => ({ id: String(id), nome: nomeTurma(id) }));
+  if (!caixa || !slug || !turmas.length) return;
+  const pedida = muralPendente?.slug === slug ? turmas.find((t) => t.id === muralPendente.turma) : null;
+  muralCtl = montarMural(caixa, { slug, turmaId: pedida?.id, turmas, aoAbrir: () => microCtl?.fechar() });
+  if (pedida) {
+    muralPendente = null;
+    muralCtl?.abrir();
+  }
 }
 
 async function montarMicro(item) {
@@ -1179,7 +1186,8 @@ const minutosTxt = ([a, b]) => `${a}–${b} min`;
 function cardGuiaDoMotor(g, i) {
   const c = g.catalogo;
   const { faixasProntas: prontas, faixasTotal: faixas, duracaoSeg } = c.audio;
-  const lidas = lidasDe(progressoGuias.get(g.slug));
+  const passos = progressoGuias.get(g.slug);
+  const lidas = lidasDe(passos);
   const pct = Math.round((lidas / 8) * 100);
   const bt = botaoAbrir(lidas === 8 ? "Reler o guia" : lidas ? "Continuar o guia" : "Abrir Guia", g, "principal", "bib-indigo");
   bt.append(setaTxt("→"));
@@ -1191,6 +1199,7 @@ function cardGuiaDoMotor(g, i) {
       "div",
       { class: "bib-card-topo" },
       el("p", { class: "bib-tag", text: g.publicado ? "Leitura e Fricção" : "Rascunho" }),
+      passos?.concluido_em ? el("p", { class: "bib-concluido", text: "✓ Guia concluído" }) : null,
       faixas ? el("p", { class: `bib-fone${prontas ? "" : " bib-fone-breve"}` }, el("span", { "aria-hidden": "true", text: "🎧 " }), audio) : null
     ),
     el(
@@ -1392,6 +1401,7 @@ function selecionarAba(nome, { atualizarHash = true } = {}) {
 
 // Atalho vindo do Meu Perfil (Caderno de Fricção): conteudos.html#ler=<slug> abre o conteúdo direto.
 let lerPendente = null;
+let muralPendente = null; // {slug, turma}: a Ágora pede para abrir o Mural do guia naquela turma
 let irParaPautas = false; // conteudos.html#pautas (atalho do Meu Perfil): rola até a votação
 function abrirPendente(lista, aba) {
   if (!lerPendente) return;
@@ -1405,8 +1415,11 @@ function abrirPendente(lista, aba) {
 function lerHash() {
   const h = (location.hash || "").toLowerCase();
   if (h.startsWith("#ler=")) {
-    const s = decodeURIComponent(h.slice(5));
-    if (RX_SLUG.test(s)) lerPendente = s;
+    const [ler, turma] = h.slice(5).split("&mural=");
+    const s = decodeURIComponent(ler);
+    if (!RX_SLUG.test(s)) return;
+    lerPendente = s;
+    muralPendente = /^\d+$/.test(turma || "") ? { slug: s, turma } : null;
     return;
   }
   irParaPautas = h === "#pautas";

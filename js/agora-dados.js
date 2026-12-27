@@ -221,6 +221,7 @@ export const api = {
   quorum: () => rpc("get_agora_city_quorum"),
   pares: () => rpc("get_agora_weekly_pairs"),
   leituras: () => rpc("agora_leituras"),
+  guias: () => rpc("agora_debates_guias"),
   mesa: () => rpc("agora_mesa_listar"),
   mesaPublicar: (categoria, texto, naCidade) => rpc("agora_mesa_publicar", { p_categoria: categoria, p_texto: texto, p_na_cidade: naCidade }),
   mesaEncerrar: (id) => rpc("agora_mesa_encerrar", { p_id: id }),
@@ -281,6 +282,7 @@ const ENSAIO = {
     const abertos = Object.keys(CANAIS).filter((c) => eu[c]).map((c) => ({ canal: c, valor: eu[c], nivel: eu[`${c}_nivel`] }));
     return { ...eu, minha_lente: eu.lente, meu_motivo: null, fio: "nenhum", contatos: { abertos, condicionais: [] } };
   },
+  agora_debates_guias: async () => [],
   agora_meu_card: async () => ({ perfil: await perfilEnsaio(), card: lerEnsaio().card && { ...lerEnsaio().card, ...fotosEnsaio }, midia: { orfaos: [] } }),
   async agora_salvar_card({ p_dados }) {
     const e = lerEnsaio();

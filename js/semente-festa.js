@@ -16,6 +16,7 @@ const FRASES = {
   espelho_protocolo: "Espelho e Protocolo concluídos.",
   exercicio_transferencia: "Exercício do debate concluído.",
   micro: "Microcalibração feita.",
+  guia: "Guia concluído.",
   expedicao: "Expedição concluída.",
   semente_recebida: "Um colega semeou uma contribuição sua no Mural.",
 };

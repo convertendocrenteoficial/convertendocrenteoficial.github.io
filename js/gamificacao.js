@@ -137,14 +137,18 @@ export async function carregarJornada() {
 
 export const temEvento = (j, tipo, alvo = null) => (j?.eventos || []).some((e) => e.tipo === tipo && (alvo == null || e.alvo === alvo));
 
+/** Guias publicados e ainda não concluídos que treinam o ponto de treino. `guias`: [{slug, titulo, criterios_alvo, comecado}]. */
+const guiasDoPonto = (guias, ponto) => guias.filter((g) => treinaPonto({ criterios_alvo: criteriosDoConteudo(g) }, ponto)).sort((a, b) => Number(b.comecado) - Number(a.comecado));
+
 /* ===================== PRÓXIMO PASSO DINÂMICO (Zeigarnik) =====================
    Ordem: 1) debate ou microcalibração pela metade  2) Cofre parado há 14+ dias
           3) Contraponto sem resposta ou Expedição ativa
           4) Trilha Adaptativa: Expedição do ponto de treino, depois debate novo que treina esse ponto
+          e guia que treina esse ponto
           5) outro debate novo  6) votação aberta  7) outra Expedição  8) Atrito do dia.
    Devolve null quando nada se aplica (o perfil mostra o passo fixo da anamnese). */
 export function proximoPassoDinamico(ctx) {
-  const { prog = {}, calibrados = new Set(), debates = [], titulo = (s) => s, temCofre = false, diasDesdeAnamnese = 0,
+  const { prog = {}, calibrados = new Set(), debates = [], guias = [], titulo = (s) => s, temCofre = false, diasDesdeAnamnese = 0,
     cofreVistoRecente = false, contraponto = null, jornada = null, pontoTreino = null } = ctx;
 
   // 1) Debate começado e não fechado (ou fechado sem a microcalibração).
@@ -218,6 +222,17 @@ export function proximoPassoDinamico(ctx) {
   // 5) Debate ainda não aberto (primeiro o que treina o ponto de treino), ou votação de pauta aberta.
   const novos = debates.filter((d) => !prog[d.slug]);
   const novoAlinhado = novos.find((d) => treinaPonto({ criterios_alvo: criteriosDoConteudo(d) }, pontoTreino));
+  const guia = novoAlinhado ? null : guiasDoPonto(guias, pontoTreino)[0];
+  if (guia) {
+    return {
+      kicker: "Guia sugerido",
+      t: guia.titulo || titulo(guia.slug),
+      d: "Este guia treina o ponto em que você está. Dá para fazer em partes.",
+      motivo,
+      cta: guia.comecado ? "Continuar o guia" : "Abrir o guia",
+      href: `conteudos.html#ler=${encodeURIComponent(guia.slug)}`,
+    };
+  }
   const novo = novoAlinhado || novos[0];
   if (novo) {
     return {
@@ -334,7 +349,7 @@ export function desenharSementes(slot, j) {
 
 /**
  * Catálogo funcional das 4 Expedições. Concluir = um registro real no Caderno (caderno_friccao)
- * + +3 Sementes. `ctx`: { jornada, caderno, pontoTreino, aoMudar(linhaCaderno) }.
+ * + +3 Sementes. `ctx`: { jornada, caderno, pontoTreino, guias, aoMudar(linhaCaderno) }.
  */
 export function desenharExpedicoes(caixa, ctx) {
   if (!caixa) return;
@@ -471,9 +486,19 @@ export function desenharExpedicoes(caixa, ctx) {
     el("p", { class: "pf-rotulo", text: "Expedições de Fricção" }),
     el("p", { text: `Desafios curtos fora do debate. Cada um termina com um registro real no seu Caderno e vale +${SEMENTES_EXPEDICAO} Sementes.` }),
     trilha,
-    pontos
+    pontos,
+    ...listaDeGuias(guiasDoPonto(ctx.guias || [], pontoTreino).slice(0, 3))
   );
   trilha.scrollLeft = rolagem;
+}
+
+// Guias da Biblioteca que treinam o mesmo ponto: só o convite, sem Sementes a mais.
+function listaDeGuias(guias) {
+  if (!guias.length) return [];
+  return [
+    el("p", { class: "pf-rotulo gm-guias-rot", text: "Guias que treinam este ponto" }),
+    el("ul", { class: "gm-guias" }, ...guias.map((g) => el("li", {}, el("a", { class: "link-seta", href: `conteudos.html#ler=${encodeURIComponent(g.slug)}`, text: g.titulo || g.slug })))),
+  ];
 }
 
 // Bolinhas do carrossel (só aparecem no celular; no computador a trilha vira grade 2x2).

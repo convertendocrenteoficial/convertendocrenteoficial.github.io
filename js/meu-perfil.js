@@ -15,13 +15,13 @@ import {
   CCMET, CICLO_DIAS, LEITURAS_ESPELHO, PROTOCOLO, SELOS, ESTAGIOS, nomeEstagio, posEstagio, slugCofre, CHAVE_ADIADA,
   avatarDe, buscarTurma, calmo, diaDoCiclo, diasCorridos, espelho, fraseTrilha, guardarLocal, habilidadeDe, iniciais, objetivoDe, objetivosDoPerfil, proximoPasso, textoRico,
   LEITURAS_MICRO, microDe, direcaoCalibracao, MURAL_TAGS,
-  lenteDe, calcularLenteDoCiclo, contrapontoDe, imagemLente, SLUG_CONTRAPONTO, LENTES, SLUG_ATRITO, GATILHOS_ATRITO, gatilhoAtrito, foraDosDebates,
+  lenteDe, calcularLenteDoCiclo, contrapontoDe, imagemLente, SLUG_CONTRAPONTO, LENTES, SLUG_ATRITO, GATILHOS_ATRITO, gatilhoAtrito, foraDosDebates, reflexaoConta,
   iniciaisLente,
 } from "./perfil-dados.js";
 import { tocar, botaoSom } from "./sons.js";
 import { somBento, somAba, somAcao, somConquista } from "./ui-sons.js";
 import { criarBoneco, abrirRevelacao, abrirVideoFrase } from "./boneco-nietzsche.js";
-import { ehGuia } from "./guia-esquema.js";
+import { CHAVE_LEVAR, ehGuia } from "./guia-regras.js";
 import { limparAudioDosGuias } from "./guia-audio.js";
 import { progressoDaConta, limparProgresso } from "./leitor-percurso.js";
 import { criarTrilha } from "./trilha-estagios.js";
@@ -100,6 +100,8 @@ const TRACO_SELO = {
 let usuario, perfil, ciclo, sensiveis, progresso;
 let protocolos = []; // protocolo do Cofre de cada ciclo (progresso_conteudos, um registro por ciclo)
 let slugsDeGuia = []; // guias com leitura começada (progresso_conteudos)
+let guiasConcluidos = new Set();
+let reflexaoLevada = ""; // texto do Espelho de um guia a caminho do formulário do Cofre; nada é gravado sem a pessoa confirmar
 let caderno = []; // linhas de caderno_friccao (só do próprio membro)
 let calibracao = null; // microcalibração mais recente (calibracoes)
 let calibracoes = []; // todas as microcalibrações do membro (só para a Cadência)
@@ -692,6 +694,7 @@ function passoDinamico(dados) {
     prog: progressoDaConta(),
     calibrados: new Set(calibracoes.map((c) => c.conteudo_slug)),
     debates: conteudosLista.filter((c) => c.tipo === "analise_debate"),
+    guias: guiasEmAberto(),
     titulo: tituloDe,
     temCofre: Boolean(sensiveis?.conviccao_em_exame?.trim()),
     diasDesdeAnamnese: diaDoCicloLivre(perfil?.anamnese_concluida_em),
@@ -700,6 +703,10 @@ function passoDinamico(dados) {
     jornada,
     pontoTreino: dados?.cp?.pontoTreino,
   });
+}
+// Guias publicados que o membro ainda não concluiu, para o Próximo Passo e a Régua.
+function guiasEmAberto() {
+  return conteudosLista.filter((c) => ehGuia(c.slug) && c.publicado && !guiasConcluidos.has(c.slug)).map((c) => ({ ...c, comecado: slugsDeGuia.includes(c.slug) }));
 }
 // Dias corridos desde uma data (sem o teto de 90 do contador do ciclo).
 function diaDoCicloLivre(v) {
@@ -1021,7 +1028,7 @@ function contadorLentes() {
 const DIA_MS = 24 * 60 * 60 * 1000;
 const SEMANAS = 12;
 
-// Datas de atividade real do membro: Caderno, Mural, microcalibrações, Cofre e marcos dos debates.
+// Datas de atividade real do membro: Caderno, Mural, microcalibrações, Cofre, marcos dos debates e 3 minutos reais de leitura ou audiobook.
 function datasDeAtividade() {
   const prog = progressoDaConta();
   const marcos = Object.values(prog).flatMap((d) => Object.values(d?.checkpoints || {}));
@@ -1030,6 +1037,7 @@ function datasDeAtividade() {
     ...meusPosts.map((p) => p.created_at),
     ...calibracoes.map((c) => c.updated_at || c.created_at),
     progresso?.updated_at,
+    ...(jornada?.eventos || []).filter((e) => e.tipo === "leitura_engajada").map((e) => e.criado_em),
     ...marcos,
   ]
     .map((v) => new Date(v))
@@ -1069,7 +1077,7 @@ function cardCadencia() {
     el("div", { class: "pf-ciclo-topo" }, el("b", { text: `Dia ${dia} de ${CICLO_DIAS} · semana ${atual + 1} de ${SEMANAS}` }), el("span", { text: `${CICLO_DIAS - dia} dias pela frente` })),
     medidor("ciclo", "Percurso até a reavaliação"),
     grade,
-    el("p", { class: "pf-nota", text: "São 90 dias até a reavaliação. Cada semana (S1 a S12) acende quando você pratica: debate, Caderno, Mural, Cofre ou calibração. Semana sem registro não apaga nada." }),
+    el("p", { class: "pf-nota", text: "São 90 dias até a reavaliação. Cada semana (S1 a S12) acende quando você pratica: debate, leitura, audiobook, Caderno, Mural, Cofre ou calibração. Semana sem registro não apaga nada." }),
     hab
       ? el(
           "div",
@@ -1400,7 +1408,7 @@ function selosAtivos() {
   const local = (k) => Object.values(prog).some((d) => d?.checkpoints?.[k]);
   return {
     anamnese: true,
-    friccao: temEvento(jornada, "caderno_salvo") || caderno.some((r) => String(r.texto || "").trim() && !foraDosDebates(r.conteudo_slug)),
+    friccao: temEvento(jornada, "caderno_salvo") || caderno.some(reflexaoConta),
     // Primeiro debate concluído = Exercício de transferência feito (último marco da ponte de checkpoints).
     debate: temEvento(jornada, "exercicio_transferencia_ok") || local("exercicio_transferencia_ok"),
     espelho: temEvento(jornada, "espelho_protocolo_ok") || local("espelho_protocolo_ok"),
@@ -1504,6 +1512,9 @@ function ctxExpedicoes() {
     get pontoTreino() {
       return dadosLente?.cp?.pontoTreino;
     },
+    get guias() {
+      return guiasEmAberto();
+    },
     aoMudar: (linhaCad) => {
       if (linhaCad) {
         caderno = [linhaCad, ...caderno.filter((r) => !(r.conteudo_slug === linhaCad.conteudo_slug && r.caixa_id === linhaCad.caixa_id))];
@@ -1556,7 +1567,9 @@ function desenharCofre(c) {
   const topo = el("div", { class: "pf-cofre-topo" }, comIcone("cadeado", IC.cadeado), el("div", {}, el("p", { class: "pf-rotulo pf-rotulo-justo", text: "Privado · só você enxerga" }), el("h3", { text: "Cofre da Convicção em Exame" })));
 
   let bloco;
-  if (texto) {
+  if (reflexaoLevada) {
+    bloco = formConviccao(c, Boolean(texto), reflexaoLevada);
+  } else if (texto) {
     const { caixa, bt } = textoPrivado(texto, marcarCofreVisto);
     const trocar = el("button", { type: "button", class: "an-btn-2", text: "Examinar outra convicção", onClick: () => (somAba(), bloco.replaceWith(formConviccao(c, true))) });
     bloco = el("div", {}, caixa, el("div", { class: "pf-cofre-acoes" }, bt, trocar));
@@ -1636,13 +1649,15 @@ async function salvarProtocolo(passos) {
 }
 
 // Primeira convicção do ciclo ou, com `troca`, outra no lugar da atual (os 6 passos recomeçam).
-function formConviccao(c, troca = false) {
+// `inicial`: reflexão trazida do Espelho de um guia, só para a pessoa ajustar.
+function formConviccao(c, troca = false, inicial = "") {
   const wrap = el("div", { class: "pf-conviccao" });
   const abrir = el("button", { type: "button", class: "an-btn-2", text: "Escolher uma convicção agora" });
   wrap.append(el("p", { text: "Você ainda não escolheu uma convicção para examinar neste ciclo. É opcional, privado e só você enxerga." }), abrir);
   const montarForm = () => {
     const consent = el("input", { type: "checkbox" });
     const area = el("textarea", { rows: "3", maxlength: "600", disabled: true });
+    area.value = inicial;
     consent.addEventListener("change", () => (area.disabled = !consent.checked));
     const erro = el("p", { class: "an-erro", role: "alert" });
     const salvar = el("button", { type: "button", class: "an-btn", text: "Trancar no Cofre" });
@@ -1662,14 +1677,16 @@ function formConviccao(c, troca = false) {
         return;
       }
       sensiveis = { ...(sensiveis || {}), consentimento_lgpd: true, conviccao_em_exame: texto };
+      reflexaoLevada = "";
       const falhou = troca && (await salvarProtocolo({}));
       tocar("trava");
       desenharCofre(c);
       repintarSelos();
       if (falhou) c.querySelector(".pf-protocolo .an-erro").textContent = `A convicção foi trocada, mas os passos não recomeçaram: ${traduzirErro(falhou)}`;
     });
-    const voltar = troca ? el("button", { type: "button", class: "an-btn-2", text: "Cancelar", onClick: () => desenharCofre(c) }) : null;
+    const voltar = troca || inicial ? el("button", { type: "button", class: "an-btn-2", text: "Cancelar", onClick: () => ((reflexaoLevada = ""), desenharCofre(c)) }) : "";
     wrap.replaceChildren(
+      ...(inicial ? [el("p", { text: "Esta reflexão veio do seu Espelho. Ajuste até virar uma convicção em uma frase. Nada foi guardado ainda." })] : []),
       ...(troca ? [el("p", { text: "A frase nova entra no lugar da atual, e os 6 passos recomeçam. Se quiser guardar a frase atual, copie antes." })] : []),
       el("label", { class: "an-consent pf-consent-justo" }, consent, el("span", { text: "Autorizo salvar minhas respostas abaixo apenas para personalizar meu percurso privado (LGPD). Posso apagar com 1 clique quando quiser." })),
       el("label", { class: "an-campo pf-campo-espaco" }, el("span", { text: "Escolha 1 convicção sua que você aceita colocar na mesa nos próximos 90 dias (só você enxerga isso):" }), area),
@@ -1677,7 +1694,7 @@ function formConviccao(c, troca = false) {
       el("div", { class: "pf-campo-espaco pf-cofre-acoes" }, voltar, salvar)
     );
   };
-  if (troca) montarForm();
+  if (troca || inicial) montarForm();
   else abrir.addEventListener("click", montarForm);
   return wrap;
 }
@@ -2468,6 +2485,8 @@ function rodapeLgpd() {
     const semTabela = (e) => ["42P01", "PGRST202", "PGRST205"].includes(String(e?.code || "")) || /could not find the (table|function)|does not exist/i.test(String(e?.message || ""));
     const jErro = jornadaRes.map((r) => r.error).find((e) => e && !semTabela(e)) || null;
     if (!jErro) {
+      slugsDeGuia = [];
+      guiasConcluidos = new Set();
       esquecerPlanta();
       jornada = { ...jornada, eventos: [], ledger: [], saldo: 0, semana: 0, recebidasSemana: 0, expedicoes: [], ciclos: [], destaquesMeus: [] };
       desenharSementes(document.querySelector('[data-slot="sementes-pauta"]'), jornada);
@@ -2603,7 +2622,7 @@ document.addEventListener("click", (e) => {
     client.from("progresso_conteudos").select("*").eq("user_id", usuario.id),
     client.from("caderno_friccao").select("*").eq("user_id", usuario.id).order("updated_at", { ascending: false }),
     // Só a tag de critérios de conteudo_json, sem trazer o documento inteiro.
-    client.from("conteudos").select("slug,titulo,tipo,ordem,criterios_alvo:conteudo_json->criterios_alvo").order("ordem", { ascending: true }),
+    client.from("conteudos").select("slug,titulo,tipo,ordem,publicado,criterios_alvo:conteudo_json->criterios_alvo").order("ordem", { ascending: true }),
     client.from("calibracoes").select("*").eq("user_id", usuario.id).order("updated_at", { ascending: false }).limit(60),
     client.from("mural_posts").select("id,parent_id,conteudo_slug,tag,texto,destaque_pauta,oculto_moderacao,created_at").eq("user_id", usuario.id).order("created_at", { ascending: false }),
     client.from("anamnese_ciclos").select("ciclo_num,lente_slug,bloco_c,created_at").eq("user_id", usuario.id),
@@ -2614,6 +2633,7 @@ document.addEventListener("click", (e) => {
   ciclo = c.data;
   sensiveis = s.data;
   slugsDeGuia = (g.data || []).map((x) => x.conteudo_slug).filter(ehGuia);
+  guiasConcluidos = new Set((g.data || []).filter((x) => ehGuia(x.conteudo_slug) && x.protocolo_passos?.concluido_em).map((x) => x.conteudo_slug));
   protocolos = (g.data || []).filter((x) => /^cofre-ciclo-\d+$/.test(x.conteudo_slug));
   progresso = protocolos.find((x) => x.conteudo_slug === slugCofre(perfil?.anamnese_ciclo_atual || 1)) || null;
   caderno = k.error ? [] : k.data || [];
@@ -2647,7 +2667,12 @@ document.addEventListener("click", (e) => {
 
   const revelando = revelarLente;
   estagioAtual = estagioInicial();
+  reflexaoLevada = lerReflexaoLevada();
   montarDossie();
+  if (reflexaoLevada) {
+    ativarAba("cofre");
+    requestAnimationFrame(() => document.querySelector(".pf-cofre")?.scrollIntoView({ block: "start" }));
+  }
   // Só admin: ?celebrar=broto|tronco|fruto|novo-fruto mostra a festa daquele estágio.
   const festa = ehAdmin() && new URLSearchParams(location.search).get("celebrar");
   if (["broto", "tronco", "fruto", "novo-fruto"].includes(festa)) trilha.testarFesta(festa);
@@ -2672,6 +2697,18 @@ document.addEventListener("click", (e) => {
   addEventListener("cc-jornada-mudou", atualizarJornada);
 })();
 
+// A reflexão vem por esta aba do navegador, nunca pelo endereço, e é lida uma vez só.
+function lerReflexaoLevada() {
+  try {
+    const v = JSON.parse(sessionStorage.getItem(CHAVE_LEVAR) || "null");
+    sessionStorage.removeItem(CHAVE_LEVAR);
+    return v?.uid === usuario.id ? String(v.texto || "").trim().slice(0, 600) : "";
+  } catch (_) {
+    return "";
+  }
+}
+
+let leiturasNaCadencia = 0;
 async function atualizarJornada() {
   try {
     jornada = await carregarJornada();
@@ -2682,6 +2719,11 @@ async function atualizarJornada() {
   const exp = document.querySelector('[data-slot="expedicoes-friccao"]');
   // Não redesenha as Expedições enquanto a pessoa escreve nelas.
   if (exp && !exp.contains(document.activeElement)) desenharExpedicoes(exp, ctxExpedicoes());
+  const leituras = (jornada.eventos || []).filter((e) => e.tipo === "leitura_engajada").length;
+  if (leituras !== leiturasNaCadencia) {
+    leiturasNaCadencia = leituras;
+    document.querySelector(".pf-cadencia-card")?.replaceWith(cardCadencia());
+  }
   repintarSelos();
   await atualizarEstagio();
   const passo = document.querySelector(".pf-passo");

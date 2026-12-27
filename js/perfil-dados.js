@@ -4,6 +4,7 @@
 // linguagem de treino ("hábito em prática", "ponto de treino"), nunca diagnóstico.
 
 import { getClient } from "./auth.js";
+import { ehGuia, registroConta } from "./guia-regras.js";
 
 export const CICLO_DIAS = 90;
 // Protocolo do Cofre: um registro por ciclo (o do Ciclo 1 continua com o slug de sempre).
@@ -261,7 +262,7 @@ export const ESTAGIOS = [
   { k: "semente", t: "Semente", passos: [["turma", "Entrar na turma"]] },
   { k: "raiz", t: "Raiz", passos: [["anamnese", "Concluir a Anamnese"]] },
   { k: "broto", t: "Broto", passos: [["caderno", "Salvar uma reflexão no Caderno"], ["debate", "Concluir um debate"]] },
-  { k: "tronco", t: "Tronco", passos: [["cofre", "Fazer os 6 passos do Cofre"], ["micro", "Fazer uma microcalibração"], ["investigacao", "Investigar a contribuição de um colega no Mural"]] },
+  { k: "tronco", t: "Tronco", passos: [["cofre", "Fazer os 6 passos do Cofre"], ["micro", "Fazer a microcalibração de um debate"], ["investigacao", "Investigar a contribuição de um colega no Mural"]] },
   { k: "fruto", t: "Fruto", passos: [["reavaliacao", "Fazer a reavaliação no fim dos 90 dias"]] },
 ];
 /** Posição na ordem oficial (1 a 5; 0 se o nome não existe). "copa" é o nome antigo do último estágio no banco. */
@@ -681,6 +682,8 @@ export const GATILHOS_ATRITO = [
 export const gatilhoAtrito = (chave) => GATILHOS_ATRITO.find((g) => g.k === String(chave).split("-")[0]);
 /** Entradas do Caderno que não são reflexão de um debate: não contam para o Broto nem para o selo Primeira Fricção. */
 export const foraDosDebates = (slug) => slug === SLUG_ATRITO || /^(contraponto|expedicao)-/.test(slug);
+/** Linha do Caderno que vale para o Broto e para o selo: nos guias, só a partir de 40 letras. Mesma regra do banco. */
+export const reflexaoConta = (l) => Boolean(String(l.texto || "").trim()) && !foraDosDebates(l.conteudo_slug) && (!ehGuia(l.conteudo_slug) || registroConta(l.texto));
 
 // Hábito do Bloco B -> lente que ele alimenta (e que puxa como contraponto quando está fraco).
 const LENTE_DO_HABITO = { i6: "spinoza", i7: "tomas-de-aquino", i8: "arendt", i9: "popper", i10: "nietzsche", i11: "hume", i12: "hipatia" };

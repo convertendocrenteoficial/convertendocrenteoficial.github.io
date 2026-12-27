@@ -9,17 +9,19 @@
 
 import { getClient, getState } from "./auth.js";
 import { festejarSemente } from "./semente-festa.js";
+import { ehGuia } from "./guia-regras.js";
 import { progressoDaConta, conciliarProgresso, marcarEnviado } from "./leitor-percurso.js";
 
 export const TIPOS_EVENTO = [
   "video_parte_concluida", "leitura_engajada", "bloco_1_concluido", "bloco_2_concluido", "espelho_protocolo_ok",
   "exercicio_transferencia_ok", "micro_concluida", "caderno_salvo", "cofre_revisitado", "lente_audio_ouvido",
   "stories_gerado", "contraponto_respondido", "mural_postado", "mural_reacao_recebida", "expedicao_concluida", "ciclo_reavaliado",
+  "guia_concluido", "desafio_respondido",
 ];
 // Marcos: uma vez por alvo (o banco também barra a repetição).
 const MARCOS = new Set([
   "video_parte_concluida", "bloco_1_concluido", "bloco_2_concluido", "espelho_protocolo_ok", "exercicio_transferencia_ok",
-  "micro_concluida", "contraponto_respondido", "expedicao_concluida", "ciclo_reavaliado",
+  "micro_concluida", "contraponto_respondido", "expedicao_concluida", "ciclo_reavaliado", "guia_concluido",
 ]);
 const JANELA_REPETIVEL_MS = 10 * 60 * 1000;
 
@@ -62,7 +64,15 @@ function lembrar(chave) {
   } catch (_) {}
 }
 
-// Só marcadores curtos: números, booleanos e textos de até 40 caracteres no formato de slug.
+function esquecer(chave) {
+  const v = enviados();
+  delete v[chave];
+  try {
+    sessionStorage.setItem(CHAVE_SESSAO, JSON.stringify(v));
+  } catch (_) {}
+}
+
+// Só marcadores curtos: números, booleanos e textos de até 40 caracteres no formato de slug (o slug do guia vai até 120).
 function metaSegura(meta) {
   const out = {};
   if (!meta || typeof meta !== "object") return out;
@@ -70,7 +80,7 @@ function metaSegura(meta) {
     if (!/^[a-z_]{1,24}$/.test(k)) continue;
     if (typeof v === "number" && Number.isFinite(v)) out[k] = Math.round(v * 100) / 100;
     else if (typeof v === "boolean") out[k] = v;
-    else if (typeof v === "string" && /^[a-z0-9_:-]{1,40}$/.test(v)) out[k] = v;
+    else if (typeof v === "string" && /^[a-z0-9_:-]+$/.test(v) && v.length <= (k === "guia" ? 120 : 40)) out[k] = v;
   }
   return out;
 }
@@ -95,6 +105,7 @@ export async function registrarEvento(tipo, alvo = null, meta = {}) {
       avisar();
       return true;
     }
+    esquecer(chave); // não gravou: pode tentar de novo nesta aba
     if (semBanco(error)) indisponivel = true;
     return false;
   } catch (_) {
@@ -114,7 +125,7 @@ export async function creditarSemente(motivo, referencia, delta) {
       return null;
     }
     if (data?.creditada) {
-      festejarSemente(motivo, delta);
+      festejarSemente(motivo === "micro" && ehGuia(referencia) ? "guia" : motivo, delta);
       avisar();
     }
     return data || null;
@@ -142,6 +153,12 @@ export async function marcoDeDebate(slug, chave) {
 /** Microcalibração salva: evento + 1 Semente. */
 export async function marcoMicro(slug) {
   const ok = await registrarEvento("micro_concluida", slug);
+  if (ok) await creditarSemente("micro", slug, SEMENTES_MICRO);
+}
+
+/** Guia concluído (Microcalibração final + 1 registro de 40 letras; o banco confere): marco próprio + 1 Semente. */
+export async function marcoGuia(slug) {
+  const ok = await registrarEvento("guia_concluido", slug);
   if (ok) await creditarSemente("micro", slug, SEMENTES_MICRO);
 }
 
@@ -183,7 +200,9 @@ export async function sincronizarJornada() {
       }
     }
     const { data, error } = await client.from("calibracoes").select("conteudo_slug").eq("user_id", uid).limit(60);
-    if (!error) for (const r of data || []) if (RX_REF.test(r.conteudo_slug)) await marcoMicro(r.conteudo_slug);
+    if (!error) for (const r of data || []) if (RX_REF.test(r.conteudo_slug) && !ehGuia(r.conteudo_slug)) await marcoMicro(r.conteudo_slug);
+    const gu = await client.from("progresso_conteudos").select("conteudo_slug,protocolo_passos").eq("user_id", uid);
+    if (!gu.error) for (const r of gu.data || []) if (ehGuia(r.conteudo_slug) && r.protocolo_passos?.concluido_em) await marcoGuia(r.conteudo_slug);
     // Expedições concluídas cujo crédito ficou para depois (teto semanal).
     const ex = await client.from("expedicoes_membro").select("slug").eq("user_id", uid).eq("status", "concluida");
     if (!ex.error) for (const r of ex.data || []) await creditarSemente("expedicao", r.slug, SEMENTES_EXPEDICAO);
