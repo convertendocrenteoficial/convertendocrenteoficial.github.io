@@ -40,6 +40,12 @@ export const modoMembroNovo = () => Boolean(lerEnsaio());
 /** O admin pediu só o tour de início? (js/conteudos-membros.js) */
 export const modoSoTour = () => Boolean(lerEnsaio()?.soTour);
 
+// Mesma regra de cc_guia_concluido: 40 letras no Caderno, participação no Mural ou desafio aberto pelo guia.
+const praticou = (t, guia) =>
+  t("caderno_friccao").some((x) => x.conteudo_slug === guia && registroConta(x.texto)) ||
+  t("mural_posts").some((x) => x.conteudo_slug === guia && !x.oculto_moderacao) ||
+  t("eventos_jornada").some((x) => x.tipo === "desafio_respondido" && x.meta?.guia === guia);
+
 /* ---------- localStorage desviado ---------- */
 for (const metodo of Object.keys(nativo)) {
   Storage.prototype[metodo] = function (chave, ...resto) {
@@ -335,7 +341,7 @@ const FUNCOES = {
     const temMarco = EVENTO_DO_MOTIVO[motivo]
       ? t("eventos_jornada").some((x) => x.tipo === EVENTO_DO_MOTIVO[motivo] && x.alvo === ref)
       : motivo === "micro"
-        ? t("calibracoes").some((x) => x.conteudo_slug === ref) && (!ehGuia(ref) || t("caderno_friccao").some((x) => x.conteudo_slug === ref && registroConta(x.texto)))
+        ? t("calibracoes").some((x) => x.conteudo_slug === ref) && (!ehGuia(ref) || praticou(t, ref))
         : t("expedicoes_membro").some((x) => x.slug === ref && x.status === "concluida");
     if (!temMarco) return { ok: false, motivo: "sem_marco" };
     const razao = t("sementes_ledger");

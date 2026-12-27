@@ -99,6 +99,8 @@ const TRACO_SELO = {
 
 let usuario, perfil, ciclo, sensiveis, progresso;
 let protocolos = []; // protocolo do Cofre de cada ciclo (progresso_conteudos, um registro por ciclo)
+let auditorias = []; // micro-auditorias respondidas nos guias: { criterio, confianca, em }
+let reflexaoOrigem = ""; // de que livro e lente veio a reflexão levada
 let slugsDeGuia = []; // guias com leitura começada (progresso_conteudos)
 let guiasConcluidos = new Set();
 let reflexaoLevada = ""; // texto do Espelho de um guia a caminho do formulário do Cofre; nada é gravado sem a pessoa confirmar
@@ -1121,6 +1123,7 @@ function cardRegua() {
       temCal && c.ref !== rc ? el("span", { class: "pf-regua-ref-entrada" }) : null,
       temCal && v ? el("span", { class: "pf-regua-fantasma" }) : null
     );
+    const nAud = auditorias.filter((a) => a.criterio === c.k).length;
     const nota = el(
       "div",
       { class: "pf-crit-nota", id: `nota-${c.k}`, hidden: true },
@@ -1128,7 +1131,8 @@ function cardRegua() {
       el("span", {}, el("b", { text: "Na entrada (desafio da anamnese): " }), c.leitura),
       el("span", { text: comparar(v, c.ref) }),
       temCal ? el("span", {}, el("b", { text: `Na última calibração (${micro.titulo}): ` }), micro.leituras[c.k]) : null,
-      temCal ? el("span", { text: comparar(vc, rc) }) : null
+      temCal ? el("span", { text: comparar(vc, rc) }) : null,
+      nAud ? el("span", {}, el("b", { text: "Prática nos livros: " }), `${nAud} ${nAud === 1 ? "micro-auditoria" : "micro-auditorias"} neste critério.`) : null
     );
     const botao = el(
       "button",
@@ -1176,6 +1180,34 @@ function cardRegua() {
       el("span", { class: "refl", text: "Referência pedagógica" })
     ),
     temCal ? null : el("p", { class: "pf-nota", text: "Faça a microcalibração do Debate 03 (na faixa embaixo da análise) para ver aqui a sua evolução critério por critério." })
+  );
+}
+
+// Histórico da Microcalibração dos guias. É só registro: não entra na conta da Régua, da Lente nem do ponto de treino.
+function cardCalibracaoGuias() {
+  const feitas = calibracoes.filter((c) => ehGuia(c.conteudo_slug) && Number.isFinite(c.respostas_json?.confianca_final));
+  if (!feitas.length && !auditorias.length) return "";
+  const pratica = CCMET.map((c) => [c.t, auditorias.filter((a) => a.criterio === c.k).length]).filter(([, n]) => n);
+  return card(
+    "pf-calib-guias",
+    el("p", { class: "pf-rotulo", text: "Calibração nos livros · só você enxerga" }),
+    el("p", { text: "Quanta confiança você tinha na sua resposta antes e depois de cada guia. Mudar ou manter não é acerto nem erro." }),
+    feitas.length
+      ? el(
+          "ul",
+          { class: "pf-calib-lista" },
+          ...feitas.map(({ conteudo_slug: slug, respostas_json: r, updated_at: em }) =>
+            el(
+              "li",
+              {},
+              el("a", { class: "link-seta", href: `conteudos.html#ler=${encodeURIComponent(slug)}`, text: tituloDe(slug) }),
+              el("strong", { text: Number.isFinite(r.confianca_inicial) ? `Antes ${r.confianca_inicial}% · Depois ${r.confianca_final}%` : `Depois ${r.confianca_final}%` }),
+              em ? el("small", { text: new Date(em).toLocaleDateString("pt-BR") }) : null
+            )
+          )
+        )
+      : null,
+    pratica.length ? el("p", { class: "pf-nota", text: `Critérios praticados nas micro-auditorias: ${pratica.map(([t, n]) => `${t} (${n})`).join(", ")}.` }) : null
   );
 }
 
@@ -1686,7 +1718,7 @@ function formConviccao(c, troca = false, inicial = "") {
     });
     const voltar = troca || inicial ? el("button", { type: "button", class: "an-btn-2", text: "Cancelar", onClick: () => ((reflexaoLevada = ""), desenharCofre(c)) }) : "";
     wrap.replaceChildren(
-      ...(inicial ? [el("p", { text: "Esta reflexão veio do seu Espelho. Ajuste até virar uma convicção em uma frase. Nada foi guardado ainda." })] : []),
+      ...(inicial ? [el("p", { text: `Esta reflexão veio do seu Espelho${reflexaoOrigem}. Ajuste até virar uma convicção em uma frase. Nada foi guardado ainda.` })] : []),
       ...(troca ? [el("p", { text: "A frase nova entra no lugar da atual, e os 6 passos recomeçam. Se quiser guardar a frase atual, copie antes." })] : []),
       el("label", { class: "an-consent pf-consent-justo" }, consent, el("span", { text: "Autorizo salvar minhas respostas abaixo apenas para personalizar meu percurso privado (LGPD). Posso apagar com 1 clique quando quiser." })),
       el("label", { class: "an-campo pf-campo-espaco" }, el("span", { text: "Escolha 1 convicção sua que você aceita colocar na mesa nos próximos 90 dias (só você enxerga isso):" }), area),
@@ -1884,7 +1916,7 @@ function desenharCaderno(c) {
   if (!total) {
     c.replaceChildren(
       ...cabeca,
-      el("p", { class: "pf-caderno-vazio", text: "Seu caderno ainda está vazio. Abra uma análise na Biblioteca para começar a refletir ou registre um atrito real que você viveu hoje fora da tela." }),
+      el("p", { class: "pf-caderno-vazio", text: "Suas anotações dos livros vão se juntar aqui — só você vê, e sempre com atalho de volta para a obra." }),
       el("div", { class: "pf-caderno-inicio" }, el("a", { class: "an-btn", href: "conteudos.html#analises", text: "Ir para as análises" }), botaoAtrito()),
       ...(atritoAberto ? [atritoAberto] : [])
     );
@@ -2552,7 +2584,7 @@ function montarDossie() {
   desenharSementes(slotSementes, jornada);
   raiz.replaceChildren(
     topoPerfil(),
-    linhaComo("perfil", () => abrirGuia("perfil")),
+    linhaComo("perfil", () => abrirGuia("perfil"), "Sua lente, seu próximo passo e o que você cultivou até aqui."),
     cardDesafioDoDia(),
     molduraPlanta(palcoLente(dados), { lente: dados.lente, retrato: () => retratoFilosofo(dados.lente), admin: ehAdmin() }),
     barraTrilha(),
@@ -2569,8 +2601,8 @@ function montarDossie() {
       // Sementes & Poder de Pauta (PR C): fica escondido até a camada de banco existir.
       slotSementes
     ),
-    painel("regua", linhaComo("regua", () => abrirGuia("regua")), cardCadencia(), cardRegua(), cardIndicadores(), cardEstagio(), cardSelos(), slotExpedicoes()),
-    painel("cofre", linhaComo("cofre", () => abrirGuia("cofre")), cardCofre(), cardCaderno()),
+    painel("regua", linhaComo("regua", () => abrirGuia("regua"), "Como você avalia argumentos, critério por critério, e o ritmo da sua prática."), cardCadencia(), cardRegua(), cardCalibracaoGuias(), cardIndicadores(), cardEstagio(), cardSelos(), slotExpedicoes()),
+    painel("cofre", linhaComo("cofre", () => abrirGuia("cofre"), "O espaço que só você vê: a Convicção em Exame e o Caderno de Fricção."), cardCofre(), cardCaderno()),
     painel("conta", ...(ehAdmin() ? [cardComunidade(), cardMembroNovo()] : []), cardMinhasMural(), cardPreferencias(), cardReavaliacao(), rodapeLgpd())
   );
   pintarChipEstagio();
@@ -2633,6 +2665,7 @@ document.addEventListener("click", (e) => {
   ciclo = c.data;
   sensiveis = s.data;
   slugsDeGuia = (g.data || []).map((x) => x.conteudo_slug).filter(ehGuia);
+  auditorias = (g.data || []).filter((x) => ehGuia(x.conteudo_slug)).flatMap((x) => Object.values(x.protocolo_passos?.auditorias || {}));
   guiasConcluidos = new Set((g.data || []).filter((x) => ehGuia(x.conteudo_slug) && x.protocolo_passos?.concluido_em).map((x) => x.conteudo_slug));
   protocolos = (g.data || []).filter((x) => /^cofre-ciclo-\d+$/.test(x.conteudo_slug));
   progresso = protocolos.find((x) => x.conteudo_slug === slugCofre(perfil?.anamnese_ciclo_atual || 1)) || null;
@@ -2669,9 +2702,11 @@ document.addEventListener("click", (e) => {
   estagioAtual = estagioInicial();
   reflexaoLevada = lerReflexaoLevada();
   montarDossie();
-  if (reflexaoLevada) {
+  // Vindo de um guia: "Levar para Convicção em Exame" ou "Abrir Caderno".
+  const destino = reflexaoLevada ? ".pf-cofre" : new URLSearchParams(location.search).get("ver") === "caderno" ? ".pf-caderno" : "";
+  if (destino) {
     ativarAba("cofre");
-    requestAnimationFrame(() => document.querySelector(".pf-cofre")?.scrollIntoView({ block: "start" }));
+    requestAnimationFrame(() => document.querySelector(destino)?.scrollIntoView({ block: "start" }));
   }
   // Só admin: ?celebrar=broto|tronco|fruto|novo-fruto mostra a festa daquele estágio.
   const festa = ehAdmin() && new URLSearchParams(location.search).get("celebrar");
@@ -2702,6 +2737,7 @@ function lerReflexaoLevada() {
   try {
     const v = JSON.parse(sessionStorage.getItem(CHAVE_LEVAR) || "null");
     sessionStorage.removeItem(CHAVE_LEVAR);
+    if (v?.uid === usuario.id && v.livro) reflexaoOrigem = ` em “${String(v.livro).slice(0, 200)}”${v.lente ? `, na lente “${String(v.lente).slice(0, 140)}”` : ""}`;
     return v?.uid === usuario.id ? String(v.texto || "").trim().slice(0, 600) : "";
   } catch (_) {
     return "";

@@ -699,10 +699,16 @@ function abrirBalao(ato, passos, { anamnese, aoConcluir, aoSair, aoRever }) {
 
 /* ---------- Botão "? Como funciona" ---------- */
 /** Linha fina com o botão da sala, alinhado à direita. */
-export function linhaComo(guia, abrir) {
+// `sub`: a linha que diz para que serve a sala, quando ela ainda não tem subtítulo.
+export function linhaComo(guia, abrir, sub = "") {
   const linha = el("div", "como-linha");
   const bt = el("button", "como-bt", { type: "button", "data-como": guia });
   bt.textContent = "? Como funciona";
+  if (sub) {
+    const p = el("p", "como-sub");
+    p.textContent = sub;
+    linha.append(p);
+  }
   linha.append(bt);
   ligarComo(bt, abrir);
   return linha;

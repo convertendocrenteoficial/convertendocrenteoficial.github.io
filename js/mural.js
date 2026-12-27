@@ -38,9 +38,9 @@ const CHAVE_TURMA = "cc-membros-mural-turma"; // última turma escolhida no sele
 /**
  * Monta o Mural dentro de `caixa` (faixa recolhível com painel).
  * @param {HTMLElement} caixa
- * @param {{slug:string, turmas:{id:string, nome:string}[], turmaId?:string, aoAbrir?:Function}} opcoes  com mais de uma turma, aparece o seletor
+ * @param {{slug:string, turmas:{id:string, nome:string}[], turmaId?:string, aoAbrir?:Function, aoPublicar?:Function, livro?:boolean}} opcoes  com mais de uma turma, aparece o seletor; livro = Mural de um guia
  */
-export function montarMural(caixa, { slug, turmas = [], turmaId, aoAbrir }) {
+export function montarMural(caixa, { slug, turmas = [], turmaId, aoAbrir, aoPublicar, livro = false }) {
   const client = getClient();
   const uid = getState().user?.id;
   if (!caixa || !client || !uid || !slug || !turmas.length) return null;
@@ -122,6 +122,7 @@ export function montarMural(caixa, { slug, turmas = [], turmaId, aoAbrir }) {
     if (error) return traduzirErro(error);
     tocar("completo");
     registrarEvento("mural_postado", slug, { tag, resposta: Boolean(parentId) });
+    aoPublicar?.();
     respondendo = null;
     await carregar();
     return null;
@@ -458,7 +459,7 @@ export function montarMural(caixa, { slug, turmas = [], turmaId, aoAbrir }) {
     lista.replaceChildren(
       ...(visiveis.length
         ? visiveis.map((p) => cartao(p, filhosDe(p.id)))
-        : [el("p", { class: "mural-vazio", text: filtro === "todos" ? "O Mural deste conteúdo ainda está vazio. Que tal abrir com uma pergunta para a pauta?" : "Nada com esse filtro por enquanto." })])
+        : [el("p", { class: "mural-vazio", text: filtro === "todos" && livro && !principais.length && !questoes.hidden ? "Você é a primeira pessoa da turma a abrir esta conversa. Escolha uma das perguntas acima para puxar o primeiro ponto." : filtro === "todos" ? "O Mural deste conteúdo ainda está vazio. Que tal abrir com uma pergunta para a pauta?" : "Nada com esse filtro por enquanto." })])
     );
   }
 
@@ -493,9 +494,10 @@ export function montarMural(caixa, { slug, turmas = [], turmaId, aoAbrir }) {
 
   painel.replaceChildren(
     el("p", { class: "micro-kicker", text: "Investigação Recíproca" }),
-    el("p", { class: "mural-intro", text: "Perguntas e objeções da sua turma sobre este conteúdo. Só quem é da turma vê. A ordem é sempre a de chegada: aqui não tem placar." }),
+    el("p", { class: "mural-intro", text: livro ? "Espaço de troca com a sua turma sobre este livro. Visível para a turma e salvo em Minhas contribuições." : "Perguntas e objeções da sua turma sobre este conteúdo. Só quem é da turma vê. A ordem é sempre a de chegada: aqui não tem placar." }),
     seletor ? el("label", { class: "mural-turma" }, el("span", { text: "Turma" }), seletor) : "",
     questoes,
+    livro ? el("p", { class: "mural-destino", text: "Visível para sua turma · Fica aqui no livro e em Minhas contribuições (Perfil)." }) : "",
     formPrincipal,
     filtros,
     lista

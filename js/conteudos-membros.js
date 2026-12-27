@@ -492,7 +492,7 @@ async function abrirDoMotor(item, { guia = null, ensaio = false } = {}) {
     if (ensaio) return;
     microCtl = ctl.micro;
     vigiarLeitura(slug);
-    montarMuralDo(item);
+    montarMuralDo(item, { livro: true, aoPublicar: ctl.aoPraticar });
     if (guia.mural.perguntas.length) muralCtl?.questoes(guia.mural.perguntas, "Perguntas para o debate");
   } catch (err) {
     if (vale()) corpo.replaceChildren(el("p", { class: "leitor-msg", text: err?.message?.startsWith("Este guia") ? err.message : traduzirErro(err) }));
@@ -586,14 +586,14 @@ async function abrirItem(item, tipo = "principal") {
 let microCtl = null;
 let muralCtl = null;
 
-function montarMuralDo(item) {
+function montarMuralDo(item, extra = {}) {
   const caixa = leitorEl?.querySelector("[data-mural]");
   const slug = slugDoItem(item);
   // Conteúdo de uma turma só fica nela. Conteúdo de todas as turmas: quem participa de mais de uma escolhe no Mural.
   const turmas = (item.turma_id != null ? [item.turma_id] : [...(acesso?.liberadas || [])]).map((id) => ({ id: String(id), nome: nomeTurma(id) }));
   if (!caixa || !slug || !turmas.length) return;
   const pedida = muralPendente?.slug === slug ? turmas.find((t) => t.id === muralPendente.turma) : null;
-  muralCtl = montarMural(caixa, { slug, turmaId: pedida?.id, turmas, aoAbrir: () => microCtl?.fechar() });
+  muralCtl = montarMural(caixa, { slug, turmaId: pedida?.id, turmas, aoAbrir: () => microCtl?.fechar(), ...extra });
   if (pedida) {
     muralPendente = null;
     muralCtl?.abrir();

@@ -106,7 +106,7 @@ function agendarGuia() {
 }
 
 function montar() {
-  const como = linhaComo("agora", abrirGuia);
+  const como = linhaComo("agora", abrirGuia, "Mapa das Lentes & Conexões");
   const acoes = el("div", { class: "ag-topo-acoes" }, btFiltro,
     ehAdmin() ? ferramenta("Radar", '<circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="4"/><path d="M12 12l6-6"/>', () => import("./agora-radar.js").then((m) => m.abrirRadar())) : null, btCaixa, btCard);
   const topo = el("header", { class: "ag-topo" }, el("div", { class: "ag-topo-nome" }, el("h1", { text: "Ágora" }), el("p", { class: "ag-sub", text: "Mapa das Lentes & Conexões" })), acoes);

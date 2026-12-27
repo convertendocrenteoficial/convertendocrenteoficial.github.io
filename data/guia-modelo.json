@@ -44,6 +44,9 @@
       "criterios": [
         { "criterio": "clareza", "pergunta": "[Pergunta]", "avaliacao": "[Avaliação]", "limite": "[Limite]" }
       ],
+      "casosAuditoria": [
+        { "id": "caso-1", "trecho": "[Trecho curto da obra]", "obraId": "obra-1", "pagina": "[Página]", "criterioReferencia": "suficiencia", "devolutiva": "[Por que este critério é o mais frágil neste trecho, sem tom de nota]" }
+      ],
       "pausas": [{ "id": "p1", "pergunta": "[Pergunta de fricção]" }]
     },
     "disputas": {

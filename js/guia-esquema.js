@@ -1,6 +1,6 @@
 // Esquema do Motor de Guias: confere o JSON de um livro antes de salvar e monta os dados do cartão da Biblioteca.
 // O guia completo fica no banco (conteudos.conteudo_json.guia); nenhum guia real entra no repositório, que é público.
-import { rotuloCriterio } from "./perfil-dados.js";
+import { CCMET, rotuloCriterio } from "./perfil-dados.js";
 import { ehGuia } from "./guia-regras.js";
 import { umEmoji } from "./desafios-comum.js";
 
@@ -97,6 +97,9 @@ const GUIA = objeto({
     friccao: aba({
       introducao: opcional(texto()),
       criterios: lista(objeto({ criterio, pergunta: texto(), avaliacao: texto(), limite: opcional(texto()) })),
+      casosAuditoria: opcional(
+        lista(objeto({ id, trecho: texto(1200), obraId: opcional(id), pagina: opcional(texto(60)), criterioReferencia: umDe(...CCMET.map((c) => c.k)), devolutiva: texto() }), { min: 0, max: 12 })
+      ),
       pausas: opcional(lista(objeto({ id, pergunta: texto() }), { min: 0 })),
     }),
     disputas: aba({
@@ -132,12 +135,13 @@ export function conferirGuia(guia) {
 
   const erro = (caminho, aviso) => erros.push({ caminho, aviso });
   const ids = (l) => new Set(l.map((x) => x.id));
-  const { eixos, disputas, fontes } = guia.abas;
+  const { eixos, friccao, disputas, fontes } = guia.abas;
   const obras = ids(guia.obras);
   const idsEixo = ids(eixos.itens);
   const refs = ids(fontes.referencias);
   if (guia.obras.filter((o) => o.papel === "principal").length !== 1) erro("obras", "precisa de exatamente 1 obra principal");
   eixos.itens.forEach((e, i) => (e.citacoes || []).forEach((c, j) => obras.has(c.obraId) || erro(`abas.eixos.itens[${i + 1}].citacoes[${j + 1}].obraId`, `não existe obra "${c.obraId}"`)));
+  (friccao.casosAuditoria || []).forEach((c, i) => !c.obraId || obras.has(c.obraId) || erro(`abas.friccao.casosAuditoria[${i + 1}].obraId`, `não existe obra "${c.obraId}"`));
   disputas.itens.forEach((d, i) => d.posicoes.forEach((p, j) => !p.fonteId || refs.has(p.fonteId) || erro(`abas.disputas.itens[${i + 1}].posicoes[${j + 1}].fonteId`, `não existe referência "${p.fonteId}"`)));
   fontes.glossario.forEach((g, i) => !g.eixoId || idsEixo.has(g.eixoId) || erro(`abas.fontes.glossario[${i + 1}].eixoId`, `não existe eixo "${g.eixoId}"`));
   fontes.indice.forEach((x, i) => x.eixoIds.forEach((e) => idsEixo.has(e) || erro(`abas.fontes.indice[${i + 1}].eixoIds`, `não existe eixo "${e}"`)));
