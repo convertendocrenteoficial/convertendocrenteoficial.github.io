@@ -1275,10 +1275,10 @@ function cardIndicadores() {
   const box = el(
     "div",
     { class: "pf-inds" },
-    bloco("percurso", "Percurso de Profundidade", "Até onde você foi dentro de cada debate.", ...percurso),
-    bloco("disciplina", "Disciplina do Protocolo", "Os exercícios que pedem método, passo a passo.", ...(disciplina.length ? disciplina : [vazio.cloneNode(true)]), cofre),
+    bloco("pf-ind-percurso", "Percurso de Profundidade", "Até onde você foi dentro de cada debate.", ...percurso),
+    bloco("pf-ind-disciplina", "Disciplina do Protocolo", "Os exercícios que pedem método, passo a passo.", ...(disciplina.length ? disciplina : [vazio.cloneNode(true)]), cofre),
     bloco(
-      "investigacao",
+      "pf-ind-investigacao",
       "Investigação Recíproca",
       "Como você conversa com o raciocínio dos colegas no Mural.",
       el("div", { class: "pf-ind-nums" }, numero(respostas, respostas === 1 ? "resposta a colega" : "respostas a colegas"), numero(contribuicoes, contribuicoes === 1 ? "contribuição" : "contribuições"), numero(pautas, pautas === 1 ? "virou pauta" : "viraram pauta"))

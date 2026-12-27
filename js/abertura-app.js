@@ -1,9 +1,7 @@
-// Abertura do app: o vídeo do fRuto em tela cheia.
-// No navegador, toca quando a pessoa chega por um link de fora (Instagram, WhatsApp, endereço digitado).
-// No app instalado, toca ao abrir o app fechado e na volta depois de 5 minutos fora. O iPhone quase sempre só
-// "acorda" o app que estava em segundo plano, sem carregar a página de novo: por isso a volta também conta.
-// Não toca ao trocar de página dentro do site nem no retorno do login.
-// Carregado no <head>, antes de pintar a página. window.fRutoAbertura avisa quando a primeira terminou.
+// Abertura do site: o vídeo do fRuto em tela cheia, só no navegador, quando a pessoa chega por um link de fora
+// (Instagram, WhatsApp, endereço digitado). Não toca ao trocar de página dentro do site nem no retorno do login.
+// No app instalado não há vídeo (pedido do vivek, 27/12/2026): tocar no ícone abre direto o Meu Perfil.
+// Carregado no <head>, antes de pintar a página. window.fRutoAbertura avisa quando a abertura terminou.
 (() => {
   const doc = document.documentElement;
   const VIDEO = "/abertura-fruto.mp4";
@@ -11,13 +9,10 @@
   const PARADA = "/abertura-fruto-parada.webp"; // para quem pediu menos movimento
   const calmo = matchMedia("(prefers-reduced-motion: reduce)").matches;
   const instalado = navigator.standalone === true || matchMedia("(display-mode: standalone)").matches;
-  const FORA = 5 * 60 * 1000; // tempo fora do app para a abertura tocar de novo (escolha do vivek)
-  let aberta = false;
 
   function abrir() {
     let avisar;
     const pronto = new Promise((ok) => { avisar = ok; });
-    aberta = true;
     doc.classList.add("abrindo");
     const estilo = document.createElement("style");
     estilo.textContent =
@@ -35,7 +30,6 @@
     const sair = () => {
       if (fim) return;
       fim = true;
-      aberta = false;
       clearTimeout(guarda);
       removeEventListener("keydown", sair);
       if (v) v.pause();
@@ -104,26 +98,19 @@
   const tipo = performance.getEntriesByType?.("navigation")[0]?.type;
   const login = /[#&](access_token|error_description)=/.test(location.hash) || /[?&](code|error_description)=/.test(location.search);
   const instalar = /[?&]instalar\b/.test(location.search); // esse link já abre o guia de instalação
-  // App instalado: a marca some quando o app é fechado. Sem ela, é uma abertura, diga o iPhone "recarregou" ou não.
-  let jaAberto = false;
-  try {
-    jaAberto = sessionStorage.getItem("cc-app-aberto") === "1";
-    if (instalado) sessionStorage.setItem("cc-app-aberto", "1");
-  } catch (e) { jaAberto = deDentro(); }
-  const chegou = instalado ? !jaAberto : !deDentro() && tipo !== "reload" && tipo !== "back_forward";
-  if (chegou && !login && !instalar) window.fRutoAbertura = abrir();
-
-  if (!instalado) return;
-  // Volta ao app que estava em segundo plano. Não interrompe quem está no meio de algo.
-  const ocupado = () =>
-    /\/anamnese\.html$/.test(location.pathname) ||
-    document.querySelector("dialog[open],.tour-balao,.nz-revela,.sf-festa") ||
-    (document.activeElement?.matches("input,textarea,[contenteditable]") && (document.activeElement.value || document.activeElement.textContent));
-  let saiuEm = 0;
-  document.addEventListener("visibilitychange", () => {
-    if (document.visibilityState === "hidden") { saiuEm = Date.now(); return; }
-    const fora = saiuEm ? Date.now() - saiuEm : 0;
-    saiuEm = 0;
-    if (fora >= FORA && !aberta && !ocupado()) abrir();
-  });
+  if (instalado) {
+    // A marca some quando o app é fechado. Sem ela, a pessoa acabou de tocar no ícone. Quem instalou antes da v106
+    // tem o ícone apontando para a página inicial, por isso o desvio aqui, além do start_url do manifest.json.
+    let jaAberto = false;
+    try {
+      jaAberto = sessionStorage.getItem("cc-app-aberto") === "1";
+      sessionStorage.setItem("cc-app-aberto", "1");
+    } catch (e) { jaAberto = deDentro(); }
+    if (!jaAberto && !login && !instalar && /^\/(index\.html)?$/.test(location.pathname)) {
+      doc.style.visibility = "hidden"; // a página inicial não pisca antes de trocar
+      location.replace("/meu-perfil.html");
+    }
+    return;
+  }
+  if (!deDentro() && tipo !== "reload" && tipo !== "back_forward" && !login && !instalar) window.fRutoAbertura = abrir();
 })();
