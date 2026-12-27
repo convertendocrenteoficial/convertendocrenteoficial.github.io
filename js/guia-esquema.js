@@ -1,6 +1,7 @@
 // Esquema do Motor de Guias: confere o JSON de um livro antes de salvar e monta os dados do cartão da Biblioteca.
 // O guia completo fica no banco (conteudos.conteudo_json.guia); nenhum guia real entra no repositório, que é público.
 import { rotuloCriterio } from "./perfil-dados.js";
+import { ehGuia } from "./guia-regras.js";
 import { umEmoji } from "./desafios-comum.js";
 
 export const ABAS = [
@@ -16,7 +17,7 @@ export const ABAS = [
 const NOMES = ABAS.map(([k]) => k);
 
 /** Conteúdo do Motor de Guias (e não um debate): todo guia começa com "guia-". */
-export const ehGuia = (slug) => /^guia-/.test(String(slug || ""));
+export { ehGuia };
 
 const RX_SLUG = /^guia-[a-z0-9][a-z0-9-]{0,90}$/;
 const RX_ID = /^[a-z0-9][a-z0-9-]{0,23}$/; // vira parte da caixa do Caderno (até 40 letras no banco)

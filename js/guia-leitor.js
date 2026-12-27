@@ -8,16 +8,17 @@ import { el, CATEGORIAS } from "./desafios-comum.js";
 import { rotuloCriterio, semanaIso } from "./perfil-dados.js";
 import { abrirCardDesafio } from "./card-desafio.js";
 import { abrirRelacionado } from "./desafios.js";
-import { registrarEvento, marcoMicro } from "./telemetria.js";
+import { registrarEvento, marcoGuia } from "./telemetria.js";
 import { tocar } from "./sons.js";
 import { ABAS } from "./guia-esquema.js";
+import { CHAVE_LEVAR, MINIMO_REGISTRO, registroConta } from "./guia-regras.js";
 import { montarAudio } from "./guia-audio.js";
 
 const semAcento = (t) => String(t || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
 const calmo = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
 const escapar = (t) => t.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
-/** Marcos do guia guardados em progresso_conteudos.protocolo_passos: {abas:{resumo:true}, ultima, micro_inicial}. */
+/** Marcos do guia guardados em progresso_conteudos.protocolo_passos: {abas:{resumo:true}, ultima, micro_inicial, concluido_em}. */
 export function lidasDe(passos) {
   return ABAS.filter(([k]) => passos?.abas?.[k]).length;
 }
@@ -69,7 +70,7 @@ export async function montarGuia(o) {
     clearTimeout(gravando);
     gravando = 0;
     if (!podeGravar) return;
-    const linha = { user_id: uid, conteudo_slug: slug, concluido: lidasDe(passos) === ABAS.length, protocolo_passos: passos };
+    const linha = { user_id: uid, conteudo_slug: slug, concluido: Boolean(passos.concluido_em), protocolo_passos: passos };
     const { error } = await client.from("progresso_conteudos").upsert(linha, { onConflict: "user_id,conteudo_slug" });
     if (error) console.warn("[guia]", error.message);
   };
@@ -78,6 +79,34 @@ export async function montarGuia(o) {
     clearTimeout(gravando);
     gravando = setTimeout(gravarJa, 1200);
   };
+
+  /* ---------- conclusão honesta: pergunta final da Microcalibração + 1 registro de 40 letras ---------- */
+  const quadros = [];
+  const temFinal = () => Boolean(calibrada?.respostas_json?.final);
+  const temRegistro = () => Object.values(caixas).some(registroConta);
+  function quadroConclusao() {
+    const q = el("section", { class: "gl-conclusao", "aria-live": "polite" });
+    quadros.push(q);
+    pintarQuadro(q);
+    return q;
+  }
+  function pintarQuadro(q) {
+    if (passos.concluido_em) return q.replaceChildren(el("p", { class: "gl-concluido", text: "✓ Guia concluído" }));
+    const item = (feito, t) => el("li", { class: feito ? "feito" : null }, el("span", { "aria-hidden": "true", text: feito ? "✓" : "○" }), el("span", { text: t }), el("span", { class: "vh", text: feito ? " (feito)" : " (falta)" }));
+    q.replaceChildren(
+      el("p", { class: "gl-rot", text: "Para concluir este guia" }),
+      el("ul", {}, item(temFinal(), "Pergunta final da Microcalibração"), item(temRegistro(), `1 registro seu com pelo menos ${MINIMO_REGISTRO} letras (Fricção, Espelho ou Exercício)`))
+    );
+  }
+  function conferirConclusao() {
+    if (!ensaio && podeGravar && !passos.concluido_em && temFinal() && temRegistro()) {
+      passos.concluido_em = new Date().toISOString();
+      gravarJa();
+      marcoGuia(slug); // o banco confere as duas coisas antes de aceitar
+      o.aoProgresso?.(passos);
+    }
+    quadros.forEach(pintarQuadro);
+  }
 
   /* ---------- texto com **negrito**, *itálico* e termos do glossário ---------- */
   const glossario = new Map(abas.fontes.glossario.map((g) => [semAcento(g.termo), g]));
@@ -92,8 +121,26 @@ export async function montarGuia(o) {
     aberta?.remove();
     pai.querySelectorAll(".gl-termo").forEach((b) => b.setAttribute("aria-expanded", "false"));
     if (mesma) return;
+    if (matchMedia("(max-width: 700px)").matches) return gavetaDoTermo(botao, g);
     botao.setAttribute("aria-expanded", "true");
     pai.append(el("span", { class: "gl-def", "data-termo": g.termo, role: "note" }, el("strong", { text: `${g.termo}: ` }), ...rico(g.definicao, false)));
+  }
+  // Celular: a definição sobe em uma gaveta na base da tela. Toque fora, Fechar ou Esc fecham.
+  function gavetaDoTermo(botao, g) {
+    const dlg = el(
+      "dialog",
+      { class: "gl-gaveta", "aria-label": `Definição: ${g.termo}` },
+      el("div", { class: "gl-gaveta-corpo" }, el("p", { class: "gl-rot", text: "Glossário" }), el("h3", { text: g.termo }), el("p", {}, ...rico(g.definicao, false)), el("button", { type: "button", class: "gl-bt", text: "Fechar", onclick: () => dlg.close() }))
+    );
+    dlg.addEventListener("click", (e) => e.target === dlg && dlg.close());
+    dlg.addEventListener("cancel", (e) => e.stopPropagation());
+    dlg.addEventListener("close", (e) => {
+      e.stopPropagation();
+      dlg.remove();
+      botao.focus({ preventScroll: true });
+    });
+    raiz.append(dlg);
+    dlg.showModal();
   }
   function comTermos(t) {
     const m = rxTermo?.exec(t);
@@ -119,12 +166,13 @@ export async function montarGuia(o) {
 
   /* ---------- campo que vai para o Caderno, dentro do Cofre ---------- */
   const campos = [];
-  function campoCofre(caixa, lente, rotulo, minimo = 1) {
+  function campoCofre(caixa, lente, rotulo, { minimo = 1, levar = false } = {}) {
     const idc = `gl-${caixa}`;
     let salvo = caixas[caixa] || "";
     const area = el("textarea", { id: idc, class: "gl-area", rows: "4", maxlength: "20000", "aria-label": rotulo });
     area.value = salvo;
     const st = el("p", { class: "gl-st", role: "status", text: salvo ? "Guardado no seu Cofre ✓" : "" });
+    const guardado = () => `Guardado no seu Cofre ✓${registroConta(salvo) || passos.concluido_em ? "" : ` Com ${MINIMO_REGISTRO} letras, conta para concluir o guia.`}`;
     const bt = el("button", { type: "button", class: "gl-bt gl-bt-forte", text: "Guardar no meu Cofre" });
     const mudou = () => area.value.trim() !== salvo.trim();
     const guardar = async () => {
@@ -136,15 +184,45 @@ export async function montarGuia(o) {
       st.textContent = "Guardando…";
       const ok = await o.salvarCaixa(caixa, lente.slice(0, 160), texto);
       bt.disabled = false;
-      if (ok) salvo = texto;
-      st.textContent = !ok ? "Não deu para guardar agora. Seu texto continua aqui; tente de novo em instantes." : !texto.trim() ? "Apagado do seu Cofre." : mudou() ? "Mudou e ainda não foi guardado." : "Guardado no seu Cofre ✓";
+      if (ok) {
+        salvo = texto;
+        caixas[caixa] = texto;
+        conferirConclusao();
+      }
+      st.textContent = !ok ? "Não deu para guardar agora. Seu texto continua aqui; tente de novo em instantes." : !texto.trim() ? "Apagado do seu Cofre." : mudou() ? "Mudou e ainda não foi guardado." : guardado();
       if (vivo) tocar(ok ? "completo" : "erro");
     };
     bt.addEventListener("click", guardar);
-    area.addEventListener("input", () => (st.textContent = mudou() ? "Ainda não guardado." : salvo ? "Guardado no seu Cofre ✓" : ""));
+    area.addEventListener("input", () => (st.textContent = mudou() ? "Ainda não guardado." : salvo ? guardado() : ""));
     // Fechar o leitor não pode jogar fora o que a pessoa escreveu.
-    campos.push(() => !ensaio && mudou() && area.value.trim().length >= minimo && o.salvarCaixa(caixa, lente.slice(0, 160), area.value));
-    return el("div", { class: "gl-campo" }, area, el("div", { class: "gl-campo-pe" }, bt, st));
+    campos.push(async () => {
+      if (ensaio || !mudou() || area.value.trim().length < minimo) return;
+      const texto = area.value;
+      if (await o.salvarCaixa(caixa, lente.slice(0, 160), texto)) caixas[caixa] = salvo = texto;
+    });
+    // Ponte voluntária: leva uma cópia para o formulário do Cofre. Nada entra lá sem a pessoa autorizar e confirmar.
+    const ponte = levar
+      ? el("button", {
+          type: "button",
+          class: "gl-link gl-levar",
+          text: "Levar para Convicção em Exame",
+          onclick: async () => {
+            const texto = area.value.trim();
+            if (!texto) return void ((st.textContent = "Escreva a sua reflexão primeiro."), area.focus());
+            if (ensaio) return void (st.textContent = "Prévia: nada é guardado.");
+            await guardar();
+            if (mudou()) return; // não salvou: o aviso já está na tela
+            await Promise.all(campos.map((f) => f())); // sair da página não pode perder outro campo
+            try {
+              sessionStorage.setItem(CHAVE_LEVAR, JSON.stringify({ uid, texto: texto.slice(0, 600) }));
+            } catch (_) {
+              return void (st.textContent = "Não deu para levar agora. Sua reflexão está guardada.");
+            }
+            location.href = "meu-perfil.html#cofre";
+          },
+        })
+      : null;
+    return el("div", { class: "gl-campo" }, area, el("div", { class: "gl-campo-pe" }, bt, st), ponte);
   }
 
   /* ---------- abas ---------- */
@@ -258,7 +336,7 @@ export async function montarGuia(o) {
                       class: "gl-bt",
                       text: "Gerar Card para Stories",
                       onclick: () =>
-                        abrirCardDesafio(t, (acao) => !ensaio && registrarEvento("stories_gerado", null, { modo: "guia", acao }), {
+                        abrirCardDesafio(t, (acao) => !ensaio && registrarEvento("stories_gerado", null, { modo: "guia", acao, guia: slug }), {
                           nota: "Só a frase do guia: sem o seu nome e sem as suas respostas.",
                           arquivo: "fRuto-guia.png",
                         }),
@@ -273,7 +351,7 @@ export async function montarGuia(o) {
     },
     espelho: (a) => [
       titulo("espelho"),
-      ...a.lentes.map((x) => el("section", { class: "gl-card" }, el("h3", { text: x.titulo }), p(x.texto), p(x.pergunta, "gl-forte"), campoCofre(`espelho-${x.id}`, `Espelho · ${x.titulo}`, `Reflexão: ${x.titulo}`))),
+      ...a.lentes.map((x) => el("section", { class: "gl-card" }, el("h3", { text: x.titulo }), p(x.texto), p(x.pergunta, "gl-forte"), campoCofre(`espelho-${x.id}`, `Espelho · ${x.titulo}`, `Reflexão: ${x.titulo}`, { levar: true }))),
     ],
     exercicio: (a) => [
       titulo("exercicio"),
@@ -285,9 +363,10 @@ export async function montarGuia(o) {
           el("h3", { text: x.titulo }),
           p(x.enunciado),
           x.dica ? el("details", { class: "gl-det gl-det-leve" }, el("summary", { text: "Dica" }), el("div", {}, p(x.dica))) : null,
-          campoCofre(`exercicio-${x.id}`, `Exercício · ${x.titulo}`, `Resposta: ${x.titulo}`, x.minimoLetras || 1)
+          campoCofre(`exercicio-${x.id}`, `Exercício · ${x.titulo}`, `Resposta: ${x.titulo}`, { minimo: x.minimoLetras || 1 })
         )
       ),
+      quadroConclusao(),
     ],
     fontes(a) {
       vistos = new Set(glossario.size ? [...glossario.values()].map((g) => g.termo) : []); // aqui o glossário já está à vista
@@ -365,7 +444,7 @@ export async function montarGuia(o) {
       el(
         "div",
         { class: "gl-rels" },
-        ...achados.map((d) => el("button", { type: "button", class: "gl-rel", onclick: () => (tocar("abrir"), abrirRelacionado(d.slug, ensaio)) }, el("small", { text: CATEGORIAS[d.categoria] || "Desafio" }), el("span", { text: d.titulo_curto })))
+        ...achados.map((d) => el("button", { type: "button", class: "gl-rel", onclick: () => (tocar("abrir"), abrirRelacionado(d.slug, ensaio, slug)) }, el("small", { text: CATEGORIAS[d.categoria] || "Desafio" }), el("span", { text: d.titulo_curto })))
       )
     );
     caixa.hidden = false;
@@ -487,7 +566,7 @@ export async function montarGuia(o) {
 
   /* ---------- audiobook e microcalibração ---------- */
   const principal = guia.obras.find((x) => x.papel === "principal");
-  const audio = montarAudio(sync, { slug, obra: principal.titulo, faixas: guia.audiobook.faixas, enderecoDe: o.enderecoDe, guardar: !ensaio });
+  const audio = montarAudio(sync, { slug, obra: principal.titulo, faixas: guia.audiobook.faixas, enderecoDe: o.enderecoDe, guardar: !ensaio, aoPraticar: ensaio ? null : () => registrarEvento("leitura_engajada", slug) });
   const microCtl = montarMicroGuia();
 
   function montarMicroGuia() {
@@ -495,6 +574,7 @@ export async function montarGuia(o) {
     const estado = el("small", { class: "micro-estado" });
     const gaveta = el("button", { type: "button", class: "micro-barra", "aria-expanded": "false", "aria-controls": "micro-painel" }, el("span", { class: "micro-titulo", text: "Microcalibração · ~60s" }), estado);
     const painel = el("section", { class: "micro-painel", id: "micro-painel", hidden: true, "aria-label": "Microcalibração do guia" });
+    const quadroMicro = quadroConclusao();
     const opcaoDe = (q, v) => q.opcoes.find((x) => x.id === v)?.texto || "—";
     const pintar = () => (estado.textContent = calibrada ? "Feita · ver resumo" : passos.micro_inicial ? "Falta a pergunta final" : "Responda antes de ler");
     const abrirFechar = (abrir) => {
@@ -540,9 +620,9 @@ export async function montarGuia(o) {
         if (!ensaio) {
           const { error } = await client.from("calibracoes").upsert(linha, { onConflict: "user_id,conteudo_slug" });
           if (error) return `Não deu para salvar agora. ${traduzirErro(error)}`;
-          marcoMicro(slug);
         }
         calibrada = linha;
+        conferirConclusao();
         pintar();
         tocar("completo");
         resumo();
@@ -566,6 +646,7 @@ export async function montarGuia(o) {
           final.gabarito ? el("p", {}, "Leitura de referência: ", el("strong", { text: opcaoDe(final, final.gabarito) })) : null
         ),
         el("section", { class: "micro-bloco" }, p(final.devolutiva)),
+        quadroMicro,
         el("div", { class: "micro-rodape" }, el("button", { type: "button", class: "micro-link", text: "Revisar minha resposta final", onclick: () => (tocar("voltar"), passoFinal()) }))
       );
       painel.scrollTop = 0;
@@ -588,6 +669,7 @@ export async function montarGuia(o) {
 
   mostrarSecoes();
   marcarAtiva(ativa);
+  conferirConclusao(); // quem já tinha feito as duas coisas antes desta regra
   if (papel && ativa !== "resumo") requestAnimationFrame(() => vivo && corpo.scrollTo({ top: topoDe(secoes.get(ativa)) }));
 
   return {
@@ -601,7 +683,7 @@ export async function montarGuia(o) {
       corpo.scrollTo({ top: papel ? topoDe(secoes.get(ativa)) : 0 });
     },
     destruir() {
-      campos.forEach((f) => f());
+      Promise.all(campos.map((f) => f())).then(conferirConclusao);
       if (gravando) gravarJa();
       vivo = false;
       olho.disconnect();

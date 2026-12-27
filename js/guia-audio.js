@@ -8,6 +8,7 @@ import { faixaPronta } from "./guia-esquema.js";
 const CHAVE = "cc-guia-audio"; // {conta: {slug: {faixa, seg, vel}}}
 const VELOCIDADES = [1, 1.25, 1.5];
 const PULO = 15;
+const ESCUTA_REAL = 180;
 
 function lerTudo() {
   try {
@@ -35,9 +36,9 @@ const mmss = (s) => {
 
 /**
  * @param {HTMLElement} caixa  div[data-sync] do leitor
- * @param {{slug:string, obra:string, faixas:object[], enderecoDe:(f:object)=>Promise<string>, guardar?:boolean}} opcoes
+ * @param {{slug:string, obra:string, faixas:object[], enderecoDe:(f:object)=>Promise<string>, guardar?:boolean, aoPraticar?:()=>Promise<boolean>}} opcoes
  */
-export function montarAudio(caixa, { slug, obra, faixas, enderecoDe, guardar = true }) {
+export function montarAudio(caixa, { slug, obra, faixas, enderecoDe, guardar = true, aoPraticar = null }) {
   if (!caixa || !faixas.length) return null;
   const uid = conta();
   const prontas = faixas.filter(faixaPronta);
@@ -209,6 +210,30 @@ export function montarAudio(caixa, { slug, obra, faixas, enderecoDe, guardar = t
   }
   const vizinha = (n) => prontas[prontas.indexOf(atual) + n] || null;
 
+  /* ---------- escuta real: 3 minutos tocando valem como prática (uma vez por dia de Brasília) ---------- */
+  let ouvido = 0; // segundos de relógio com o áudio andando; pular faixa ou arrastar a barra não soma
+  let marca = null;
+  let diaContado = null;
+  let avisando = false;
+  async function contarEscuta() {
+    const agora = performance.now();
+    const pos = player.currentTime;
+    if (marca) {
+      const real = (agora - marca.agora) / 1000;
+      const andou = (pos - marca.pos) / (player.playbackRate || 1);
+      if (andou > 0 && andou <= real + 1.5) ouvido += Math.min(real, andou);
+    }
+    marca = { agora, pos };
+    if (!aoPraticar || avisando || ouvido < ESCUTA_REAL) return;
+    const dia = new Date().toLocaleDateString("en-CA", { timeZone: "America/Sao_Paulo" });
+    if (dia === diaContado) return;
+    avisando = true;
+    const ok = await aoPraticar();
+    avisando = false;
+    if (ok) diaContado = dia;
+    ouvido = ok ? 0 : ESCUTA_REAL - 60; // sem conexão: tenta de novo daqui a um minuto de áudio
+  }
+
   /* ---------- eventos do player ---------- */
   barra.addEventListener("input", () => {
     arrastando = true;
@@ -225,8 +250,9 @@ export function montarAudio(caixa, { slug, obra, faixas, enderecoDe, guardar = t
       if (Number.isFinite(player.duration)) navigator.mediaSession.setPositionState({ duration: player.duration, playbackRate: player.playbackRate, position: Math.min(player.currentTime, player.duration) });
     } catch (_) {}
   };
-  player.addEventListener("play", () => (naTela(), pintar()));
+  player.addEventListener("play", () => ((marca = null), naTela(), pintar()));
   player.addEventListener("pause", () => {
+    marca = null;
     if (destruido || carregada !== atual) return;
     seg = player.currentTime;
     salvar();
@@ -237,6 +263,7 @@ export function montarAudio(caixa, { slug, obra, faixas, enderecoDe, guardar = t
   player.addEventListener("ratechange", naTela);
   player.addEventListener("timeupdate", () => {
     if (carregada !== atual || !player.currentTime) return;
+    if (!player.paused) contarEscuta();
     seg = player.currentTime;
     tentouDeNovo = false;
     if (Date.now() - ultimoSalvo > 4000) salvar();

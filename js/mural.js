@@ -33,15 +33,23 @@ const quando = (v) => {
 };
 const fotoSegura = (u) => (/^https:\/\//i.test(String(u || "")) ? String(u) : null);
 
+const CHAVE_TURMA = "cc-membros-mural-turma"; // última turma escolhida no seletor
+
 /**
  * Monta o Mural dentro de `caixa` (faixa recolhível com painel).
  * @param {HTMLElement} caixa
- * @param {{slug:string, turmaId:number|string, aoAbrir?:Function}} opcoes
+ * @param {{slug:string, turmas:{id:string, nome:string}[], turmaId?:string, aoAbrir?:Function}} opcoes  com mais de uma turma, aparece o seletor
  */
-export function montarMural(caixa, { slug, turmaId, aoAbrir }) {
+export function montarMural(caixa, { slug, turmas = [], turmaId, aoAbrir }) {
   const client = getClient();
   const uid = getState().user?.id;
-  if (!caixa || !client || !uid || !slug || turmaId == null) return null;
+  if (!caixa || !client || !uid || !slug || !turmas.length) return null;
+  if (turmaId == null) {
+    try {
+      turmaId = turmas.find((t) => t.id === localStorage.getItem(CHAVE_TURMA))?.id;
+    } catch (_) {}
+    turmaId ??= turmas[0].id;
+  }
 
   let posts = [];
   let filtro = "todos";
@@ -90,7 +98,9 @@ export function montarMural(caixa, { slug, turmaId, aoAbrir }) {
 
   async function carregar() {
     lista.replaceChildren(el("p", { class: "mural-vazio", text: "Carregando o Mural…" }));
+    const desta = turmaId;
     const { data, error } = await listar();
+    if (desta !== turmaId) return; // trocou de turma enquanto carregava
     if (error) {
       lista.replaceChildren(el("p", { class: "mural-vazio", text: `Não deu para abrir o Mural agora. ${traduzirErro(error)}` }));
       return;
@@ -455,6 +465,20 @@ export function montarMural(caixa, { slug, turmaId, aoAbrir }) {
   /* ---------- ponte com o leitor: questões em aberto e afirmação da Seção 7 ---------- */
   const formPrincipal = formulario();
   const questoes = el("div", { class: "mural-questoes", hidden: true });
+  const seletor = turmas.length > 1 ? el("select", {}, ...turmas.map((t) => el("option", { value: t.id, text: t.nome }))) : null;
+  if (seletor) {
+    seletor.value = turmaId;
+    seletor.addEventListener("change", () => {
+      turmaId = seletor.value;
+      try {
+        localStorage.setItem(CHAVE_TURMA, turmaId);
+      } catch (_) {}
+      respondendo = editando = apagando = null;
+      posts = [];
+      tocar("toque");
+      carregar();
+    });
+  }
   const levar = el("button", { type: "button", class: "mural-levar", hidden: true, text: "Levar minha afirmação para o Mural da Turma" });
   let tese = null;
   const preencher = (texto) => {
@@ -470,6 +494,7 @@ export function montarMural(caixa, { slug, turmaId, aoAbrir }) {
   painel.replaceChildren(
     el("p", { class: "micro-kicker", text: "Investigação Recíproca" }),
     el("p", { class: "mural-intro", text: "Perguntas e objeções da sua turma sobre este conteúdo. Só quem é da turma vê. A ordem é sempre a de chegada: aqui não tem placar." }),
+    seletor ? el("label", { class: "mural-turma" }, el("span", { text: "Turma" }), seletor) : "",
     questoes,
     formPrincipal,
     filtros,
@@ -479,6 +504,7 @@ export function montarMural(caixa, { slug, turmaId, aoAbrir }) {
   caixa.hidden = false;
   return {
     fechar: () => abrirFechar(false),
+    abrir: () => abrirFechar(true),
     // Chips clicáveis com as questões em aberto do documento: a contribuição parte de uma delas.
     questoes(itens, rotulo = "O que permanece em aberto") {
       questoes.replaceChildren(

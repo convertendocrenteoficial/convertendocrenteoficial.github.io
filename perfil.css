@@ -818,6 +818,9 @@ html.pf-chegou body::after{opacity:0}
 
 /* Expedições: carrossel nativo no celular, grade 2x2 no computador */
 .gm-exps{display:grid;gap:12px;margin-top:14px}
+.gm-guias-rot{margin-top:20px}
+.gm-guias{display:grid;gap:4px;margin:0;padding:0;list-style:none}
+.gm-guias a{display:inline-flex;align-items:center;min-height:44px}
 .gm-exp-num{color:var(--texto-2);font:500 12px/1.2 var(--f-texto)}
 .pf-pagina .gm-exp{align-content:start}
 .pf-pagina .gm-exp .gm-msg:empty{min-height:0;margin-top:-8px}

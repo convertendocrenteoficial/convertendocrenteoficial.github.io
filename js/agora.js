@@ -14,6 +14,7 @@ import { exemplos, respostasExemplo } from "./agora-exemplos.js";
 import { somEnvio, somFiltro } from "./agora-sons.js";
 import { parear } from "./agora-pares.js";
 import { criarMesa } from "./agora-mesa.js";
+import { criarGuias } from "./agora-guias.js";
 import { criarExtras } from "./agora-extras.js";
 import { abrirMapa, abrirTour, agendarTour, linhaComo, tourPedido, tourVisto } from "./tour-onboarding.js";
 
@@ -70,22 +71,23 @@ const aviso = el("div", { class: "ag-aviso", hidden: true });
 const teste = el("div", { class: "ag-teste", hidden: true });
 let paineis = []; // um por lente, na mesma ordem do carrossel
 
-/* ---------- Sub-abas: Lentes | Mesa Aberta ---------- */
+/* ---------- Sub-abas: Lentes | Mesa Aberta | Guias ---------- */
 const extras = criarExtras();
 const badgeMesa = el("span", { class: "ag-seg-badge", hidden: true });
 const mesa = criarMesa((n) => ((badgeMesa.hidden = !n), (badgeMesa.textContent = String(n))));
+const guias = criarGuias();
 const aba = (id, texto, ...extra) => el("button", { type: "button", role: "tab", "data-aba": id, "aria-selected": String(id === "lentes"), onClick: () => trocarAba(id) }, el("span", { text: texto }), ...extra);
-const abas = el("div", { class: "ag-seg", role: "tablist", "aria-label": "Seções da Ágora" }, aba("lentes", "Lentes"), aba("mesa", "Mesa Aberta", badgeMesa));
+const abas = el("div", { class: "ag-seg", role: "tablist", "aria-label": "Seções da Ágora" }, aba("lentes", "Lentes"), aba("mesa", "Mesa Aberta", badgeMesa), aba("guias", "Guias"));
 const vistaLentes = el("div", {}, extras.pares, extras.quorum, extras.lendo, palco, cabeca, pager, listaTodas, extras.recentes);
 function trocarAba(id, som = true) {
-  const naMesa = id === "mesa";
-  if (naMesa === vistaLentes.hidden) return;
+  if (abas.querySelector("[aria-selected=true]").dataset.aba === id) return;
   for (const b of abas.children) b.setAttribute("aria-selected", String(b.dataset.aba === id));
-  vistaLentes.hidden = naMesa;
-  mesa.no.hidden = !naMesa;
-  btFiltro.hidden = naMesa;
+  vistaLentes.hidden = btFiltro.hidden = id !== "lentes";
+  mesa.no.hidden = id !== "mesa";
+  guias.no.hidden = id !== "guias";
   if (som) somFiltro();
-  if (naMesa) mesa.carregar();
+  if (id === "mesa") mesa.carregar();
+  else if (id === "guias") guias.carregar();
   else if (!todas && par) requestAnimationFrame(() => par.ir(par.indice, false)); // o trilho escondido perde a posição
 }
 
@@ -108,7 +110,7 @@ function montar() {
   const acoes = el("div", { class: "ag-topo-acoes" }, btFiltro,
     ehAdmin() ? ferramenta("Radar", '<circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="4"/><path d="M12 12l6-6"/>', () => import("./agora-radar.js").then((m) => m.abrirRadar())) : null, btCaixa, btCard);
   const topo = el("header", { class: "ag-topo" }, el("div", { class: "ag-topo-nome" }, el("h1", { text: "Ágora" }), el("p", { class: "ag-sub", text: "Mapa das Lentes & Conexões" })), acoes);
-  raiz.replaceChildren(topo, teste, abas, vistaLentes, mesa.no, aviso);
+  raiz.replaceChildren(topo, teste, abas, vistaLentes, mesa.no, guias.no, aviso);
   // "? Como funciona": linha própria no celular; junto dos outros botões a partir de 760px.
   const largo = matchMedia("(min-width:760px)");
   const encaixar = () => (largo.matches ? acoes.prepend(como) : topo.after(como));

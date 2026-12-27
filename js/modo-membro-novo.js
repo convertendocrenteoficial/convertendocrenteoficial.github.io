@@ -11,6 +11,7 @@
 // Sair, encerrar a sessão ou fechar o app descarta o ensaio e tudo volta a ser como era.
 //
 // Tabela que não estiver em COMPARTILHADAS cai no ensaio: uma tabela nova nunca é gravada por engano.
+import { ehGuia, registroConta } from "./guia-regras.js";
 
 const CHAVE = "cc-membros-ensaio"; // prefixo "cc-membros": também some no "Sair" (limparDadosLocais)
 const DESVIO = `${CHAVE}:`;
@@ -136,7 +137,7 @@ const COMPARTILHADAS = {
 };
 
 // Chaves únicas do banco: repetir devolve o mesmo erro 23505.
-const MARCOS_REPETIVEIS = new Set(["leitura_engajada", "caderno_salvo", "cofre_revisitado", "lente_audio_ouvido", "stories_gerado", "mural_postado"]);
+const MARCOS_REPETIVEIS = new Set(["leitura_engajada", "caderno_salvo", "cofre_revisitado", "lente_audio_ouvido", "stories_gerado", "mural_postado", "desafio_respondido"]);
 const UNICAS = {
   perfis_membros: ["user_id"],
   anamnese_dados_sensiveis: ["user_id"],
@@ -297,7 +298,7 @@ const FUNCOES = {
     return { ...plantaDoEnsaio(lerEnsaio()), ok: true };
   },
   async meu_estagio() {
-    const { ESTAGIOS, posEstagio, foraDosDebates } = await import("./perfil-dados.js"); // só aqui: perfil-dados.js importa auth.js, que importa este arquivo
+    const { ESTAGIOS, posEstagio, reflexaoConta } = await import("./perfil-dados.js"); // só aqui: perfil-dados.js importa auth.js, que importa este arquivo
     const e = lerEnsaio();
     const t = (nome) => e.tabelas[nome] || [];
     const evento = (tipo) => t("eventos_jornada").some((x) => x.tipo === tipo);
@@ -305,10 +306,10 @@ const FUNCOES = {
     const passos = {
       turma: true, // o ensaio começa com o membro já aprovado
       anamnese: perfil?.anamnese_ciclo_atual >= 1,
-      caderno: evento("caderno_salvo") || t("caderno_friccao").some((x) => String(x.texto || "").trim() && !foraDosDebates(x.conteudo_slug)),
+      caderno: t("eventos_jornada").some((x) => x.tipo === "caderno_salvo" && !ehGuia(x.alvo)) || t("caderno_friccao").some(reflexaoConta),
       debate: evento("exercicio_transferencia_ok"),
       cofre: t("progresso_conteudos").some((x) => /^cofre-ciclo-\d+$/.test(x.conteudo_slug) && x.concluido),
-      micro: evento("micro_concluida") || t("calibracoes").length > 0,
+      micro: evento("micro_concluida") || t("calibracoes").some((x) => !ehGuia(x.conteudo_slug)), // a do guia não vale aqui
       investigacao: t("mural_posts").some((x) => x.parent_id && !t("mural_posts").some((o) => o.id === x.parent_id)),
       reavaliacao: t("ciclos_historico").some((x) => x.numero_ciclo >= 2),
     };
@@ -334,7 +335,7 @@ const FUNCOES = {
     const temMarco = EVENTO_DO_MOTIVO[motivo]
       ? t("eventos_jornada").some((x) => x.tipo === EVENTO_DO_MOTIVO[motivo] && x.alvo === ref)
       : motivo === "micro"
-        ? t("calibracoes").some((x) => x.conteudo_slug === ref)
+        ? t("calibracoes").some((x) => x.conteudo_slug === ref) && (!ehGuia(ref) || t("caderno_friccao").some((x) => x.conteudo_slug === ref && registroConta(x.texto)))
         : t("expedicoes_membro").some((x) => x.slug === ref && x.status === "concluida");
     if (!temMarco) return { ok: false, motivo: "sem_marco" };
     const razao = t("sementes_ledger");
