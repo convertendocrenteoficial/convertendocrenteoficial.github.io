@@ -35,6 +35,8 @@ import { ehGuia, registroConta } from "./guia-regras.js";
 import { lidasDe, montarGuia } from "./guia-leitor.js";
 import { abrirGuiaAdmin, guiaModelo } from "./guia-admin.js";
 import { modoSoTour, sairDoModo } from "./modo-membro-novo.js";
+import { abrirCamada, camadasAbertas } from "./camadas.js";
+import { conviteDe, esquecerOrigem, fecharConvite, guardarConvite, guardarPosicao, guardarSubAba, irParaOrigem, origemPara, posicaoDe, rotuloVoltar, subAbaUsada } from "./memoria-leitura.js";
 
 // As duas dinâmicas de debate das Análises, cada uma com a sua cor (css/biblioteca.css).
 const DINAMICAS = {
@@ -61,8 +63,10 @@ const elListaAdmin = $("[data-lista-admin]");
 const elDestaques = $("[data-destaques-mesa]");
 const elPautas = $("[data-pautas]");
 const elAdminGamificacao = $("[data-admin-gamificacao]");
+const elConvite = $("[data-convite]");
 
 let abaAtiva = "desafios";
+let abaPadrao = true; // a pessoa ainda não escolheu a sub-aba (nem pelo endereço, nem nesta sessão)
 let acesso = null; // { turmas, minhas, liberadas:Set<id>, autorizado, semTabela }
 let analisesCache = [];
 let guiasCache = [];
@@ -156,7 +160,7 @@ function ensureLeitor() {
   const topo = el(
     "div",
     { class: "leitor-topo" },
-    el("button", { type: "button", class: "leitor-fechar leitor-voltar", onClick: () => (somAba(), fecharLeitor()) }, setaTxt("←"), "Voltar para Biblioteca"),
+    el("button", { type: "button", class: "leitor-fechar leitor-voltar", "data-leitor-voltar": "", onClick: () => (somAba(), voltarDoLeitor()) }, setaTxt("←"), el("span", { text: rotuloVoltar(null) })),
     el("h2", { id: "leitor-titulo", class: "leitor-titulo", text: "" }),
     el(
       "div",
@@ -177,7 +181,10 @@ function ensureLeitor() {
   );
   dialog.append(topo, el("div", { class: "leitor-sync", "data-sync": "", hidden: true }), el("div", { class: "leitor-corpo", "data-leitor-corpo": "" }), el("div", { class: "micro", "data-micro": "", hidden: true }), el("div", { class: "micro mural", "data-mural": "", hidden: true }));
   dialog.addEventListener("close", () => {
+    sairDaCamada();
+    esquecerOrigem();
     limparLeitor();
+    pintarConvite();
     pintarSelosDeSemente();
     if (guiasCache.some((g) => g.catalogo)) renderGuias(); // a barra de leitura do cartão
   });
@@ -185,6 +192,25 @@ function ensureLeitor() {
   leitorEl = dialog;
   aplicarTemaLeitor(temaLeitor(), { avisarFrame: false });
   return dialog;
+}
+
+/* ---------- abrir e voltar: o leitor é um passo no histórico e sabe de que sala a pessoa veio ---------- */
+let origem = null;
+let sairDaCamada = () => {};
+function mostrarLeitor(dialog, slug) {
+  if (dialog.open) return;
+  origem = lerDoEndereco === slug ? origemPara(slug) : esquecerOrigem();
+  lerDoEndereco = null;
+  dialog.querySelector("[data-leitor-voltar] span:last-child").textContent = rotuloVoltar(origem);
+  dialog.showModal();
+  sairDaCamada = abrirCamada(fecharLeitor); // o gesto de voltar do iPhone fecha o leitor, sem sair da página
+}
+function voltarDoLeitor() {
+  if (!origem) return fecharLeitor();
+  guiaCtl?.guardarPonto();
+  // Vindo direto da sala, volta pelo histórico: ela reaparece como estava. Senão, abre o endereço dela no mesmo ponto.
+  const direto = origem.nova && guiaCtl && document.referrer.startsWith(location.origin + origem.url.split(/[?#]/)[0]);
+  irParaOrigem(origem, direto ? camadasAbertas() + 1 : 0);
 }
 
 function limparLeitor() {
@@ -208,6 +234,7 @@ function limparLeitor() {
 }
 
 function fecharLeitor() {
+  guiaCtl?.guardarPonto();
   if (leitorEl?.open) leitorEl.close();
   limparLeitor();
 }
@@ -265,6 +292,7 @@ function aplicarTemaLeitor(tema, { avisarFrame = true } = {}) {
 let ponte = null; // { frame, slug }
 const RX_SLUG = /^[a-z0-9][a-z0-9_-]{0,119}$/;
 const RX_CAIXA = /^[A-Za-z0-9_-]{1,40}$/;
+const RX_SECAO = /^[A-Za-z][A-Za-z0-9_-]{0,60}$/;
 
 function slugDoItem(item) {
   const s = String(item?.slug || "").trim().toLowerCase();
@@ -297,7 +325,8 @@ addEventListener("click",function(e){
  var h=a.getAttribute("href")||"";if(h.charAt(0)!=="#")return;e.preventDefault();
  var id=h.slice(1);try{id=decodeURIComponent(id)}catch(x){}
  if(!id){scrollTo(0,0);return}
- try{location.hash=id}catch(x){}
+ // Troca de seção sem criar um passo no histórico: voltar fecha o leitor, não percorre as seções.
+ try{location.replace(location.href.split("#")[0]+"#"+id)}catch(x){}if(location.hash.slice(1)!==id)try{location.hash=id}catch(x){}
  var s=document.getElementById(id);if(s)s.scrollIntoView({block:"start"});
 });
 addEventListener("message",function(e){if(e.source!==P)return;var d=e.data;if(!d||typeof d!=="object"||d.cc!=="site")return;
@@ -377,17 +406,22 @@ addEventListener("message", async (ev) => {
   } else if (d.tipo === "pronto") {
     if (!p.slug) return;
     const caixas = await lerCaderno(p.slug);
-    if (ponte === p) responder({ tipo: "carregar", caixas });
+    const { y, secao } = posicaoDe(p.slug);
+    if (ponte === p) responder({ tipo: "carregar", caixas, ponto: y > 0 ? { y, secao } : null });
   } else if (d.tipo === "salvar") {
     const { caixa, lente, texto } = d;
     if (!p.slug || typeof caixa !== "string" || !RX_CAIXA.test(caixa) || typeof texto !== "string" || texto.length > 20000) return;
     if (lente != null && (typeof lente !== "string" || lente.length > 160)) return;
     const ok = await salvarCaderno(p.slug, caixa, lente, texto);
     if (ponte === p) responder({ tipo: "salvo", caixa, ok });
+  } else if (d.tipo === "rolagem") {
+    if (!p.slug || !Number.isFinite(d.y) || d.y < 0) return;
+    guardarPosicao(p.slug, { y: Math.round(d.y), secao: typeof d.secao === "string" && RX_SECAO.test(d.secao) ? d.secao : "" });
   } else if (d.tipo === "checkpoint") {
     // Ponte padrão de checkpoints: só chaves conhecidas; o debate é sempre o do leitor aberto (p.slug).
     if (!p.slug || !CHAVES_CHECKPOINT.includes(d.chave)) return;
     noSync((c) => c.checkpoint(d.chave));
+    if (d.chave === "exercicio_transferencia_ok") fecharConvite(p.slug); // debate concluído
     // Banco (PR C): evento da jornada + Sementes do marco. Falha em silêncio sem a migration.
     marcoDeDebate(p.slug, d.chave);
   } else if (d.tipo === "checkpoint_mapa") {
@@ -438,7 +472,7 @@ async function montarSyncDo(item) {
   const meta = await metaDoLeitor(item);
   if (ponte !== p) return; // o leitor fechou ou mudou de conteúdo
   syncCtl?.destruir();
-  syncCtl = montarSync(caixa, { slug, meta, enviarAoDoc: (o) => p.frame.contentWindow?.postMessage({ cc: "site", ...o }, "*") });
+  syncCtl = montarSync(caixa, { slug, meta, enviarAoDoc: (o) => p.frame.contentWindow?.postMessage({ cc: "site", ...o }, "*"), segundo: posicaoDe(slug).video, aoAndar: (video) => guardarPosicao(slug, { video }) });
   for (const m of pendentesSync.splice(0)) if (syncCtl) m(syncCtl);
 }
 // Mensagens do documento que chegam antes da faixa existir (o mapa sai no DOMContentLoaded).
@@ -451,7 +485,7 @@ function noSync(fn) {
 /* ---------- Guia do motor (js/guia-leitor.js): o JSON só é baixado ao abrir ---------- */
 let guiaCtl = null;
 let guiaSlug = null; // slug do guia aberto agora
-async function abrirDoMotor(item, { guia = null, ensaio = false } = {}) {
+async function abrirDoMotor(item, { guia = null, ensaio = false, alvo = null, ouvir = false } = {}) {
   const dialog = ensureLeitor();
   limparLeitor();
   const parte = (nome) => dialog.querySelector(`[data-${nome}]`);
@@ -463,12 +497,14 @@ async function abrirDoMotor(item, { guia = null, ensaio = false } = {}) {
   const vale = () => dialog.open && guiaSlug === slug && abrirDoMotor.pedido === pedido;
   dialog.querySelector("#leitor-titulo").textContent = item.titulo;
   corpo.replaceChildren(el("p", { class: "leitor-msg", text: "Carregando o guia…" }));
-  if (!dialog.open) dialog.showModal();
+  mostrarLeitor(dialog, slug);
   try {
     if (!guia) {
       const { data, error } = await getClient().from("conteudos").select("guia:conteudo_json->guia").eq("slug", slug).maybeSingle();
       if (error) throw error;
-      guia = data?.guia;
+      if (!vale()) return;
+      if (!data) return corpo.replaceChildren(indisponivel(slug));
+      guia = data.guia;
       if (!guia || conferirGuia(guia).length) throw new Error("Este guia ainda não tem conteúdo completo.");
     }
     if (!vale()) return;
@@ -478,6 +514,8 @@ async function abrirDoMotor(item, { guia = null, ensaio = false } = {}) {
       micro: parte("micro"),
       guia,
       ensaio,
+      alvo,
+      ouvir,
       papel: temaLeitor() === "papel",
       lerCaixas: () => lerCaderno(slug),
       salvarCaixa: (caixa, lente, texto) => salvarCaderno(slug, caixa, lente, texto),
@@ -492,7 +530,7 @@ async function abrirDoMotor(item, { guia = null, ensaio = false } = {}) {
     if (ensaio) return;
     microCtl = ctl.micro;
     vigiarLeitura(slug);
-    montarMuralDo(item);
+    montarMuralDo(item, { livro: true, aoPublicar: ctl.aoPraticar });
     if (guia.mural.perguntas.length) muralCtl?.questoes(guia.mural.perguntas, "Perguntas para o debate");
   } catch (err) {
     if (vale()) corpo.replaceChildren(el("p", { class: "leitor-msg", text: err?.message?.startsWith("Este guia") ? err.message : traduzirErro(err) }));
@@ -501,14 +539,16 @@ async function abrirDoMotor(item, { guia = null, ensaio = false } = {}) {
 const previaDoGuia = (guia) => abrirDoMotor({ slug: guia.slug, titulo: guia.titulo }, { guia, ensaio: true });
 
 // tipo: "principal" (HTML/texto/arquivo do item), "pdf" ou "audio"
-async function abrirItem(item, tipo = "principal") {
-  if (item.catalogo) return abrirDoMotor(item);
+async function abrirItem(item, tipo = "principal", opcoes = {}) {
+  if (item.catalogo) return abrirDoMotor(item, opcoes);
   const dialog = ensureLeitor();
   const corpo = dialog.querySelector("[data-leitor-corpo]");
   const titulo = String(item.titulo || item.livro || "Conteúdo").trim();
   dialog.querySelector("#leitor-titulo").textContent = titulo;
   corpo.replaceChildren(el("p", { class: "leitor-msg", text: "Carregando conteúdo…" }));
-  if (!dialog.open) dialog.showModal();
+  mostrarLeitor(dialog, slugDoItem(item));
+  const slug = slugDoItem(item);
+  if (tipo === "principal" && slug && !progressoDe(slug).exercicio_transferencia_ok) guardarConvite({ slug, titulo, modo: "ler", onde: guiasCache.includes(item) ? "Guia" : "Análise" });
 
   try {
     if (tipo === "pdf" || tipo === "audio") {
@@ -586,14 +626,14 @@ async function abrirItem(item, tipo = "principal") {
 let microCtl = null;
 let muralCtl = null;
 
-function montarMuralDo(item) {
+function montarMuralDo(item, extra = {}) {
   const caixa = leitorEl?.querySelector("[data-mural]");
   const slug = slugDoItem(item);
   // Conteúdo de uma turma só fica nela. Conteúdo de todas as turmas: quem participa de mais de uma escolhe no Mural.
   const turmas = (item.turma_id != null ? [item.turma_id] : [...(acesso?.liberadas || [])]).map((id) => ({ id: String(id), nome: nomeTurma(id) }));
   if (!caixa || !slug || !turmas.length) return;
   const pedida = muralPendente?.slug === slug ? turmas.find((t) => t.id === muralPendente.turma) : null;
-  muralCtl = montarMural(caixa, { slug, turmaId: pedida?.id, turmas, aoAbrir: () => microCtl?.fechar() });
+  muralCtl = montarMural(caixa, { slug, turmaId: pedida?.id, turmas, aoAbrir: () => microCtl?.fechar(), ...extra });
   if (pedida) {
     muralPendente = null;
     muralCtl?.abrir();
@@ -1086,6 +1126,7 @@ async function carregarAnalises() {
   renderTurmas();
   renderFiltros();
   renderAnalises();
+  if (abaPadrao && !analisesCache.length && abaAtiva !== "guias") selecionarAba("guias", { atualizarHash: false }); // turma ainda sem Análises
   abrirPendente(analisesCache, "analises");
 }
 
@@ -1367,6 +1408,51 @@ function agendarGuia(falta) {
   agendarTour(abrirGuia, { atraso: 700, vale: () => Boolean(elHub && !elHub.hidden) && (pedido || (abaAtiva !== "admin" && !tourVisto("biblioteca"))) });
 }
 
+/* ===================== CONTINUAR DE ONDE PAREI =====================
+   Um convite discreto, neste aparelho e desta conta (js/memoria-leitura.js). Não vence, não conta nada e nunca abre
+   o leitor sozinho: some quando a obra é concluída ou no ×. */
+let listasProntas = false;
+const acharItem = (slug) => [...analisesCache, ...guiasCache].find((i) => slugDoItem(i) === slug) || null;
+
+// Sem o item na lista: só o banco confirma que ele saiu do ar. Sem conexão, o convite fica guardado para depois.
+async function saiuDoAr(slug) {
+  const { data, error } = await getClient().from("conteudos").select("slug").eq("slug", slug).maybeSingle();
+  return !error && !data && !slug.startsWith("a-");
+}
+async function pintarConvite() {
+  if (!elConvite || !listasProntas) return;
+  const c = conviteDe();
+  const item = c && acharItem(c.slug);
+  if (c && !item && (await saiuDoAr(c.slug))) return elConvite.replaceChildren(indisponivel(c.slug));
+  if (!item) return elConvite.replaceChildren();
+  const ouvir = c.modo === "ouvir";
+  elConvite.replaceChildren(
+    el(
+      "div",
+      { class: "bib-convite" },
+      el("button", { type: "button", class: "bib-convite-bt", onClick: () => (somAcao(), abrirItem(item, "principal", { ouvir })) }, el("span", { text: ouvir ? "Continuar ouvindo" : "Continuar de onde parei" }), el("strong", { text: ` · ${c.titulo} (${c.onde})` })),
+      el("button", { type: "button", class: "bib-convite-x", "aria-label": "Dispensar este convite", text: "×", onClick: () => (somAba(), fecharConvite(), elConvite.replaceChildren()) })
+    )
+  );
+}
+function indisponivel(slug) {
+  fecharConvite(slug);
+  const caixa = el(
+    "div",
+    { class: "bib-indisponivel", role: "status" },
+    el("p", { text: "Este conteúdo não está mais disponível no momento." }),
+    el("button", { type: "button", class: "bib-bt bib-neutro", text: "Ir para a Biblioteca", onClick: () => (caixa.closest("dialog") ? fecharLeitor() : caixa.remove()) })
+  );
+  return caixa;
+}
+async function avisarIndisponivel(slug) {
+  if (!(await saiuDoAr(slug)) || lerPendente !== slug) return pintarConvite();
+  lerPendente = lerDoEndereco = null;
+  esquecerOrigem();
+  selecionarAba("guias");
+  elConvite?.replaceChildren(indisponivel(slug));
+}
+
 /* ===================== BARRA DE CONTA, ABAS E ESTADOS ===================== */
 
 function renderBarra(st) {
@@ -1394,13 +1480,19 @@ function selecionarAba(nome, { atualizarHash = true } = {}) {
     tab.tabIndex = ativa ? 0 : -1;
   });
   document.querySelectorAll("[data-painel]").forEach((sec) => (sec.hidden = sec.dataset.painel !== alvo));
-  if (atualizarHash && location.hash !== `#${alvo}`) history.replaceState(null, "", `#${alvo}`);
+  if (atualizarHash) {
+    abaPadrao = false;
+    if (alvo !== "admin") guardarSubAba(alvo); // a barra do app volta para cá (navegacao.js)
+    if (location.hash !== `#${alvo}`) history.replaceState(history.state, "", `#${alvo}`);
+  }
   if (alvo === "admin") carregarAdmin();
   if (alvo === "desafios" && elHub && !elHub.hidden) montarDesafios($("[data-desafios]"));
 }
 
-// Atalho vindo do Meu Perfil (Caderno de Fricção): conteudos.html#ler=<slug> abre o conteúdo direto.
+// Atalho de outra sala: conteudos.html#ler=<slug> abre o conteúdo direto; &em=<caixa do Caderno> mostra aquele campo.
 let lerPendente = null;
+let lerDoEndereco = null; // o conteúdo veio do endereço: só aí a sala de origem vale
+let alvoPendente = null;
 let muralPendente = null; // {slug, turma}: a Ágora pede para abrir o Mural do guia naquela turma
 let irParaPautas = false; // conteudos.html#pautas (atalho do Meu Perfil): rola até a votação
 function abrirPendente(lista, aba) {
@@ -1409,21 +1501,27 @@ function abrirPendente(lista, aba) {
   if (!item) return;
   lerPendente = null;
   selecionarAba(aba);
-  abrirItem(item);
+  abrirItem(item, "principal", { alvo: alvoPendente });
 }
 
 function lerHash() {
   const h = (location.hash || "").toLowerCase();
   if (h.startsWith("#ler=")) {
-    const [ler, turma] = h.slice(5).split("&mural=");
+    const [ler, ...resto] = h.slice(5).split("&");
+    const { mural: turma, em } = Object.fromEntries(new URLSearchParams(resto.join("&")));
     const s = decodeURIComponent(ler);
     if (!RX_SLUG.test(s)) return;
-    lerPendente = s;
+    lerPendente = lerDoEndereco = s;
+    alvoPendente = RX_CAIXA.test(em || "") ? em : null;
     muralPendente = /^\d+$/.test(turma || "") ? { slug: s, turma } : null;
     return;
   }
   irParaPautas = h === "#pautas";
-  if (h === "#guias" || h === "#leitura") abaAtiva = "guias";
+  const ultima = !h || h === "#biblioteca" ? subAbaUsada() : null;
+  abaPadrao = !ultima && (!h || h === "#biblioteca");
+  if (ultima) abaAtiva = ultima;
+  else if (h === "#biblioteca") abaAtiva = "analises";
+  else if (h === "#guias" || h === "#leitura") abaAtiva = "guias";
   else if (h === "#pautas") abaAtiva = "analises";
   else if (h === "#admin") abaAtiva = "admin";
   else if (h === "#analises" || h === "#debates") abaAtiva = "analises";
@@ -1501,8 +1599,13 @@ async function atualizarTudo(st, { forcar = false } = {}) {
 
   mostrar({ hub: true });
   selecionarAba(abaAtiva, { atualizarHash: false });
-  carregarAnalises();
+  if (!abaPadrao && abaAtiva !== "admin") guardarSubAba(abaAtiva);
   const carregouGuias = carregarGuias();
+  Promise.all([carregarAnalises(), carregouGuias]).then(() => {
+    listasProntas = true;
+    if (lerPendente) avisarIndisponivel(lerPendente);
+    else pintarConvite();
+  });
   carregarGamificacao();
   // Só admin: conteudos.html?fabrica=1 (atalho do menu) abre a Fábrica de Conteúdo.
   // O endereço volta ao normal em seguida, para o atalho funcionar de novo e recarregar não reabrir.
@@ -1573,6 +1676,11 @@ if (elIcoSemente) elIcoSemente.innerHTML = icone3d("semente");
 document.querySelectorAll("[data-abrir-auth]").forEach((b) => b.addEventListener("click", () => openAuthModal(b.dataset.abrirAuth || "entrar")));
 addEventListener("hashchange", () => {
   lerHash();
+  if (lerPendente && listasProntas) {
+    abrirPendente(analisesCache, "analises");
+    abrirPendente(guiasCache, "guias");
+    return;
+  }
   if (elHub && !elHub.hidden) selecionarAba(abaAtiva, { atualizarHash: false });
   if (irParaPautas && elPautas && !elPautas.hidden) {
     irParaPautas = false;

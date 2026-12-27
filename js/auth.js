@@ -211,6 +211,7 @@ async function applySession(session) {
     return;
   }
   ultimoUsuario = user?.id || null;
+  if (user) conferirConta(user.id);
   state.user = user;
   if (user) {
     aplicarPerfil(user, await fetchProfile(user));
@@ -342,14 +343,30 @@ export async function signOut({ destino = location.pathname } = {}) {
   if (destino) location.replace(destino);
 }
 
+// Tudo o que a Área de Membros guarda neste aparelho sobre a pessoa: rascunhos, ponto da leitura, convite, áudio e marcos.
+const RX_DA_CONTA = /^(cc-membros|cc-guia-audio$|cc-progresso-debates$)/;
+const CHAVE_CONTA = "cc-membros-conta"; // de quem são os dados guardados aqui
+
 export function limparDadosLocais() {
   encerrarModoMembroNovo(); // antes de tudo: a limpeza abaixo precisa enxergar os dados reais do aparelho
+  apagarChaves((k) => k.startsWith("sb-") || RX_DA_CONTA.test(k));
+}
+// Outra conta entrou sem passar pelo "Sair" (sessão vencida, por exemplo): nada da anterior fica no aparelho.
+function conferirConta(uid) {
+  try {
+    const antes = localStorage.getItem(CHAVE_CONTA);
+    if (antes === uid) return;
+    if (antes) apagarChaves((k) => RX_DA_CONTA.test(k));
+    localStorage.setItem(CHAVE_CONTA, uid);
+  } catch (_) {}
+}
+function apagarChaves(vale) {
   for (const area of [localStorage, sessionStorage]) {
     try {
       const chaves = [];
       for (let i = 0; i < area.length; i++) {
         const k = area.key(i);
-        if (k && (k.startsWith("sb-") || k.startsWith("cc-membros"))) chaves.push(k);
+        if (k && vale(k)) chaves.push(k);
       }
       chaves.forEach((k) => area.removeItem(k));
     } catch (_) {}

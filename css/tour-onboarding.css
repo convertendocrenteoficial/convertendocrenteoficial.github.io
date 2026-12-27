@@ -91,6 +91,9 @@
 /* ---------- Botão "? Como funciona": o mesmo relevo de .gm-como-bt, nas 5 salas ---------- */
 .como-linha{--como:var(--tour-sala,#38BDF8);position:relative;display:flex;justify-content:flex-end;margin:0 0 10px}
 .como-linha:has([data-como="biblioteca"]){--tour-sala:#22C55E;margin-top:12px}
+.como-linha:has(.como-sub){align-items:center;justify-content:space-between;gap:14px}
+.como-sub{margin:0;color:var(--texto-corpo);font:400 14.5px/1.4 var(--f-texto);text-wrap:balance}
+.como-linha .como-bt{flex:none}
 .como-linha:has([data-como="agora"]){--tour-sala:#D9A441}
 .como-linha:has([data-como="regua"]){--tour-sala:#A855F7}
 .como-linha:has([data-como="perfil"]){--tour-sala:var(--pf-accent,#F04B59)}

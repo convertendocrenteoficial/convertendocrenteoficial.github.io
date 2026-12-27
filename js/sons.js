@@ -137,6 +137,16 @@ const SONS = {
     tom(c, { freq: 2400, tipo: "square", dur: 0.025, vol: 0.02 });
     tom(c, { freq: 140, dur: 0.12, vol: 0.06, ini: 0.02 });
   },
+  // Guardado no Caderno ou no Cofre: gaveta que fecha, grave e macia.
+  guardar: (c) => {
+    tom(c, { freq: 392, ate: 330, dur: 0.12, vol: 0.045, tipo: "triangle" });
+    tom(c, { freq: 196, dur: 0.16, vol: 0.05, ini: 0.07 });
+  },
+  // Publicado no Mural: duas notas abertas, para fora.
+  publicar: (c) => {
+    tom(c, { freq: 587.33, dur: 0.1, vol: 0.035 });
+    tom(c, { freq: 880, dur: 0.18, vol: 0.03, ini: 0.08 });
+  },
   // Apagar dados: baque grave.
   apagar: (c) => {
     tom(c, { freq: 110, ate: 60, dur: 0.4, vol: 0.07 });

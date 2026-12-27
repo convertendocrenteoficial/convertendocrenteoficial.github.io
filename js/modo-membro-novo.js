@@ -15,8 +15,8 @@ import { ehGuia, registroConta } from "./guia-regras.js";
 
 const CHAVE = "cc-membros-ensaio"; // prefixo "cc-membros": também some no "Sair" (limparDadosLocais)
 const DESVIO = `${CHAVE}:`;
-const DESVIADAS = /^(fruto_tour_|cc-progresso-debates$|cc-guia-audio$|cc-membros-perfil$|cc-membros-autopedido-|cc-cofre-visto-|cc-partida-vista-|fruto_estagio_celebrado_|cc-som$|cc-leitor-tema$)/;
-const DA_SESSAO = /^(cc-membros-ensaio|cc-membros-anamnese-adiada$|cc-membros-perfil-novo$|cc-membros-festa$|cc-jornada-|cc-lente-previa$)/;
+const DESVIADAS = /^(fruto_tour_|cc-progresso-debates$|cc-guia-audio$|cc-membros-perfil$|cc-membros-leitura$|cc-membros-autopedido-|cc-cofre-visto-|cc-partida-vista-|fruto_estagio_celebrado_|cc-som$|cc-leitor-tema$)/;
+const DA_SESSAO = /^(cc-membros-ensaio|cc-membros-anamnese-adiada$|cc-membros-perfil-novo$|cc-membros-festa$|cc-membros-(?:origem|volta|bib-aba|levar-conviccao)$|cc-jornada-|cc-lente-previa$)/;
 
 const nativo = { getItem: Storage.prototype.getItem, setItem: Storage.prototype.setItem, removeItem: Storage.prototype.removeItem };
 
@@ -39,6 +39,17 @@ function limparSessao() {
 export const modoMembroNovo = () => Boolean(lerEnsaio());
 /** O admin pediu só o tour de início? (js/conteudos-membros.js) */
 export const modoSoTour = () => Boolean(lerEnsaio()?.soTour);
+
+// Mesma regra de cc_guia_concluido: 40 letras no Caderno, participação no Mural ou desafio aberto pelo guia.
+const praticou = (t, guia) =>
+  t("caderno_friccao").some((x) => x.conteudo_slug === guia && registroConta(x.texto)) ||
+  t("mural_posts").some((x) => x.conteudo_slug === guia && !x.oculto_moderacao) ||
+  t("eventos_jornada").some((x) => x.tipo === "desafio_respondido" && x.meta?.guia === guia);
+
+// Guia concluído cumpre o passo da microcalibração; com casos de auditoria no livro, só depois de avaliar os 5 critérios.
+// O leitor anota no marco se o livro tem casos (aqui não dá para consultar o banco).
+const guiaComMicro = (t) =>
+  t("eventos_jornada").some((e) => e.tipo === "guia_concluido" && (!e.meta?.casos || t("calibracoes").some((x) => x.conteudo_slug === e.alvo && x.clareza >= 1)));
 
 /* ---------- localStorage desviado ---------- */
 for (const metodo of Object.keys(nativo)) {
@@ -307,9 +318,9 @@ const FUNCOES = {
       turma: true, // o ensaio começa com o membro já aprovado
       anamnese: perfil?.anamnese_ciclo_atual >= 1,
       caderno: t("eventos_jornada").some((x) => x.tipo === "caderno_salvo" && !ehGuia(x.alvo)) || t("caderno_friccao").some(reflexaoConta),
-      debate: evento("exercicio_transferencia_ok"),
+      debate: evento("exercicio_transferencia_ok") || evento("guia_concluido"),
       cofre: t("progresso_conteudos").some((x) => /^cofre-ciclo-\d+$/.test(x.conteudo_slug) && x.concluido),
-      micro: evento("micro_concluida") || t("calibracoes").some((x) => !ehGuia(x.conteudo_slug)), // a do guia não vale aqui
+      micro: evento("micro_concluida") || t("calibracoes").some((x) => !ehGuia(x.conteudo_slug)) || guiaComMicro(t),
       investigacao: t("mural_posts").some((x) => x.parent_id && !t("mural_posts").some((o) => o.id === x.parent_id)),
       reavaliacao: t("ciclos_historico").some((x) => x.numero_ciclo >= 2),
     };
@@ -335,7 +346,7 @@ const FUNCOES = {
     const temMarco = EVENTO_DO_MOTIVO[motivo]
       ? t("eventos_jornada").some((x) => x.tipo === EVENTO_DO_MOTIVO[motivo] && x.alvo === ref)
       : motivo === "micro"
-        ? t("calibracoes").some((x) => x.conteudo_slug === ref) && (!ehGuia(ref) || t("caderno_friccao").some((x) => x.conteudo_slug === ref && registroConta(x.texto)))
+        ? t("calibracoes").some((x) => x.conteudo_slug === ref) && (!ehGuia(ref) || (t("calibracoes").some((x) => x.conteudo_slug === ref && x.respostas_json?.final) && praticou(t, ref)))
         : t("expedicoes_membro").some((x) => x.slug === ref && x.status === "concluida");
     if (!temMarco) return { ok: false, motivo: "sem_marco" };
     const razao = t("sementes_ledger");

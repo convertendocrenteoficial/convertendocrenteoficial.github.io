@@ -5,7 +5,7 @@
 // - Progresso em progresso_conteudos, uma linha por guia. Terminar um guia não conta como concluir um debate.
 import { getClient, getState, traduzirErro } from "./auth.js";
 import { el, CATEGORIAS } from "./desafios-comum.js";
-import { rotuloCriterio, semanaIso } from "./perfil-dados.js";
+import { CCMET, ESCALA_CCMET, rotuloCriterio, semanaIso } from "./perfil-dados.js";
 import { abrirCardDesafio } from "./card-desafio.js";
 import { abrirRelacionado } from "./desafios.js";
 import { registrarEvento, marcoGuia } from "./telemetria.js";
@@ -13,14 +13,62 @@ import { tocar } from "./sons.js";
 import { ABAS } from "./guia-esquema.js";
 import { CHAVE_LEVAR, MINIMO_REGISTRO, registroConta } from "./guia-regras.js";
 import { montarAudio } from "./guia-audio.js";
+import { descartarRascunho, fecharConvite, gravarMemoria, guardarConvite, guardarPosicao, guardarRascunho, posicaoDe, rascunhoDe } from "./memoria-leitura.js";
+import { avisarDestino } from "./aviso-destino.js";
+import { abrirCamada } from "./camadas.js";
 
 const semAcento = (t) => String(t || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
 const calmo = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
 const escapar = (t) => t.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
-/** Marcos do guia guardados em progresso_conteudos.protocolo_passos: {abas:{resumo:true}, ultima, micro_inicial, concluido_em}. */
+/** Marcos do guia guardados em progresso_conteudos.protocolo_passos: {abas:{resumo:true}, ultima, micro_inicial, confianca_inicial, chips:{lente:"cai"}, auditorias:{id:{notas:{clareza:3…}, confianca, em}}, concluido_em}. */
 export function lidasDe(passos) {
   return ABAS.filter(([k]) => passos?.abas?.[k]).length;
+}
+
+// Uma linha por aba: o que é, e para onde vai o que a pessoa escreve ali.
+const SUBTITULOS = {
+  resumo: "Contexto, conceitos-chave e o fio da obra — para dominar o livro em si antes de testá-lo.",
+  eixos: "Os argumentos centrais com citações e página. Alterne entre Essencial e Completo no seu ritmo.",
+  friccao: "Onde o argumento da obra é posto à prova nos critérios da Régua, sem aceitar nada no automático.",
+  disputas: "Dois lados fortes de um mesmo conflito na obra, sem veredito pronto — leia as fontes e forme seu juízo.",
+  gancho: "Como a ideia do livro aparece no dia a dia, com desafios práticos e cards para puxar conversa.",
+  espelho: "A lente da obra virada para seus próprios hábitos. Privado: fica salvo neste livro e no seu Cofre.",
+  exercicio: "Prática guiada para tirar a ideia do papel. Privado: fica salvo aqui e no Caderno de Fricção.",
+  fontes: "Edições, método, glossário e índice para conferir qualquer citação sem confiar no escuro.",
+};
+const SUB_MICRO = "Antes e depois da leitura: mede se sua certeza se moveu após cruzar os dois lados — não existe resposta “certa”.";
+// Por que escrever ali. Fica acima de cada campo, junto da linha que diz onde o texto é guardado.
+const PORQUE = {
+  pausa: "Por que escrever: pôr a dúvida em palavras mostra se você concorda com o argumento ou só foi levado por ele.",
+  espelho: "Por que escrever: um hábito escrito por você é mais difícil de disfarçar do que uma lente que você só leu.",
+  exercicio: "Por que escrever: é usando a ideia em um caso seu que você descobre se ela ficou.",
+};
+const ABA_DA_CAIXA = { pausa: "friccao", espelho: "espelho", exercicio: "exercicio" };
+const PRIVADO = "Privado · Fica salvo aqui no livro e no seu Caderno de Fricção (Cofre/Perfil).";
+const CHIPS = [["cai", "Já caí nisso"], ["observar", "Preciso observar"], ["nao", "Não me pegou"]];
+const COMO = [
+  ["Presença", "o que conta é ler e ouvir de verdade. Passar pelas abas não rende Semente."],
+  ["Calibração", "você marca sua resposta e sua confiança antes e depois da leitura, para ver o que se moveu."],
+  ["Escrita honesta", "o guia se conclui com a pergunta final e uma prática sua, não com pontos a cada clique."],
+];
+
+/** Confiança de 0% a 100%, ao lado da escolha. Sem escrita e sem campo no JSON do livro. */
+function termometro(valor, aoMudar) {
+  const saida = el("output", { class: "micro-conf", text: `${valor}%` });
+  const range = el("input", { type: "range", min: "0", max: "100", step: "5", value: String(valor), "aria-label": "Sua confiança nessa resposta, de 0% a 100%", "aria-valuetext": `${valor}%` });
+  range.addEventListener("input", () => {
+    saida.textContent = `${range.value}%`;
+    range.setAttribute("aria-valuetext", saida.textContent);
+    aoMudar(Number(range.value));
+  });
+  return el(
+    "div",
+    { class: "gl-termo-conf" },
+    el("p", { class: "gl-termo-rot", text: "Quanta confiança você tem nessa resposta?" }),
+    el("div", { class: "micro-range" }, range, saida),
+    el("div", { class: "micro-range-legenda", "aria-hidden": "true" }, el("span", { text: "0% · nenhuma" }), el("span", { text: "100% · total" }))
+  );
 }
 
 /**
@@ -35,6 +83,7 @@ export function lidasDe(passos) {
  * @param {(caixa:string, lente:string, texto:string) => Promise<boolean>} o.salvarCaixa
  * @param {(faixa:object) => Promise<string>} o.enderecoDe
  * @param {(passos:object) => void} [o.aoProgresso]
+ * @param {string} [o.alvo]  caixa do Caderno a mostrar ao abrir (só o id, como "espelho-l1")
  * @param {() => void} o.aoAbrirMicro
  * @param {() => boolean} o.vale  o leitor ainda está neste guia?
  */
@@ -52,18 +101,26 @@ export async function montarGuia(o) {
   let podeGravar = !ensaio;
   let caixas = {};
   let calibrada = null;
+  let praticou = false; // já participou do Mural deste livro ou respondeu um desafio relacionado
   if (!ensaio) {
-    const [p, c, m] = await Promise.all([
+    const relacionadosDoLivro = abas.gancho.desafiosRelacionados;
+    const [p, c, m, mural, feitos, acervo] = await Promise.all([
       client.from("progresso_conteudos").select("*").eq("user_id", uid).eq("conteudo_slug", slug).maybeSingle(),
       o.lerCaixas(),
       client.from("calibracoes").select("*").eq("user_id", uid).eq("conteudo_slug", slug).maybeSingle(),
+      client.from("mural_posts").select("id,oculto_moderacao").eq("user_id", uid).eq("conteudo_slug", slug).eq("oculto_moderacao", false).limit(1),
+      relacionadosDoLivro.length ? client.from("desafios_respostas").select("desafio_id").eq("user_id", uid) : { data: [] },
+      relacionadosDoLivro.length ? client.from("desafios_acervo").select("id,slug").in("slug", relacionadosDoLivro) : { data: [] },
     ]);
     if (!o.vale()) return null;
     podeGravar = !p.error; // sem saber o que já existe, não arrisca gravar por cima
     passos = { ...p.data?.protocolo_passos, abas: { ...p.data?.protocolo_passos?.abas } };
     caixas = c;
     calibrada = m.data || null;
-    if (ABAS.some(([k]) => k === passos.ultima)) ativa = passos.ultima;
+    praticou = Boolean(mural.data?.length) || (feitos.data || []).some((r) => (acervo.data || []).some((d) => d.id === r.desafio_id));
+    // Este aparelho sabe o ponto mais recente; o banco traz a última aba de outro aparelho.
+    const aba = ABA_DA_CAIXA[o.alvo?.split("-")[0]] || posicaoDe(slug).aba || passos.ultima;
+    if (ABAS.some(([k]) => k === aba)) ativa = aba;
   }
   let gravando = 0;
   const gravarJa = async () => {
@@ -80,10 +137,14 @@ export async function montarGuia(o) {
     gravando = setTimeout(gravarJa, 1200);
   };
 
-  /* ---------- conclusão honesta: pergunta final da Microcalibração + 1 registro de 40 letras ---------- */
+  /* ---------- conclusão honesta: pergunta final da Microcalibração + 1 prática (40 letras no Caderno, Mural ou desafio) ---------- */
   const quadros = [];
   const temFinal = () => Boolean(calibrada?.respostas_json?.final);
-  const temRegistro = () => Object.values(caixas).some(registroConta);
+  const temPratica = () => praticou || Object.values(caixas).some(registroConta);
+  const aoPraticar = () => {
+    praticou = true;
+    conferirConclusao();
+  };
   function quadroConclusao() {
     const q = el("section", { class: "gl-conclusao", "aria-live": "polite" });
     quadros.push(q);
@@ -95,14 +156,15 @@ export async function montarGuia(o) {
     const item = (feito, t) => el("li", { class: feito ? "feito" : null }, el("span", { "aria-hidden": "true", text: feito ? "✓" : "○" }), el("span", { text: t }), el("span", { class: "vh", text: feito ? " (feito)" : " (falta)" }));
     q.replaceChildren(
       el("p", { class: "gl-rot", text: "Para concluir este guia" }),
-      el("ul", {}, item(temFinal(), "Pergunta final da Microcalibração"), item(temRegistro(), `1 registro seu com pelo menos ${MINIMO_REGISTRO} letras (Fricção, Espelho ou Exercício)`))
+      el("ul", {}, item(temFinal(), "Pergunta final da Microcalibração"), item(temPratica(), `1 prática: um registro de ${MINIMO_REGISTRO} letras, uma participação no Mural ou um desafio relacionado respondido`))
     );
   }
   function conferirConclusao() {
-    if (!ensaio && podeGravar && !passos.concluido_em && temFinal() && temRegistro()) {
+    if (!ensaio && podeGravar && !passos.concluido_em && temFinal() && temPratica()) {
       passos.concluido_em = new Date().toISOString();
       gravarJa();
-      marcoGuia(slug); // o banco confere as duas coisas antes de aceitar
+      fecharConvite(slug);
+      marcoGuia(slug, Boolean(abas.friccao.casosAuditoria?.length)); // o banco confere as duas coisas antes de aceitar
       o.aoProgresso?.(passos);
     }
     quadros.forEach(pintarQuadro);
@@ -126,21 +188,24 @@ export async function montarGuia(o) {
     pai.append(el("span", { class: "gl-def", "data-termo": g.termo, role: "note" }, el("strong", { text: `${g.termo}: ` }), ...rico(g.definicao, false)));
   }
   // Celular: a definição sobe em uma gaveta na base da tela. Toque fora, Fechar ou Esc fecham.
-  function gavetaDoTermo(botao, g) {
+  const gavetaDoTermo = (botao, g) => gaveta(botao, `Definição: ${g.termo}`, el("p", { class: "gl-rot", text: "Glossário" }), el("h3", { text: g.termo }), el("p", {}, ...rico(g.definicao, false)));
+  function gaveta(botao, nome, ...nos) {
     const dlg = el(
       "dialog",
-      { class: "gl-gaveta", "aria-label": `Definição: ${g.termo}` },
-      el("div", { class: "gl-gaveta-corpo" }, el("p", { class: "gl-rot", text: "Glossário" }), el("h3", { text: g.termo }), el("p", {}, ...rico(g.definicao, false)), el("button", { type: "button", class: "gl-bt", text: "Fechar", onclick: () => dlg.close() }))
+      { class: "gl-gaveta", "aria-label": nome },
+      el("div", { class: "gl-gaveta-corpo" }, ...nos, el("button", { type: "button", class: "gl-bt", text: "Fechar", onclick: () => dlg.close() }))
     );
     dlg.addEventListener("click", (e) => e.target === dlg && dlg.close());
     dlg.addEventListener("cancel", (e) => e.stopPropagation());
     dlg.addEventListener("close", (e) => {
       e.stopPropagation();
+      sairDaCamada();
       dlg.remove();
       botao.focus({ preventScroll: true });
     });
     raiz.append(dlg);
     dlg.showModal();
+    const sairDaCamada = abrirCamada(() => dlg.close());
   }
   function comTermos(t) {
     const m = rxTermo?.exec(t);
@@ -165,40 +230,68 @@ export async function montarGuia(o) {
   const itens = (l, classe) => el("ul", { class: classe }, ...l.map((t) => el("li", {}, ...rico(t))));
 
   /* ---------- campo que vai para o Caderno, dentro do Cofre ---------- */
-  const campos = [];
-  function campoCofre(caixa, lente, rotulo, { minimo = 1, levar = false } = {}) {
+  // Rascunho = digitado e ainda não salvo. Fica só no aparelho (js/memoria-leitura.js); nada vai ao Caderno sem o toque em Salvar.
+  function campoCofre(caixa, lente, rotulo, { minimo = 1, levar = "", porque } = {}) {
     const idc = `gl-${caixa}`;
     let salvo = caixas[caixa] || "";
     const area = el("textarea", { id: idc, class: "gl-area", rows: "4", maxlength: "20000", "aria-label": rotulo });
-    area.value = salvo;
-    const st = el("p", { class: "gl-st", role: "status", text: salvo ? "Guardado no seu Cofre ✓" : "" });
-    const guardado = () => `Guardado no seu Cofre ✓${registroConta(salvo) || passos.concluido_em ? "" : ` Com ${MINIMO_REGISTRO} letras, conta para concluir o guia.`}`;
-    const bt = el("button", { type: "button", class: "gl-bt gl-bt-forte", text: "Guardar no meu Cofre" });
+    const rascunho = ensaio ? null : rascunhoDe(slug, caixa);
+    area.value = rascunho ?? salvo;
+    const st = el("p", { class: "gl-st", role: "status" });
+    const guardado = () => [
+      "Salvo aqui e no Caderno de Fricção · ",
+      el("button", { type: "button", class: "gl-link", text: "Abrir Caderno ↗", onclick: async () => ((await prepararSaida()), (location.href = "meu-perfil.html?ver=caderno")) }),
+      passos.concluido_em || temPratica() ? "" : el("span", { class: "gl-falta", text: `Com ${MINIMO_REGISTRO} letras, conta para concluir o guia.` }),
+    ];
     const mudou = () => area.value.trim() !== salvo.trim();
-    const guardar = async () => {
+    const pintarSt = () => st.replaceChildren(...(mudou() ? ["Ainda não salvo."] : salvo ? guardado() : []));
+    const recuperado = el(
+      "p",
+      { class: "gl-rascunho", role: "status" },
+      "Rascunho recuperado neste aparelho. Toque em Salvar para guardar no Cofre. ",
+      el("button", {
+        type: "button",
+        class: "gl-link",
+        text: "Descartar",
+        onclick: () => {
+          descartarRascunho(slug, caixa);
+          area.value = salvo;
+          recuperado.remove();
+          pintarSt();
+          area.focus();
+        },
+      })
+    );
+    const temRascunho = rascunho !== null && mudou();
+    if (rascunho !== null && !temRascunho) descartarRascunho(slug, caixa);
+    pintarSt();
+    const bt = el("button", { type: "button", class: "gl-bt gl-bt-forte", text: "Salvar no livro e no Cofre" });
+    bt.addEventListener("click", async () => {
       const texto = area.value;
       if (ensaio) return void (st.textContent = "Prévia: nada é guardado.");
-      if (texto.trim() && texto.trim().length < minimo) return void (st.textContent = `Escreva pelo menos ${minimo} letras para guardar.`);
+      if (texto.trim() && texto.trim().length < minimo) return void (st.textContent = `Escreva pelo menos ${minimo} letras para salvar.`);
       if (!mudou()) return;
       bt.disabled = true;
-      st.textContent = "Guardando…";
+      st.textContent = "Salvando…";
       const ok = await o.salvarCaixa(caixa, lente.slice(0, 160), texto);
       bt.disabled = false;
-      if (ok) {
-        salvo = texto;
-        caixas[caixa] = texto;
-        conferirConclusao();
+      if (!ok) {
+        st.textContent = "Não deu para salvar agora. Seu texto continua aqui; tente de novo em instantes.";
+        return void (vivo && tocar("erro"));
       }
-      st.textContent = !ok ? "Não deu para guardar agora. Seu texto continua aqui; tente de novo em instantes." : !texto.trim() ? "Apagado do seu Cofre." : mudou() ? "Mudou e ainda não foi guardado." : guardado();
-      if (vivo) tocar(ok ? "completo" : "erro");
-    };
-    bt.addEventListener("click", guardar);
-    area.addEventListener("input", () => (st.textContent = mudou() ? "Ainda não guardado." : salvo ? guardado() : ""));
-    // Fechar o leitor não pode jogar fora o que a pessoa escreveu.
-    campos.push(async () => {
-      if (ensaio || !mudou() || area.value.trim().length < minimo) return;
-      const texto = area.value;
-      if (await o.salvarCaixa(caixa, lente.slice(0, 160), texto)) caixas[caixa] = salvo = texto;
+      salvo = caixas[caixa] = texto;
+      if (!mudou()) {
+        descartarRascunho(slug, caixa);
+        recuperado.remove();
+      }
+      conferirConclusao();
+      if (texto.trim() || mudou()) pintarSt();
+      else st.textContent = "Apagado daqui e do seu Caderno.";
+      if (vivo && texto.trim()) avisarDestino({ destino: "cofre", de: bt, texto: "Salvo aqui no guia e no seu Cofre (Caderno de Fricção). Só você vê — reencontre sempre que reabrir este livro ou na aba Cofre." });
+    });
+    area.addEventListener("input", () => {
+      pintarSt();
+      if (!ensaio) guardarRascunho(slug, caixa, mudou() ? area.value : "");
     });
     // Ponte voluntária: leva uma cópia para o formulário do Cofre. Nada entra lá sem a pessoa autorizar e confirmar.
     const ponte = levar
@@ -210,19 +303,118 @@ export async function montarGuia(o) {
             const texto = area.value.trim();
             if (!texto) return void ((st.textContent = "Escreva a sua reflexão primeiro."), area.focus());
             if (ensaio) return void (st.textContent = "Prévia: nada é guardado.");
-            await guardar();
-            if (mudou()) return; // não salvou: o aviso já está na tela
-            await Promise.all(campos.map((f) => f())); // sair da página não pode perder outro campo
+            await prepararSaida();
             try {
-              sessionStorage.setItem(CHAVE_LEVAR, JSON.stringify({ uid, texto: texto.slice(0, 600) }));
+              sessionStorage.setItem(CHAVE_LEVAR, JSON.stringify({ uid, texto: texto.slice(0, 600), livro: guia.titulo, lente: levar, guia: slug, caixa }));
             } catch (_) {
-              return void (st.textContent = "Não deu para levar agora. Sua reflexão está guardada.");
+              return void (st.textContent = "Não deu para levar agora. O seu texto continua aqui.");
             }
             location.href = "meu-perfil.html#cofre";
           },
         })
       : null;
-    return el("div", { class: "gl-campo" }, area, el("div", { class: "gl-campo-pe" }, bt, st), ponte);
+    return el("div", { class: "gl-campo" }, el("p", { class: "gl-porque", text: porque }), el("p", { class: "gl-destino", text: PRIVADO }), temRascunho ? recuperado : null, area, el("div", { class: "gl-campo-pe" }, bt, st), ponte ? el("div", { class: "gl-ponte" }, ponte, el("p", { class: "gl-destino", text: "Só este botão envia algo para a Convicção em Exame." })) : null);
+  }
+  // Antes de sair da página: o ponto da leitura, os rascunhos e as marcas de leitura ficam guardados.
+  async function prepararSaida() {
+    guardarPonto();
+    gravarMemoria();
+    if (gravando) await gravarJa();
+  }
+
+  /* ---------- Espelho: 1 toque por lente ---------- */
+  function chipsDaLente(lente) {
+    const grupo = el("div", { class: "gl-chips", role: "group", "aria-label": `Como esta lente te pegou: ${lente.titulo}` });
+    const pintar = () => {
+      for (const b of grupo.children) b.setAttribute("aria-pressed", String(passos.chips?.[lente.id] === b.dataset.chip));
+    };
+    grupo.append(
+      ...CHIPS.map(([v, t]) =>
+        el("button", {
+          type: "button",
+          class: "gl-chip",
+          "data-chip": v,
+          text: t,
+          onclick: () => {
+            const { [lente.id]: antes, ...outras } = passos.chips || {};
+            passos.chips = antes === v ? outras : { ...outras, [lente.id]: v };
+            tocar(antes === v ? "desmarcar" : "check");
+            gravar();
+            pintar();
+          },
+        })
+      )
+    );
+    pintar();
+    return grupo;
+  }
+
+  /* ---------- Fricção: micro-auditoria de um trecho nos 5 critérios (opcional no JSON) ---------- */
+  // Mesma escala da microcalibração do debate. A mais recente vai para a Régua e para o Contraponto da Lente.
+  function casoAuditoria(caso, n) {
+    const miolo = el("div", { "aria-live": "polite" });
+    const ob = guia.obras.find((x) => x.id === caso.obraId);
+    const fonte = [ob?.autor, ob?.titulo, caso.pagina].filter(Boolean).join(", ");
+    const feita = () => passos.auditorias?.[caso.id];
+    const perguntar = () => {
+      const notas = { ...feita()?.notas };
+      let confianca = feita()?.confianca ?? 50;
+      const erro = el("p", { class: "gl-st", role: "alert" });
+      const bt = el("button", { type: "button", class: "gl-bt gl-bt-forte", text: "Ver a devolutiva", onclick: enviar });
+      const conferir = () => (bt.disabled = !CCMET.every((c) => notas[c.k]));
+      const linhas = CCMET.map((c) => {
+        const grupo = el("div", { class: "gl-notas", role: "group", "aria-label": `${c.t}, de 1 a 5` });
+        const pintar = () => [...grupo.children].forEach((b, i) => b.setAttribute("aria-pressed", String(notas[c.k] === i + 1)));
+        grupo.append(...ESCALA_CCMET.map((v) => el("button", { type: "button", class: "gl-chip", text: String(v), onclick: () => (tocar("toque"), (notas[c.k] = v), pintar(), conferir()) })));
+        pintar();
+        return el("div", { class: "gl-nota-linha" }, el("p", {}, el("strong", { text: c.t }), el("span", { text: c.avalia })), grupo);
+      });
+      async function enviar() {
+        const em = new Date().toISOString();
+        const auditoria = { caso: caso.id, titulo: guia.titulo, referencia: caso.referencia, em };
+        const linha = { user_id: uid, conteudo_slug: slug, semana: semanaIso(), confianca_pct: confianca, ...notas, respostas_json: { ...calibrada?.respostas_json, tipo: "guia", versao: 1, auditoria } };
+        bt.disabled = true;
+        erro.textContent = "";
+        if (!ensaio) {
+          const { error } = await client.from("calibracoes").upsert(linha, { onConflict: "user_id,conteudo_slug" });
+          if (error) {
+            bt.disabled = false;
+            erro.textContent = `Não deu para salvar agora. ${traduzirErro(error)}`;
+            return tocar("erro");
+          }
+        }
+        calibrada = { ...calibrada, ...linha };
+        passos.auditorias = { ...passos.auditorias, [caso.id]: { notas, confianca, em } };
+        gravar();
+        tocar("completo");
+        responder();
+      }
+      conferir();
+      miolo.replaceChildren(p("Quanto este trecho sustenta em cada critério, de 1 (pouco) a 5 (muito)?", "gl-forte"), ...linhas, termometro(confianca, (v) => (confianca = v)), bt, erro);
+    };
+    const responder = () => {
+      const { notas, confianca } = feita();
+      miolo.replaceChildren(
+        el(
+          "div",
+          { class: "gl-comparar" },
+          ...CCMET.map((c) =>
+            el(
+              "div",
+              {},
+              el("p", {}, el("strong", { text: c.t }), el("span", { text: `Você: ${notas[c.k]} · Referência: ${caso.referencia[c.k]}` })),
+              el("span", { class: "gl-regua", "aria-hidden": "true" }, el("i", { style: `width:${notas[c.k] * 20}%` }), el("b", { style: `left:${caso.referencia[c.k] * 20}%` }))
+            )
+          )
+        ),
+        p(caso.devolutiva),
+        el("p", { class: "gl-destino", text: `Confiança marcada: ${confianca}%. Diferença não é erro: é um ponto para reler. Sua auditoria mais recente aparece na Régua e orienta o Contraponto da sua Lente.` }),
+        el("button", { type: "button", class: "gl-link", text: "Responder de novo", onclick: () => (tocar("voltar"), perguntar()) })
+      );
+    };
+    if (feita()?.notas) responder();
+    else perguntar();
+    return el("section", { class: "gl-card gl-auditoria" }, rot(`Micro-auditoria ${n}`), el("blockquote", { class: "gl-cit" }, ...rico(caso.trecho), fonte ? el("cite", { text: fonte }) : null), miolo);
   }
 
   /* ---------- abas ---------- */
@@ -291,7 +483,8 @@ export async function montarGuia(o) {
             ...a.criterios.map((c) => el("tr", {}, el("th", { scope: "row", text: rotuloCriterio(c.criterio) }), td("Pergunta", c.pergunta), td("Avaliação", c.avaliacao), comLimite ? td("Limite", c.limite) : null))
           )
         ),
-        ...(a.pausas || []).map((x, i) => el("section", { class: "gl-pausa" }, rot("Pausa antes de avançar"), p(x.pergunta, "gl-forte"), campoCofre(`pausa-${x.id}`, `Fricção · Pausa ${i + 1}`, `Resposta da pausa ${i + 1}`))),
+        ...(a.casosAuditoria || []).map((x, i) => casoAuditoria(x, i + 1)),
+        ...(a.pausas || []).map((x, i) => el("section", { class: "gl-pausa" }, rot("Pausa antes de avançar"), p(x.pergunta, "gl-forte"), campoCofre(`pausa-${x.id}`, `Fricção · Pausa ${i + 1}`, `Resposta da pausa ${i + 1}`, { porque: PORQUE.pausa }))),
       ];
     },
     disputas: (a) => [
@@ -351,11 +544,11 @@ export async function montarGuia(o) {
     },
     espelho: (a) => [
       titulo("espelho"),
-      ...a.lentes.map((x) => el("section", { class: "gl-card" }, el("h3", { text: x.titulo }), p(x.texto), p(x.pergunta, "gl-forte"), campoCofre(`espelho-${x.id}`, `Espelho · ${x.titulo}`, `Reflexão: ${x.titulo}`, { levar: true }))),
+      ...a.lentes.map((x) => el("section", { class: "gl-card" }, el("h3", { text: x.titulo }), p(x.texto), p(x.pergunta, "gl-forte"), chipsDaLente(x), campoCofre(`espelho-${x.id}`, `Espelho · ${x.titulo}`, `Reflexão: ${x.titulo}`, { levar: x.titulo, porque: PORQUE.espelho }))),
     ],
     exercicio: (a) => [
       titulo("exercicio"),
-      el("p", { class: "gl-nota", text: "O que você guardar fica no Caderno de Fricção, dentro do seu Cofre. Só você enxerga." }),
+      el("p", { class: "gl-convite", text: "Escolha pelo menos 1 proposta abaixo para registrar no livro e no seu Cofre." }),
       ...a.itens.map((x) =>
         el(
           "section",
@@ -363,7 +556,7 @@ export async function montarGuia(o) {
           el("h3", { text: x.titulo }),
           p(x.enunciado),
           x.dica ? el("details", { class: "gl-det gl-det-leve" }, el("summary", { text: "Dica" }), el("div", {}, p(x.dica))) : null,
-          campoCofre(`exercicio-${x.id}`, `Exercício · ${x.titulo}`, `Resposta: ${x.titulo}`, { minimo: x.minimoLetras || 1 })
+          campoCofre(`exercicio-${x.id}`, `Exercício · ${x.titulo}`, `Resposta: ${x.titulo}`, { minimo: x.minimoLetras || 1, porque: PORQUE.exercicio })
         )
       ),
       quadroConclusao(),
@@ -396,7 +589,7 @@ export async function montarGuia(o) {
   }
   function titulo(k) {
     const i = ABAS.findIndex(([a]) => a === k);
-    return el("header", { class: "gl-cab" }, el("p", { class: "gl-kick" }, el("span", { class: "gl-no", text: String(i + 1) }), `≈ ${abas[k].minutos} min`), el("h2", { tabindex: "-1", text: ABAS[i][1] }));
+    return el("header", { class: "gl-cab" }, el("p", { class: "gl-kick" }, el("span", { class: "gl-no", text: String(i + 1) }), `≈ ${abas[k].minutos} min`), el("h2", { tabindex: "-1", text: ABAS[i][1] }), el("p", { class: "gl-sub-aba", text: SUBTITULOS[k] }));
   }
   function blocoGlossario(lista) {
     const dl = el("dl", { class: "gl-glos" });
@@ -444,7 +637,7 @@ export async function montarGuia(o) {
       el(
         "div",
         { class: "gl-rels" },
-        ...achados.map((d) => el("button", { type: "button", class: "gl-rel", onclick: () => (tocar("abrir"), abrirRelacionado(d.slug, ensaio, slug)) }, el("small", { text: CATEGORIAS[d.categoria] || "Desafio" }), el("span", { text: d.titulo_curto })))
+        ...achados.map((d) => el("button", { type: "button", class: "gl-rel", onclick: () => (tocar("abrir"), abrirRelacionado(d.slug, ensaio, slug, aoPraticar)) }, el("small", { text: CATEGORIAS[d.categoria] || "Desafio" }), el("span", { text: d.titulo_curto })))
       )
     );
     caixa.hidden = false;
@@ -476,13 +669,21 @@ export async function montarGuia(o) {
         )
       )
     );
-    pilulas.set(k, el("button", { type: "button", class: "gl-pil", onclick: () => (tocar("toque"), ir(k)) }, el("span", { class: "gl-pil-n", text: String(i + 1) }), el("span", { text: nome }), el("small", { text: `≈ ${abas[k].minutos} min` })));
+    pilulas.set(k, el("button", { type: "button", class: "gl-pil", onclick: () => (tocar("toque"), ir(k, null, true)) }, el("span", { class: "gl-pil-n", text: String(i + 1) }), el("span", { text: nome }), el("small", { text: `≈ ${abas[k].minutos} min` })));
   });
   const trilho = el("div", { class: "gl-trilho" }, ...pilulas.values());
+  const btComo = el("button", {
+    type: "button",
+    class: "gl-como",
+    "aria-label": "Como funciona?",
+    title: "Como funciona?",
+    text: "?",
+    onclick: () => (tocar("abrir"), gaveta(btComo, "Como funciona?", el("h3", { text: "Como funciona?" }), ...COMO.map(([t, d]) => el("p", {}, el("strong", { text: `${t}: ` }), d)))),
+  });
   const raiz = el(
     "div",
     { class: "gl" },
-    el("nav", { class: "gl-nav", "aria-label": "Partes do guia" }, trilho, progresso),
+    el("nav", { class: "gl-nav", "aria-label": "Partes do guia" }, el("div", { class: "gl-topo" }, trilho, btComo), progresso),
     el("div", { class: "gl-miolo" }, ensaio ? el("p", { class: "gl-ensaio", text: "Prévia: nada do que você fizer aqui é guardado." }) : null, ...secoes.values())
   );
   corpo.replaceChildren(raiz);
@@ -509,6 +710,7 @@ export async function montarGuia(o) {
       ativa = k;
       passos.ultima = k;
       gravar();
+      anotarPonto();
     }
     pintarProgresso();
     const b = pilulas.get(k);
@@ -518,17 +720,47 @@ export async function montarGuia(o) {
 
   const topoDe = (no) => no.getBoundingClientRect().top - corpo.getBoundingClientRect().top + corpo.scrollTop - raiz.firstElementChild.offsetHeight - 12;
   let rolandoAte = 0; // enquanto a rolagem do toque acontece, o destino manda na pílula
-  function ir(k, alvoId = null) {
+  // `retomar`: pela pílula, a aba reabre onde estava; tocar na pílula da aba atual volta ao começo dela.
+  function ir(k, alvoId = null, retomar = false) {
+    guardarPonto();
+    const antes = retomar && !papel && k !== ativa ? posicaoDe(slug).topos?.[k] || 0 : 0;
     marcarAtiva(k);
     mostrarSecoes();
     const alvo = (alvoId && raiz.querySelector(`#${CSS.escape(alvoId)}`)) || secoes.get(k);
     rolandoAte = Date.now() + 900;
-    corpo.scrollTo({ top: !papel && !alvoId ? 0 : topoDe(alvo), behavior: papel && !calmo() ? "smooth" : "auto" });
+    corpo.scrollTo({ top: !papel && !alvoId ? antes : topoDe(alvo), behavior: papel && !calmo() ? "smooth" : "auto" });
     if (!alvoId) secoes.get(k).querySelector("h2")?.focus({ preventScroll: true });
     else if (!calmo()) alvo.animate?.([{ outline: "2px solid #FBA94C", outlineOffset: "6px" }, { outline: "2px solid transparent", outlineOffset: "6px" }], 1600);
   }
+  /* ---------- ponto da leitura neste aparelho: aba, rolagem de cada aba e do Modo Papel ---------- */
+  const lembra = !ensaio;
+  let espera = 0;
+  let audioTocando = false;
+  function guardarPonto() {
+    clearTimeout(espera);
+    espera = 0;
+    if (!lembra || !vivo || !corpo.isConnected || !corpo.clientHeight) return;
+    const y = Math.round(corpo.scrollTop);
+    guardarPosicao(slug, { aba: ativa, ...(papel ? { papel: y } : { topos: { ...posicaoDe(slug).topos, [ativa]: y } }) });
+  }
+  // Abriu o guia ou mudou de aba: atualiza o convite da Biblioteca (menos enquanto só escuta).
+  function anotarPonto() {
+    if (!lembra || passos.concluido_em || audioTocando) return;
+    guardarConvite({ slug, titulo: guia.titulo, modo: "ler", onde: ABAS.find(([k]) => k === ativa)[1] });
+  }
+  function devolverPonto() {
+    const { topos, papel: noPapel } = posicaoDe(slug);
+    const y = papel ? (noPapel ?? (ativa === "resumo" ? 0 : topoDe(secoes.get(ativa)))) : topos?.[ativa] || 0;
+    corpo.scrollTo({ top: y });
+    const campo = o.alvo && raiz.querySelector(`#gl-${CSS.escape(o.alvo)}`);
+    if (!campo) return;
+    const r = campo.getBoundingClientRect();
+    const c = corpo.getBoundingClientRect();
+    if (r.top < c.top + 90 || r.bottom > c.bottom - 40) corpo.scrollTo({ top: Math.max(0, topoDe(campo) - 90) });
+  }
   let quadro = 0;
   const aoRolar = () => {
+    if (!espera) espera = setTimeout(guardarPonto, 200);
     if (!papel || quadro) return;
     quadro = requestAnimationFrame(() => {
       quadro = 0;
@@ -566,30 +798,37 @@ export async function montarGuia(o) {
 
   /* ---------- audiobook e microcalibração ---------- */
   const principal = guia.obras.find((x) => x.papel === "principal");
-  const audio = montarAudio(sync, { slug, obra: principal.titulo, faixas: guia.audiobook.faixas, enderecoDe: o.enderecoDe, guardar: !ensaio, aoPraticar: ensaio ? null : () => registrarEvento("leitura_engajada", slug) });
+  const audio = montarAudio(sync, { slug, obra: principal.titulo, faixas: guia.audiobook.faixas, enderecoDe: o.enderecoDe, guardar: !ensaio, aoPraticar: ensaio ? null : () => registrarEvento("leitura_engajada", slug), aoAndar: ensaio ? null : aoOuvir });
+  function aoOuvir(ponto, tocando) {
+    audioTocando = tocando;
+    if (!passos.concluido_em) guardarConvite({ slug, titulo: guia.titulo, modo: "ouvir", onde: ponto });
+  }
   const microCtl = montarMicroGuia();
 
   function montarMicroGuia() {
     const { inicial, final } = guia.microcalibracao;
     const estado = el("small", { class: "micro-estado" });
-    const gaveta = el("button", { type: "button", class: "micro-barra", "aria-expanded": "false", "aria-controls": "micro-painel" }, el("span", { class: "micro-titulo", text: "Microcalibração · ~60s" }), estado);
+    const barraMicro = el("button", { type: "button", class: "micro-barra", "aria-expanded": "false", "aria-controls": "micro-painel" }, el("span", { class: "micro-titulo", text: "Microcalibração · ~60s" }), estado);
     const painel = el("section", { class: "micro-painel", id: "micro-painel", hidden: true, "aria-label": "Microcalibração do guia" });
+    const miolo = el("div");
+    painel.append(el("p", { class: "gl-sub-micro", text: SUB_MICRO }), miolo);
     const quadroMicro = quadroConclusao();
     const opcaoDe = (q, v) => q.opcoes.find((x) => x.id === v)?.texto || "—";
-    const pintar = () => (estado.textContent = calibrada ? "Feita · ver resumo" : passos.micro_inicial ? "Falta a pergunta final" : "Responda antes de ler");
+    const pintar = () => (estado.textContent = temFinal() ? "Feita · ver resumo" : passos.micro_inicial ? "Falta a pergunta final" : "Responda antes de ler");
     const abrirFechar = (abrir) => {
       painel.hidden = !abrir;
-      gaveta.setAttribute("aria-expanded", String(abrir));
+      barraMicro.setAttribute("aria-expanded", String(abrir));
       micro.classList.toggle("aberta", abrir);
     };
-    const pergunta = (kicker, q, marcada, rotuloBt, aoResponder) => {
+    const pergunta = (kicker, q, marcada, confiancaAntes, rotuloBt, aoResponder) => {
       let escolha = marcada;
+      let confianca = confiancaAntes ?? 50;
       const erro = el("p", { class: "micro-erro", role: "alert" });
       const bt = el("button", { type: "button", class: "micro-bt", text: rotuloBt, disabled: !escolha });
       bt.addEventListener("click", async () => {
         bt.disabled = true;
         erro.textContent = "";
-        const aviso = await aoResponder(escolha);
+        const aviso = await aoResponder(escolha, confianca);
         if (aviso) {
           bt.disabled = false;
           erro.textContent = aviso;
@@ -603,40 +842,50 @@ export async function montarGuia(o) {
         input.addEventListener("change", () => (tocar("toque"), (escolha = x.id), (bt.disabled = false)));
         grupo.append(el("label", { class: "micro-pilula" }, input, el("span", { text: x.texto })));
       }
-      painel.replaceChildren(el("p", { class: "micro-kicker", text: kicker }), el("p", { class: "gl-micro-p", text: q.pergunta }), grupo, erro, el("div", { class: "micro-acoes" }, bt));
+      miolo.replaceChildren(el("p", { class: "micro-kicker", text: kicker }), el("p", { class: "gl-micro-p", text: q.pergunta }), grupo, termometro(confianca, (v) => (confianca = v)), erro, el("div", { class: "micro-acoes" }, bt));
       painel.scrollTop = 0;
     };
     const passoInicial = () =>
-      pergunta("Antes de ler", inicial, passos.micro_inicial, "Guardar resposta", async (v) => {
+      pergunta("Antes de ler", inicial, passos.micro_inicial, passos.confianca_inicial, "Guardar resposta", async (v, confianca) => {
         passos.micro_inicial = v;
+        passos.confianca_inicial = confianca;
         gravar();
         pintar();
         tocar("avancar");
         espera();
       });
     const passoFinal = () =>
-      pergunta("Depois de ler", final, calibrada?.respostas_json?.final, "Ver a devolutiva", async (v) => {
-        const linha = { user_id: uid, conteudo_slug: slug, semana: semanaIso(), respostas_json: { tipo: "guia", versao: 1, inicial: passos.micro_inicial || calibrada?.respostas_json?.inicial || null, final: v } };
+      pergunta("Depois de ler", final, calibrada?.respostas_json?.final, calibrada?.respostas_json?.confianca_final, "Ver a devolutiva", async (v, confianca) => {
+        const antes = calibrada?.respostas_json || {};
+        const linha = { user_id: uid, conteudo_slug: slug, semana: semanaIso(), respostas_json: { ...antes, tipo: "guia", versao: 1, inicial: passos.micro_inicial || antes.inicial || null, final: v, confianca_inicial: passos.confianca_inicial ?? antes.confianca_inicial ?? null, confianca_final: confianca } };
         if (!ensaio) {
           const { error } = await client.from("calibracoes").upsert(linha, { onConflict: "user_id,conteudo_slug" });
           if (error) return `Não deu para salvar agora. ${traduzirErro(error)}`;
         }
-        calibrada = linha;
+        calibrada = { ...calibrada, ...linha };
         conferirConclusao();
         pintar();
         tocar("completo");
         resumo();
       });
     const espera = () =>
-      painel.replaceChildren(
+      miolo.replaceChildren(
         el("p", { class: "micro-kicker", text: "Resposta guardada" }),
-        el("p", {}, "Antes de ler, você marcou: ", el("strong", { text: opcaoDe(inicial, passos.micro_inicial) }), "."),
+        el("p", {}, "Antes de ler, você marcou: ", el("strong", { text: opcaoDe(inicial, passos.micro_inicial) }), comConfianca(passos.confianca_inicial), "."),
         el("p", { class: "micro-sub", text: "Leia o guia e volte aqui para a pergunta final." }),
         el("div", { class: "micro-acoes" }, el("button", { type: "button", class: "micro-bt", text: "Já li: ir para a pergunta final", onclick: () => (tocar("avancar"), passoFinal()) }))
       );
+    // Respostas de antes do termômetro não têm confiança: a linha só some.
+    const comConfianca = (v) => (Number.isFinite(v) ? `, com ${v}% de confiança` : "");
+    const movimento = (a, b) => {
+      if (!Number.isFinite(a) || !Number.isFinite(b)) return null;
+      const d = b - a;
+      const marca = (t, v) => el("div", { class: "gl-conf-linha" }, el("span", { text: t }), el("span", { class: "gl-conf-trilho", "aria-hidden": "true" }, el("i", { style: `width:${v}%` })), el("strong", { text: `${v}%` }));
+      return el("section", { class: "micro-bloco gl-conf" }, el("p", { class: "gl-termo-rot", text: "Sua confiança" }), marca("Antes", a), marca("Depois", b), el("p", { text: d ? `${d > 0 ? "Subiu" : "Desceu"} ${Math.abs(d)} pontos depois da leitura.` : "Ficou igual depois da leitura." }));
+    };
     const resumo = () => {
       const r = calibrada.respostas_json || {};
-      painel.replaceChildren(
+      miolo.replaceChildren(
         el("h3", { class: "micro-h", text: "Sua devolutiva" }),
         el(
           "section",
@@ -645,24 +894,25 @@ export async function montarGuia(o) {
           el("p", {}, "Depois: ", el("strong", { text: opcaoDe(final, r.final) })),
           final.gabarito ? el("p", {}, "Leitura de referência: ", el("strong", { text: opcaoDe(final, final.gabarito) })) : null
         ),
+        movimento(r.confianca_inicial, r.confianca_final) || "",
         el("section", { class: "micro-bloco" }, p(final.devolutiva)),
         quadroMicro,
         el("div", { class: "micro-rodape" }, el("button", { type: "button", class: "micro-link", text: "Revisar minha resposta final", onclick: () => (tocar("voltar"), passoFinal()) }))
       );
       painel.scrollTop = 0;
     };
-    gaveta.addEventListener("click", () => {
+    barraMicro.addEventListener("click", () => {
       const abrir = painel.hidden;
       abrirFechar(abrir);
       tocar(abrir ? "abrir" : "fechar");
       if (!abrir) return;
       o.aoAbrirMicro?.();
-      if (calibrada) resumo();
+      if (temFinal()) resumo();
       else if (passos.micro_inicial) espera();
       else passoInicial();
     });
     pintar();
-    micro.replaceChildren(gaveta, painel);
+    micro.replaceChildren(barraMicro, painel);
     micro.hidden = false;
     return { fechar: () => abrirFechar(false) };
   }
@@ -670,20 +920,28 @@ export async function montarGuia(o) {
   mostrarSecoes();
   marcarAtiva(ativa);
   conferirConclusao(); // quem já tinha feito as duas coisas antes desta regra
-  if (papel && ativa !== "resumo") requestAnimationFrame(() => vivo && corpo.scrollTo({ top: topoDe(secoes.get(ativa)) }));
+  devolverPonto();
+  requestAnimationFrame(() => vivo && devolverPonto()); // de novo depois que a tela assenta
+  if (o.ouvir) audio?.abrir();
+  else anotarPonto();
+  addEventListener("pagehide", guardarPonto);
 
   return {
     micro: microCtl,
+    aoPraticar,
+    guardarPonto,
     /** Modo Papel = fundo claro + leitura contínua; Modo Escuro = uma aba por vez. */
     modo(novo) {
       if (novo === papel) return;
+      guardarPonto();
       papel = novo;
       mostrarSecoes();
       rolandoAte = Date.now() + 300;
       corpo.scrollTo({ top: papel ? topoDe(secoes.get(ativa)) : 0 });
     },
     destruir() {
-      Promise.all(campos.map((f) => f())).then(conferirConclusao);
+      guardarPonto();
+      removeEventListener("pagehide", guardarPonto);
       if (gravando) gravarJa();
       vivo = false;
       olho.disconnect();

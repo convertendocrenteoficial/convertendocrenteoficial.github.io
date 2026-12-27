@@ -157,8 +157,8 @@ export async function marcoMicro(slug) {
 }
 
 /** Guia concluído (Microcalibração final + 1 registro de 40 letras; o banco confere): marco próprio + 1 Semente. */
-export async function marcoGuia(slug) {
-  const ok = await registrarEvento("guia_concluido", slug);
+export async function marcoGuia(slug, casos = false) {
+  const ok = await registrarEvento("guia_concluido", slug, casos ? { casos } : {});
   if (ok) await creditarSemente("micro", slug, SEMENTES_MICRO);
 }
 

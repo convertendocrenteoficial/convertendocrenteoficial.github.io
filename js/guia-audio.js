@@ -18,7 +18,7 @@ function lerTudo() {
     return {};
   }
 }
-const conta = () => getState().user?.id || "sem-conta";
+const conta = () => getState().user?.id || null;
 export function limparAudioDosGuias() {
   const tudo = lerTudo();
   delete tudo[conta()];
@@ -36,9 +36,9 @@ const mmss = (s) => {
 
 /**
  * @param {HTMLElement} caixa  div[data-sync] do leitor
- * @param {{slug:string, obra:string, faixas:object[], enderecoDe:(f:object)=>Promise<string>, guardar?:boolean, aoPraticar?:()=>Promise<boolean>}} opcoes
+ * @param {{slug:string, obra:string, faixas:object[], enderecoDe:(f:object)=>Promise<string>, guardar?:boolean, aoPraticar?:()=>Promise<boolean>, aoAndar?:(ponto:string, tocando:boolean)=>void}} opcoes
  */
-export function montarAudio(caixa, { slug, obra, faixas, enderecoDe, guardar = true, aoPraticar = null }) {
+export function montarAudio(caixa, { slug, obra, faixas, enderecoDe, guardar = true, aoPraticar = null, aoAndar = null }) {
   if (!caixa || !faixas.length) return null;
   const uid = conta();
   const prontas = faixas.filter(faixaPronta);
@@ -51,6 +51,7 @@ export function montarAudio(caixa, { slug, obra, faixas, enderecoDe, guardar = t
   let tentouDeNovo = false;
   let ultimoSalvo = 0;
   let destruido = false;
+  let ouviu = false; // tocou nesta visita: só abrir o guia não vira "Continuar ouvindo"
 
   const player = el("audio", { preload: "none" });
   const painel = el("div", { class: "sync-painel ga-painel", id: "ga-painel", hidden: true });
@@ -111,13 +112,14 @@ export function montarAudio(caixa, { slug, obra, faixas, enderecoDe, guardar = t
   const posicao = () => (carregada === atual && player.readyState > 0 ? player.currentTime : seg);
 
   function salvar() {
-    if (!guardar || !atual || destruido) return;
+    if (!guardar || !atual || destruido || uid !== conta()) return; // saiu da conta: não regrava o que foi apagado
     ultimoSalvo = Date.now();
     const tudo = lerTudo();
     (tudo[uid] ||= {})[slug] = { faixa: atual.id, seg: Math.round(posicao() * 10) / 10, vel };
     try {
       localStorage.setItem(CHAVE, JSON.stringify(tudo));
     } catch (_) {}
+    if (ouviu) aoAndar?.(mmss(posicao()), !player.paused);
   }
 
   let arrastando = false;
@@ -250,7 +252,7 @@ export function montarAudio(caixa, { slug, obra, faixas, enderecoDe, guardar = t
       if (Number.isFinite(player.duration)) navigator.mediaSession.setPositionState({ duration: player.duration, playbackRate: player.playbackRate, position: Math.min(player.currentTime, player.duration) });
     } catch (_) {}
   };
-  player.addEventListener("play", () => ((marca = null), naTela(), pintar()));
+  player.addEventListener("play", () => ((marca = null), (ouviu = true), naTela(), pintar()));
   player.addEventListener("pause", () => {
     marca = null;
     if (destruido || carregada !== atual) return;
@@ -266,7 +268,7 @@ export function montarAudio(caixa, { slug, obra, faixas, enderecoDe, guardar = t
     if (!player.paused) contarEscuta();
     seg = player.currentTime;
     tentouDeNovo = false;
-    if (Date.now() - ultimoSalvo > 4000) salvar();
+    if (Date.now() - ultimoSalvo > 1000) salvar();
     pintar();
   });
   player.addEventListener("ended", () => {
@@ -317,6 +319,8 @@ export function montarAudio(caixa, { slug, obra, faixas, enderecoDe, guardar = t
 
   pintar();
   return {
+    /** Abre o player no ponto guardado. O play é da pessoa. */
+    abrir: () => painel.hidden && bt.click(),
     destruir() {
       salvar();
       destruido = true;

@@ -520,7 +520,7 @@ function ccLerUsuario() {
     const calmo = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
     const svg = (d) => '<svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" focusable="false">' + d + "</svg>";
     const DESTINOS = [
-      {id: "acervo", rotulo: "Biblioteca", href: "conteudos.html#analises",
+      {id: "acervo", rotulo: "Biblioteca", href: "conteudos.html#biblioteca",
         icone: svg('<path d="M5 4.5h4v15H5zM10 4.5h4v15h-4z"/><path d="m15.2 5.4 3.8-1 3 14.6-3.8 1z"/>')},
       {id: "agora", rotulo: "Ágora", href: "agora.html", cor: "#D9A441",
         icone: svg('<path d="M3 20h18M5 17h14M4 9h16L12 4z"/><path d="M7 9v8M12 9v8M17 9v8"/>')},
@@ -544,6 +544,14 @@ function ccLerUsuario() {
         else a.removeAttribute("aria-current");
       });
     };
+
+    // Volta para a última sub-aba usada nesta sessão (js/memoria-leitura.js guarda o nome dela).
+    const hrefBiblioteca = () => {
+      let aba = null;
+      try { aba = JSON.parse(sessionStorage.getItem("cc-membros-bib-aba")); } catch (_) {}
+      return "conteudos.html#" + (["desafios", "analises", "guias"].includes(aba) ? aba : "biblioteca");
+    };
+    const vindoDoLeitor = () => { try { return Boolean(sessionStorage.getItem("cc-membros-volta")); } catch (_) { return false; } };
 
     // No Meu Perfil o dossiê é montado depois (js/meu-perfil.js) em 4 abas (#lente, #regua, #cofre, #conta):
     // a aba certa é aberta pelo meu-perfil.js (evento cc-perfil-aba / hash) e aqui só rola até a barra de abas.
@@ -574,8 +582,12 @@ function ccLerUsuario() {
         const a = e.target.closest("a[data-destino]");
         if (!a) return;
         const destino = DESTINOS.find((d) => d.id === a.dataset.destino);
-        // Já na Biblioteca: tocar em "Biblioteca" volta ao começo dela.
-        if (nosConteudos && destino.id === "acervo" && !e.metaKey && !e.ctrlKey) scrollTo({top: 0, behavior: calmo() ? "auto" : "smooth"});
+        if (destino.id === "acervo") a.href = hrefBiblioteca();
+        // Já na Biblioteca: tocar em "Biblioteca" sobe ao topo da sub-aba em que a pessoa está.
+        if (nosConteudos && destino.id === "acervo" && !e.metaKey && !e.ctrlKey) {
+          e.preventDefault();
+          scrollTo({top: 0, behavior: calmo() ? "auto" : "smooth"});
+        }
         // Destino na mesma página do Meu Perfil: rola até o card sem recarregar.
         if (noPerfil && destino.alvo) {
           e.preventDefault();
@@ -622,6 +634,6 @@ function ccLerUsuario() {
     addEventListener("cc-auth", (e) => ligar(Boolean(e.detail && e.detail.user)));
     addEventListener("storage", (e) => { if (!e.key || e.key.startsWith("sb-")) ligar(Boolean(ccLerUsuario())); });
     addEventListener("hashchange", marcar);
-    if (noPerfil && DO_HASH[location.hash]) irPara(DESTINOS.find((d) => d.id === DO_HASH[location.hash]));
+    if (noPerfil && DO_HASH[location.hash] && !vindoDoLeitor()) irPara(DESTINOS.find((d) => d.id === DO_HASH[location.hash]));
   }
 }

@@ -9,6 +9,8 @@ import { getClient, getState, traduzirErro } from "./auth.js";
 import { MURAL_TAGS, MURAL_REACOES, MURAL_TEXTO_MIN, MURAL_TEXTO_MAX, iniciais, lenteDe, nomeEstagio } from "./perfil-dados.js";
 import { tocar } from "./sons.js";
 import { registrarEvento, gamificacaoDisponivel } from "./telemetria.js";
+import { descartarRascunho, guardarRascunho, rascunhoDe } from "./memoria-leitura.js";
+import { avisarDestino } from "./aviso-destino.js";
 
 function el(tag, attrs = {}, ...filhos) {
   const n = document.createElement(tag);
@@ -38,9 +40,9 @@ const CHAVE_TURMA = "cc-membros-mural-turma"; // última turma escolhida no sele
 /**
  * Monta o Mural dentro de `caixa` (faixa recolhível com painel).
  * @param {HTMLElement} caixa
- * @param {{slug:string, turmas:{id:string, nome:string}[], turmaId?:string, aoAbrir?:Function}} opcoes  com mais de uma turma, aparece o seletor
+ * @param {{slug:string, turmas:{id:string, nome:string}[], turmaId?:string, aoAbrir?:Function, aoPublicar?:Function, livro?:boolean}} opcoes  com mais de uma turma, aparece o seletor; livro = Mural de um guia
  */
-export function montarMural(caixa, { slug, turmas = [], turmaId, aoAbrir }) {
+export function montarMural(caixa, { slug, turmas = [], turmaId, aoAbrir, aoPublicar, livro = false }) {
   const client = getClient();
   const uid = getState().user?.id;
   if (!caixa || !client || !uid || !slug || !turmas.length) return null;
@@ -117,11 +119,12 @@ export function montarMural(caixa, { slug, turmas = [], turmaId, aoAbrir }) {
     pintar();
   }
 
-  async function publicar({ tag, texto, parentId = null }) {
+  async function publicar({ tag, texto, parentId = null, caixa: caixaRascunho }) {
     const { error } = await client.from("mural_posts").insert({ user_id: uid, turma_id: turmaId, conteudo_slug: slug, parent_id: parentId, tag, texto });
     if (error) return traduzirErro(error);
-    tocar("completo");
     registrarEvento("mural_postado", slug, { tag, resposta: Boolean(parentId) });
+    descartarRascunho(slug, caixaRascunho);
+    aoPublicar?.();
     respondendo = null;
     await carregar();
     return null;
@@ -199,6 +202,7 @@ export function montarMural(caixa, { slug, turmas = [], turmaId, aoAbrir }) {
     const tags = MURAL_TAGS.filter((t) => (parentId ? t.resposta : true));
     let escolhida = null;
     const nome = `mural-tag-${parentId || "novo"}`;
+    const caixaRascunho = `mural${parentId ? `-${parentId}` : ""}`; // o que foi digitado e não publicado fica só neste aparelho
     const explica = el("p", { class: "mural-explica", text: parentId ? "Escolha como você vai investigar a contribuição do colega." : "Escolha 1 marcação. Ela diz que tipo de contribuição é a sua." });
     const area = el("textarea", { rows: "3", maxlength: String(MURAL_TEXTO_MAX), placeholder: parentId ? "Sua resposta…" : "Sua contribuição…", "aria-label": parentId ? "Sua resposta" : "Sua contribuição" });
     const conta = el("small", { class: "mural-conta", text: `0/${MURAL_TEXTO_MAX}` });
@@ -224,19 +228,42 @@ export function montarMural(caixa, { slug, turmas = [], turmaId, aoAbrir }) {
         return el("label", { class: "micro-pilula" }, input, el("span", { text: t.t }));
       })
     );
-    area.addEventListener("input", conferir);
+    const recuperado = el("p", { class: "mural-rascunho", role: "status", hidden: true }, "Rascunho recuperado neste aparelho. ");
+    recuperado.append(
+      el("button", {
+        type: "button",
+        class: "micro-link",
+        text: "Descartar",
+        onClick: () => {
+          descartarRascunho(slug, caixaRascunho);
+          area.value = "";
+          recuperado.hidden = true;
+          conferir();
+        },
+      })
+    );
+    const rascunho = rascunhoDe(slug, caixaRascunho);
+    if (rascunho) {
+      area.value = rascunho.slice(0, MURAL_TEXTO_MAX);
+      recuperado.hidden = false;
+    }
+    area.addEventListener("input", () => (conferir(), guardarRascunho(slug, caixaRascunho, area.value)));
     enviar.addEventListener("click", async () => {
       erro.textContent = "";
       const texto = area.value.trim();
       if (!escolhida) return (erro.textContent = "Escolha uma marcação.");
       if (texto.length < MURAL_TEXTO_MIN) return (erro.textContent = `Escreva pelo menos ${MURAL_TEXTO_MIN} caracteres.`);
       enviar.disabled = true;
-      const falha = await publicar({ tag: escolhida, texto, parentId });
+      const falha = await publicar({ tag: escolhida, texto, parentId, caixa: caixaRascunho });
       if (falha) {
         enviar.disabled = false;
         erro.textContent = `Não publicou: ${falha}`;
-        tocar("erro");
+        return tocar("erro");
       }
+      area.value = "";
+      recuperado.hidden = true;
+      conferir();
+      avisarDestino({ destino: "perfil", de: barra.closest("dialog") && !enviar.isConnected ? barra : enviar, texto: `Publicado no Mural da Turma. Visível para a sua turma aqui ${livro ? "no guia" : "na análise"} e em Minhas contribuições (Perfil).` });
     });
     conferir();
     const form = el(
@@ -244,6 +271,7 @@ export function montarMural(caixa, { slug, turmas = [], turmaId, aoAbrir }) {
       { class: `mural-form${parentId ? " resposta" : ""}` },
       pilulas,
       explica,
+      recuperado,
       area,
       el("div", { class: "mural-form-rodape" }, conta, el("div", { class: "micro-acoes" }, aoCancelar ? el("button", { type: "button", class: "micro-bt-2", text: "Cancelar", onClick: aoCancelar }) : null, enviar)),
       erro
@@ -252,6 +280,7 @@ export function montarMural(caixa, { slug, turmas = [], turmaId, aoAbrir }) {
     form.preencher = (texto) => {
       area.value = String(texto).slice(0, MURAL_TEXTO_MAX);
       conferir();
+      guardarRascunho(slug, caixaRascunho, area.value);
       area.focus({ preventScroll: true });
       area.setSelectionRange(area.value.length, area.value.length);
       form.scrollIntoView({ block: "nearest", behavior: "smooth" });
@@ -458,7 +487,7 @@ export function montarMural(caixa, { slug, turmas = [], turmaId, aoAbrir }) {
     lista.replaceChildren(
       ...(visiveis.length
         ? visiveis.map((p) => cartao(p, filhosDe(p.id)))
-        : [el("p", { class: "mural-vazio", text: filtro === "todos" ? "O Mural deste conteúdo ainda está vazio. Que tal abrir com uma pergunta para a pauta?" : "Nada com esse filtro por enquanto." })])
+        : [el("p", { class: "mural-vazio", text: filtro === "todos" && livro && !principais.length && !questoes.hidden ? "Você é a primeira pessoa da turma a abrir esta conversa. Escolha uma das perguntas acima para puxar o primeiro ponto." : filtro === "todos" ? "O Mural deste conteúdo ainda está vazio. Que tal abrir com uma pergunta para a pauta?" : "Nada com esse filtro por enquanto." })])
     );
   }
 
@@ -493,9 +522,11 @@ export function montarMural(caixa, { slug, turmas = [], turmaId, aoAbrir }) {
 
   painel.replaceChildren(
     el("p", { class: "micro-kicker", text: "Investigação Recíproca" }),
-    el("p", { class: "mural-intro", text: "Perguntas e objeções da sua turma sobre este conteúdo. Só quem é da turma vê. A ordem é sempre a de chegada: aqui não tem placar." }),
+    el("p", { class: "mural-intro", text: livro ? "Espaço de troca com a sua turma sobre este livro. Visível para a turma e salvo em Minhas contribuições." : "Perguntas e objeções da sua turma sobre este conteúdo. Só quem é da turma vê. A ordem é sempre a de chegada: aqui não tem placar." }),
     seletor ? el("label", { class: "mural-turma" }, el("span", { text: "Turma" }), seletor) : "",
     questoes,
+    livro ? el("p", { class: "mural-porque", text: "Por que escrever: a sua pergunta dá à turma algo para investigar, e a resposta de um colega testa o que você pensou." }) : "",
+    livro ? el("p", { class: "mural-destino", text: "Visível para sua turma · Fica aqui no livro e em Minhas contribuições (Perfil)." }) : "",
     formPrincipal,
     filtros,
     lista

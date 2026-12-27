@@ -1,6 +1,6 @@
 // Esquema do Motor de Guias: confere o JSON de um livro antes de salvar e monta os dados do cartão da Biblioteca.
 // O guia completo fica no banco (conteudos.conteudo_json.guia); nenhum guia real entra no repositório, que é público.
-import { rotuloCriterio } from "./perfil-dados.js";
+import { CCMET, rotuloCriterio } from "./perfil-dados.js";
 import { ehGuia } from "./guia-regras.js";
 import { umEmoji } from "./desafios-comum.js";
 
@@ -30,6 +30,7 @@ const texto = (max = 20000) => (v, c, erro) => {
 };
 const regra = (testa, aviso) => (v, c, erro) => testa(v) || erro(c, aviso);
 const numero = regra((v) => typeof v === "number" && Number.isFinite(v) && v >= 0, "precisa ser um número");
+const nota = regra((v) => Number.isInteger(v) && v >= 1 && v <= 5, "use um número inteiro de 1 a 5");
 const umDe = (...ops) => regra((v) => ops.includes(v), `use um destes: ${ops.join(", ")}`);
 const id = regra((v) => typeof v === "string" && RX_ID.test(v), "use só letras minúsculas sem acento, números e hífen (até 24)");
 const link = regra((v) => typeof v === "string" && https(v), "o endereço precisa começar com https://");
@@ -97,6 +98,9 @@ const GUIA = objeto({
     friccao: aba({
       introducao: opcional(texto()),
       criterios: lista(objeto({ criterio, pergunta: texto(), avaliacao: texto(), limite: opcional(texto()) })),
+      casosAuditoria: opcional(
+        lista(objeto({ id, trecho: texto(1200), obraId: opcional(id), pagina: opcional(texto(60)), referencia: objeto(Object.fromEntries(CCMET.map((c) => [c.k, nota]))), devolutiva: texto() }), { min: 0, max: 12 })
+      ),
       pausas: opcional(lista(objeto({ id, pergunta: texto() }), { min: 0 })),
     }),
     disputas: aba({
@@ -132,12 +136,13 @@ export function conferirGuia(guia) {
 
   const erro = (caminho, aviso) => erros.push({ caminho, aviso });
   const ids = (l) => new Set(l.map((x) => x.id));
-  const { eixos, disputas, fontes } = guia.abas;
+  const { eixos, friccao, disputas, fontes } = guia.abas;
   const obras = ids(guia.obras);
   const idsEixo = ids(eixos.itens);
   const refs = ids(fontes.referencias);
   if (guia.obras.filter((o) => o.papel === "principal").length !== 1) erro("obras", "precisa de exatamente 1 obra principal");
   eixos.itens.forEach((e, i) => (e.citacoes || []).forEach((c, j) => obras.has(c.obraId) || erro(`abas.eixos.itens[${i + 1}].citacoes[${j + 1}].obraId`, `não existe obra "${c.obraId}"`)));
+  (friccao.casosAuditoria || []).forEach((c, i) => !c.obraId || obras.has(c.obraId) || erro(`abas.friccao.casosAuditoria[${i + 1}].obraId`, `não existe obra "${c.obraId}"`));
   disputas.itens.forEach((d, i) => d.posicoes.forEach((p, j) => !p.fonteId || refs.has(p.fonteId) || erro(`abas.disputas.itens[${i + 1}].posicoes[${j + 1}].fonteId`, `não existe referência "${p.fonteId}"`)));
   fontes.glossario.forEach((g, i) => !g.eixoId || idsEixo.has(g.eixoId) || erro(`abas.fontes.glossario[${i + 1}].eixoId`, `não existe eixo "${g.eixoId}"`));
   fontes.indice.forEach((x, i) => x.eixoIds.forEach((e) => idsEixo.has(e) || erro(`abas.fontes.indice[${i + 1}].eixoIds`, `não existe eixo "${e}"`)));

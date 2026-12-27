@@ -37,6 +37,7 @@
 <link rel="stylesheet" href="css/semente-festa.css">
 <link rel="stylesheet" href="css/biblioteca.css">
 <link rel="stylesheet" href="css/guias.css">
+<link rel="stylesheet" href="css/avisos.css">
 <script>
 /* Conta aberta neste aparelho: a Biblioteca já nasce com a cara do app, sem piscar a página pública (navegacao.js confirma depois) */
 try{for(var i=0;i<localStorage.length;i++){var k=localStorage.key(i);if(/^sb-.+-auth-token$/.test(k)){var v=JSON.parse(localStorage.getItem(k)||"null"),u=v&&(v.user||(v.currentSession&&v.currentSession.user));if(u&&u.id)document.documentElement.classList.add("bib-app")}}}catch(e){}
@@ -138,6 +139,7 @@ try{for(var i=0;i<localStorage.length;i++){var k=localStorage.key(i);if(/^sb-.+-
 <div data-hub hidden>
   <div class="wrap">
     <div class="como-linha"><button type="button" class="como-bt" data-como="biblioteca">? Como funciona</button></div>
+    <div data-convite></div>
     <div class="bib-abas" role="tablist" aria-label="Áreas da Biblioteca">
       <button type="button" class="bib-aba" role="tab" id="tab-desafios" data-aba="desafios" aria-controls="desafios" aria-selected="true"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="3.5"/></svg><span>Desafios</span></button>
       <button type="button" class="bib-aba" role="tab" id="tab-analises" data-aba="analises" aria-controls="analises" aria-selected="false" tabindex="-1"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 5h11v8H9.5L6 16v-3H4z"/><path d="M18 9h2v8h-2v3l-3.5-3H11"/></svg><span>Análises</span><b class="bib-conta" data-conta="analises" hidden></b></button>

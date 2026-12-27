@@ -82,7 +82,8 @@ function checar(){
   if(etapaB()){cp("exercicio_transferencia_ok");
    clearTimeout(tmT);tmT=setTimeout(function(){if(!etapaB())return;var o={texto:txt("#claim").slice(0,1200),classe:valor("cls").slice(0,40),evidencia:txt("#evid").slice(0,1200)};var s=JSON.stringify(o);if(s===ultT)return;ultT=s;o.tipo="tese_pronta";msg(o)},700)}}
 }
-function ir(alvo){if(!RXID.test(alvo))return;var e=document.getElementById(alvo);if(!e)return;try{if(location.hash!=="#"+alvo)location.hash=alvo}catch(x){}setTimeout(function(){try{e.scrollIntoView({block:"start"})}catch(x){}},30)}
+function secao(id){if(location.hash==="#"+id)return;try{location.replace(location.href.split("#")[0]+"#"+id)}catch(x){}if(location.hash!=="#"+id)try{location.hash=id}catch(x){}}
+function ir(alvo){if(!RXID.test(alvo))return;var e=document.getElementById(alvo);if(!e)return;secao(alvo);setTimeout(function(){try{e.scrollIntoView({block:"start"})}catch(x){}},30)}
 addEventListener("DOMContentLoaded",function(){
  qa('#ruler input[name="cr"]:checked').forEach(function(i){crs[i.id]=1});
  document.addEventListener("change",checar,true);
@@ -90,6 +91,7 @@ addEventListener("DOMContentLoaded",function(){
  var f=q("#fbd");if(f)f.addEventListener("toggle",function(){setTimeout(checar,0)});
  var pedido=0;function rolou(){pedido=0;var novo=0;["checagens","produtos"].forEach(function(id){var s=document.getElementById(id);if(!s||vistas[id])return;var r=s.getBoundingClientRect();if(r.height>0&&r.bottom<=innerHeight+40&&r.bottom>=-innerHeight){vistas[id]=1;novo=1}});if(novo)checar()}
  function agenda(){if(!pedido){pedido=1;requestAnimationFrame(rolou)}}
+ var tmP=0;addEventListener("scroll",function(){if(!tmP)tmP=setTimeout(function(){tmP=0;msg({tipo:"rolagem",y:Math.round(scrollY),secao:location.hash.slice(1)})},200)},{passive:true});
  addEventListener("scroll",agenda,{passive:true});addEventListener("hashchange",function(){setTimeout(agenda,60)});addEventListener("resize",agenda);
  var m=mapa();if(m.length)msg({tipo:"checkpoint_mapa",chaves:m});
  var itens=qa(".open > div").map(function(d){var c=d.cloneNode(true);var sm=c.querySelectorAll("small");for(var i=0;i<sm.length;i++)sm[i].remove();return String(c.textContent||"").replace(/\s+/g," ").trim().slice(0,300)}).filter(Boolean).slice(0,6);
@@ -98,7 +100,8 @@ addEventListener("DOMContentLoaded",function(){
 });
 addEventListener("message",function(e){if(e.source!==P)return;var d=e.data;if(!d||typeof d!=="object"||d.cc!=="site")return;
  if(d.tipo==="ir"&&typeof d.alvo==="string")ir(d.alvo);
- else if(d.tipo==="carregar")setTimeout(checar,60);
+ else if(d.tipo==="carregar"){setTimeout(checar,60);
+  if(d.ponto&&typeof d.ponto.y==="number"){var s=d.ponto.secao;if(typeof s==="string"&&RXID.test(s)&&document.getElementById(s))secao(s);setTimeout(function(){scrollTo(0,d.ponto.y)},120)}}
 });
 })();`;
 
@@ -259,9 +262,9 @@ const mmss = (s) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart
 /* ===================== FAIXA DO LEITOR (vídeo + percurso) ===================== */
 /**
  * @param {HTMLElement} caixa  div[data-sync] do leitor
- * @param {{slug:string, meta:object, enviarAoDoc:(o:object)=>void}} opcoes
+ * @param {{slug:string, meta:object, enviarAoDoc:(o:object)=>void, segundo?:number, aoAndar?:(s:number)=>void}} opcoes  segundo = onde o vídeo parou neste aparelho
  */
-export function montarSync(caixa, { slug, meta, enviarAoDoc }) {
+export function montarSync(caixa, { slug, meta, enviarAoDoc, segundo = 0, aoAndar = null }) {
   if (!caixa || !slug) return null;
   let destruido = false;
   let player = null;
@@ -395,6 +398,7 @@ export function montarSync(caixa, { slug, meta, enviarAoDoc }) {
     }
     marcarCapitulo(t);
     contarParte(t);
+    if (t > 0) aoAndar?.(Math.floor(t));
     if (meta.pausa && !ignorouPausa && !liberado() && t >= meta.pausa) {
       try {
         player.pauseVideo();
@@ -405,6 +409,7 @@ export function montarSync(caixa, { slug, meta, enviarAoDoc }) {
   }
 
   function aoMudarEstado(ev) {
+    if (ev.data === 0) aoAndar?.(0); // terminou: da próxima vez, do começo
     clearInterval(relogio);
     relogio = 0;
     ultimoT = null;
@@ -449,7 +454,7 @@ export function montarSync(caixa, { slug, meta, enviarAoDoc }) {
       videoId: meta.youtubeId,
       width: "100%",
       height: "100%",
-      playerVars: { playsinline: 1, rel: 0, modestbranding: 1 },
+      playerVars: { playsinline: 1, rel: 0, modestbranding: 1, ...(pendente == null && segundo > 0 ? { start: segundo } : {}) },
       events: {
         onReady: () => {
           pronto = true;

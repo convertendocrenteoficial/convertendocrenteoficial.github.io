@@ -2,6 +2,7 @@
 import { getClient, getState, traduzirErro } from "./auth.js";
 import { CATEGORIAS, el, hojeBrasilia, linkHttps, semanaRef } from "./desafios-comum.js";
 import { abrirCardDesafio } from "./card-desafio.js";
+import { abrirCamada } from "./camadas.js";
 import { registrarEvento } from "./telemetria.js";
 
 let caixa = null;
@@ -138,22 +139,23 @@ const opcoesDe = (d, i = 0) => (Array.isArray(d.etapas?.[i]?.opcoes) ? d.etapas[
 const textoOpcao = (d, id, i = 0) => opcoesDe(d, i).find((o) => o.id === id)?.texto || "—";
 
 /** Guias: abre em uma janela um desafio aprovado do acervo. No ensaio, nada é gravado. `guia` é o slug de onde veio. */
-export async function abrirRelacionado(slug, ensaio = false, guia = null) {
+export async function abrirRelacionado(slug, ensaio = false, guia = null, aoResponder = null) {
   const palco = el("div", { class: "ds-palco" }, el("p", { class: "ds-nota", text: "Carregando o desafio…" }));
   const dlg = el("dialog", { class: "ds-fabrica", "aria-label": "Desafio relacionado" }, palco, el("button", { type: "button", class: "ds-bt", text: "Voltar ao guia", onclick: () => dlg.close() }));
-  dlg.addEventListener("close", () => dlg.remove());
   document.body.append(dlg);
   dlg.showModal();
+  const sairDaCamada = abrirCamada(() => dlg.close());
+  dlg.addEventListener("close", () => (sairDaCamada(), dlg.remove()));
   try {
     dados = await ler();
-    mostrar(palco, dados.acervo.find((d) => d.slug === slug), "Este desafio não está mais disponível.", ensaio, guia);
+    mostrar(palco, dados.acervo.find((d) => d.slug === slug), "Este desafio não está mais disponível.", ensaio, guia, aoResponder);
   } catch (e) {
     palco.replaceChildren(el("p", { class: "ds-nota", text: traduzirErro(e) }));
   }
 }
 
 // ensaio: mostra e revela igual ao membro, sem ler nem gravar resposta.
-function mostrar(palco, d, vazio, ensaio = false, guia = null) {
+function mostrar(palco, d, vazio, ensaio = false, guia = null, aoResponder = null) {
   if (!d) return palco.replaceChildren(el("p", { class: "ds-vazio", text: vazio }));
   const feita = !ensaio && dados.respostas.find((r) => r.desafio_id === d.id);
   const corpo = el("div", { class: "ds-corpo" });
@@ -161,10 +163,10 @@ function mostrar(palco, d, vazio, ensaio = false, guia = null) {
     el("article", { class: "ds-desafio" }, el("p", { class: "ds-kicker", text: CATEGORIAS[d.categoria] || "" }), el("h3", { text: d.titulo_curto }), el("p", { class: "ds-enunciado", text: d.enunciado }), corpo)
   );
   if (feita) revelar(corpo, d, feita.resposta);
-  else perguntar(corpo, d, ensaio, guia);
+  else perguntar(corpo, d, ensaio, guia, aoResponder);
 }
 
-function perguntar(corpo, d, ensaio, guia) {
+function perguntar(corpo, d, ensaio, guia, aoResponder) {
   const aviso = el("p", { class: "ds-nota", role: "status" });
   let enviando = false;
   const enviar = async (resposta) => {
@@ -185,6 +187,7 @@ function perguntar(corpo, d, ensaio, guia) {
     }
     dados.respostas.push({ user_id: dados.uid, desafio_id: d.id, resposta });
     if (guia) registrarEvento("desafio_respondido", d.slug, { guia }); // só de onde veio, nunca a resposta
+    aoResponder?.();
     revelar(corpo, d, resposta);
   };
   const botoes = (i, ao) => el("div", { class: "ds-opcoes" }, ...opcoesDe(d, i).map((o) => el("button", { type: "button", class: "ds-opcao", text: o.texto, onclick: () => ao(o.id) })));

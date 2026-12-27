@@ -84,6 +84,17 @@ html.bib-app .abertura .som:active{transform:translateY(2px);box-shadow:inset 0 
   .bib-hero-txt .bib-sub{font-size:16px}
 }
 
+/* ---------- Continuar de onde parei ---------- */
+.bib-convite{display:flex;align-items:stretch;margin-top:18px;border:1px solid rgba(251,169,76,.45);border-radius:16px;background:#2B2013}
+.bib-convite-bt{flex:1;min-width:0;min-height:52px;padding:10px 4px 10px 16px;border:0;background:none;color:#F5F3EF;text-align:left;font:500 15px/1.4 var(--f-texto);overflow-wrap:anywhere;cursor:pointer}
+.bib-convite-bt span{color:#FBA94C;font-weight:700}
+.bib-convite-bt strong{font-weight:600}
+.bib-convite-x{flex:none;width:48px;border:0;background:none;color:#CFCAC2;font:400 24px/1 var(--f-texto);cursor:pointer}
+.bib-convite button:focus-visible{outline:2px solid #fff;outline-offset:-3px;border-radius:14px}
+.bib-indisponivel{display:grid;justify-items:start;gap:12px;margin-top:18px;padding:16px;border:1px solid var(--borda-luz);border-radius:16px;background:var(--pf-surface);color:var(--texto-corpo);font:400 15.5px/1.5 var(--f-texto)}
+.bib-indisponivel p{margin:0}
+.leitor-corpo .bib-indisponivel{margin:24px auto;max-width:520px;width:calc(100% - 32px)}
+
 /* ---------- Abas da sala ---------- */
 .bib-abas{display:flex;gap:4px;margin-top:22px;padding:5px;border:1px solid var(--borda-luz);border-radius:16px;background:var(--pf-surface);box-shadow:var(--brilho),0 10px 24px rgba(0,0,0,.4)}
 .bib-aba{--cor:#0B7455;--fundo:#06382A;position:relative;flex:1 1 auto;display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:48px;padding:0 10px;border:1px solid transparent;border-bottom:4px solid transparent;border-radius:12px;background:transparent;color:var(--texto-corpo);font:600 14px/1 var(--f-texto);white-space:nowrap;cursor:pointer;transition:transform .09s var(--ease-tactile),background-color .2s,color .2s}
